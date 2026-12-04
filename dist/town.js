@@ -31,21 +31,57 @@ const avatar = { x:104, y:235, target:null, place:null, facing:1, step:0 };
 const townKeys = new Map([["arrowleft",[-1,0]],["a",[-1,0]],["arrowright",[1,0]],["d",[1,0]],["arrowup",[0,-1]],["w",[0,-1]],["arrowdown",[0,1]],["s",[0,1]]]);
 const heldKeys = new Set();
 let townFrame;
+let jobsite = null;
+const stationNames = {
+ cookies:["Mixing table","Oven","Customer counter"], lemonade:["Pitcher","Cup station","Stand counter"],
+ bike:["Water pump","Wash stand","Pickup"], crafts:["Bead shelf","Craft table","Customer counter"],
+ dogs:["Leash rack","Park path","Meet the owner"], plants:["Potting bench","Herb bench","Plant counter"],
+ yard:["Tool shed","Leaf pile","Bagging area"], car:["Hose","Soap station","Drying area"],
+ shoes:["Brush rack","Lace table","Pickup"], web:["Briefing desk","Code desk","Phone testing"],
+ design:["Briefing desk","Design desk","Client desk"], devices:["Intake","Setup bench","Test bench"]
+};
+function places() {
+  if (!jobsite) return townPlaces;
+  return [...stationNames[jobsite].map((name,i)=>({id:"station"+i,name,x:148+268*i,y:224,box:[53+268*i,95,190,150]})),
+    {id:"exit",name:"Town door",x:415,y:355,box:[350,342,130,90]}];
+}
+function enterJob(id) {
+  jobsite = id;
+  Object.assign(avatar,{x:415,y:320,target:null,place:null});
+  heldKeys.clear();
+  openTown();
+}
+function stationAction(place) {
+  if(place.id==="exit"){
+    const door = jobsite==="cookies" ? townPlaces[2] : jobsite==="lemonade" ? townPlaces[4] : townPlaces[6];
+    jobsite=null; Object.assign(avatar,{x:door.x,y:door.y,target:null,place:null}); openTown(); return;
+  }
+  const id=jobsite, step=state.work[id] ?? 0;
+  if(!state.plans[id]) {
+    npc(businesses[id].name,"Shift planner","Choose your price and book today’s shift before starting.",`<button class="primary" data-town-business="${id}">Plan this shift</button>`);return;
+  }
+  if(state.plans[id].staff==="worker" || step>=3){announce("This shift is covered. Visit home to finish the day.");return;}
+  if(place.id!=="station"+step){announce("First, visit the "+stationNames[id][step]+".");return;}
+  if(id==="cookies" && step===1) {
+    if(!state.ovenReady){state.ovenReady=Date.now()+3500;save();announce("Dough in the oven. Collect the tray when the timer rings.");return;}
+    if(Date.now()<state.ovenReady){announce("The cookies are still baking.");return;}
+    delete state.ovenReady;
+  }
+  state.work[id]=step+1;save();
+  announce(step===2 ? "Order delivered! Sleep at home to count today’s sales." : id==="cookies" ? (step===0?"Dough mixed. Carry it to the oven.":"Tray ready. Take the cookies to the customer.") : "Task complete. Head to the "+stationNames[id][step+1]+".");
+}
 
 function resetAvatar() {
+  jobsite=null;
   Object.assign(avatar, { x:104, y:235, target:null, place:null, facing:1, step:0 });
   heldKeys.clear();
 }
 
 function renderTown() {
-  const weekday = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"][(state.day - 1) % 7];
-  const shifts = Object.entries(state.plans);
-  const unfinished = shifts.find(([id, plan]) => !shiftReady(id, plan));
-  const task = unfinished ? "Finish your " + businesses[unfinished[0]].name.toLowerCase() + " shift." : shifts.length ? "Your shifts are ready. Go home to finish the day." : "Visit the lemonade stand or workshop to start a shift.";
-  return `<section class="town-view"><div class="town-heading"><div><h2 class="section-title">Explore Main Street</h2><p class="muted">${task}</p></div><span class="day-badge">${weekday} · Day ${state.day}</span></div>
-  <canvas id="town-map" width="832" height="480" tabindex="0" aria-label="Main Street town map. Move with arrow keys or W A S D. Press E near a place to interact."></canvas>
-  <p class="map-tip" id="map-tip">Tap a place to walk there, or move with WASD or arrow keys and press E to talk.</p>
-  <div class="town-places" aria-label="Town destinations">${townPlaces.map(place => `<button class="secondary" data-travel="${place.id}"><span aria-hidden="true">${place.icon}</span> ${place.name}</button>`).join("")}</div></section>`;
+  return `<span class="scene-badge">${jobsite ? (jobsite==="cookies"?"Fern & Flour Bakery":businesses[jobsite].name) : "Main Street"}</span>
+  <canvas id="town-map" width="832" height="480" tabindex="0" aria-label="Walk with arrow keys. Press E at a station or choose a destination."></canvas>
+  <p class="scene-tip" id="map-tip"></p>
+  <details class="places-menu"><summary>${jobsite?"Stations":"Places"}</summary>${places().map(p=>`<button class="secondary" data-travel="${p.id}">${p.name}</button>`).join("")}</details>`;
 }
 
 function openTown() {
@@ -69,7 +105,7 @@ function openTownTab(next, business) {
 function npc(title, speaker, line, actions) {
   heldKeys.clear();
   showModal(`<p class="npc-speaker">${speaker}</p><h2 id="dialog-title">${title}</h2><p>${line}</p>
-    <div class="actions">${actions}<button class="secondary" id="dismiss">Back to town</button></div>`);
+    <div class="actions">${actions}<button class="secondary" id="dismiss">Close</button></div>`);
   byId("modal").querySelector("button:not(:disabled)")?.focus();
 }
 
@@ -97,18 +133,11 @@ function workDialogue(id) {
     npc(name, speaker, "Book the shift and pick your prices. Then come back here to do the work.", `<button class="primary" data-town-business="${id}">Plan this shift</button>`);
     return;
   }
-  const progress = state.work[id] ?? 0;
-  if (shift.staff === "worker") {
-    npc(name, speaker, "Your employee is taking care of this shift. Sales and wages are recorded tonight.", "");
-  } else if (progress >= 3) {
-    npc(name, speaker, "Your shift is ready. You’ll see today’s sales and profit after you sleep.", "");
-  } else {
-    npc(name, speaker, `Task ${progress + 1} of 3. ${id === "lemonade" && progress === 1 ? "Maya is waiting for her cup." : "Finish all three tasks to complete the shift."}`,
-      `<button class="primary" id="do-work" data-work="${id}">${shiftTasks[id][progress]}</button>`);
-  }
+  enterJob(id);
 }
 
 function visit(place) {
+  if(jobsite){stationAction(place);return;}
   if (place.id === "house") {
     npc("Home", "Sam · family", payday() ? "It’s payday and bill day. Sleep when you’re ready to see your results." : "When you’re done for the day, get some sleep. Your sales will be counted and tomorrow will begin.",
       '<button class="primary" id="town-bed">Sleep until tomorrow</button><button class="secondary" data-town-tab="home">Check household budget</button>');
@@ -116,8 +145,7 @@ function visit(place) {
     npc("The Grocer", "Jo · shopkeeper", state.snackToday ? "You already bought a snack today. You can still set your grocery budget." : "Today’s snack costs $4. You can also plan a whole week of groceries.",
       actionButton("Buy a snack · $4", "town-snack", state.snackToday || spendable() < SNACK_COST) + '<button class="secondary" data-town-tab="home">Choose a meal plan</button>');
   } else if (place.id === "bakery") {
-    npc("Fern & Flour Bakery", "Fern · bakery owner", "I bake the bread. Sometimes I need help updating my website or making a flyer. Check the client board to see which shops are hiring today.",
-      '<button class="primary" data-town-tab="clients">See client jobs</button>');
+    enterJob("cookies");
   } else if (place.id === "bank") {
     npc("Main Street Bank", "Riley · banker", "At the market desk, you can buy a piece of a company or put your money into a fund. Saving cash means you have it handy for bills and supplies.",
       '<button class="primary" data-town-tab="market">Visit the stock market</button>');
@@ -152,20 +180,13 @@ document.addEventListener("click", event => {
   const button = event.target.closest("button");
   if (!button || button.disabled) return;
   if (button.dataset.travel) {
-    const place = townPlaces.find(item => item.id === button.dataset.travel);
+    const place = places().find(item => item.id === button.dataset.travel);
+    button.closest("details")?.removeAttribute("open");
     if (place) walkTo(place.x, place.y, place);
   } else if (button.dataset.townTab) {
     openTownTab(button.dataset.townTab);
   } else if (button.dataset.townBusiness) {
     openTownTab("business", button.dataset.townBusiness);
-  } else if (button.dataset.work) {
-    const id = button.dataset.work;
-    const shift = state.plans[id];
-    if (shift?.staff !== "owner" || shiftReady(id, shift)) return;
-    state.work[id] = (state.work[id] ?? 0) + 1;
-    save();
-    render();
-    workDialogue(id);
   } else if (button.id === "town-bed") {
     confirmSleep();
   } else if (button.id === "town-sleep") {
@@ -195,7 +216,7 @@ document.addEventListener("click", event => {
 });
 
 function nearbyPlace() {
-  return townPlaces.find(place => Math.hypot(place.x - avatar.x, place.y - avatar.y) < 33);
+  return places().find(place => Math.hypot(place.x - avatar.x, place.y - avatar.y) < 33);
 }
 
 function walkTo(x, y, place) {
@@ -230,7 +251,7 @@ function mountTown() {
     const rect = canvas.getBoundingClientRect();
     const x = (event.clientX - rect.left) * canvas.width / rect.width;
     const y = (event.clientY - rect.top) * canvas.height / rect.height;
-    const place = townPlaces.find(item => {
+    const place = places().find(item => {
       const [left, top, width, height] = item.box;
       return (x >= left && x <= left + width && y >= top && y <= top + height) || Math.hypot(item.x - x, item.y - y) < 29;
     });
@@ -240,7 +261,7 @@ function mountTown() {
   const scenery = document.createElement("canvas");
   scenery.width = canvas.width;
   scenery.height = canvas.height;
-  paintTown(scenery.getContext("2d"));
+  if(jobsite) paintJob(scenery.getContext("2d")); else paintTown(scenery.getContext("2d"));
   let previous;
   let hover;
 
@@ -248,15 +269,28 @@ function mountTown() {
     if (!canvas.isConnected) return;
     const elapsed = Math.min(40, now - (previous ?? now));
     previous = now;
-    if (!byId("modal").open) stepAvatar(elapsed);
+    if (tab==="town" && !byId("modal").open) stepAvatar(elapsed);
     const near = nearbyPlace();
-    if (near !== hover) {
-      hover = near;
-      byId("map-tip").textContent = near ? near.name + " · Press E or tap the building to interact." : "Tap a place to walk there, or move with WASD or arrow keys and press E to talk.";
-    }
+    const progress = state.work[jobsite] ?? 0;
+    const tip = jobsite ? (!state.plans[jobsite] ? "Visit a station to plan your shift." :
+      state.plans[jobsite].staff==="worker" ? "Your employee is working today." : progress>=3 ? "Shift complete · Go home to settle sales." :
+      jobsite==="cookies" && state.ovenReady ? (Date.now()>=state.ovenReady ? "Cookies ready! Collect the tray at the oven." : "Baking · "+Math.ceil((state.ovenReady-Date.now())/1000)+" seconds") :
+      (progress+1)+"/3 · "+(jobsite==="cookies"?["Mix dough at the table","Put the dough in the oven","Hand the tray to the customer"][progress]:shiftTasks[jobsite][progress])) :
+      near ? near.name+" · Press E to visit" : "Tap a place to walk there · Arrow keys to walk · E to interact";
+    if (tip!==hover){byId("map-tip").textContent=tip;hover=tip;}
+    // In portrait the camera follows the player across the full-width scene.
+    if (window.matchMedia("(max-width:650px) and (orientation:portrait)").matches) {
+      const viewWidth = canvas.parentElement.clientWidth;
+      const shift = Math.max(0,Math.min(canvas.clientWidth-viewWidth,avatar.x/832*canvas.clientWidth-viewWidth/2));
+      canvas.style.left = -shift+"px";
+    } else canvas.style.left="";
     ctx.drawImage(scenery, 0, 0);
-    townPlaces.forEach((place, index) => {
-      if (place.id === "house") return;
+    if(jobsite && progress<3 && state.plans[jobsite]?.staff==="owner"){
+      const spot=places()[progress];ctx.fillStyle="#fff0a0";ctx.font="bold 20px monospace";ctx.textAlign="center";ctx.fillText("▼",spot.x,85+Math.sin(now/280)*3);ctx.textAlign="start";
+    }
+    if(!jobsite) townPlaces.forEach((place, index) => {
+      if(jobsite){stationAction(place);return;}
+  if (place.id === "house") return;
       const colors = ["#855048","#476857","#a74760","#3e6b86","#b36b35","#646390","#4e7764"];
       sprite(ctx, place.x + 24, place.y + (index < 4 ? -6 : 2), colors[index], "#614333", 0, 1);
     });
@@ -266,6 +300,10 @@ function mountTown() {
       ctx.fillText("E", near.x + 16, near.y - 25);
     }
     sprite(ctx, avatar.x, avatar.y, "#d75540", "#3a262b", avatar.step, avatar.facing);
+    if(jobsite==="cookies" && progress>0 && progress<3 && !state.ovenReady){
+      ctx.fillStyle=progress===1?"#edcf93":"#705143";ctx.fillRect(avatar.x+6,avatar.y-14,16,7);
+      if(progress===2){ctx.fillStyle="#eab778";for(let i=0;i<3;i++)ctx.fillRect(avatar.x+8+i*4,avatar.y-16,3,4);}
+    }
     townFrame = requestAnimationFrame(tick);
   }
   townFrame = requestAnimationFrame(tick);
@@ -291,7 +329,7 @@ function stepAvatar(elapsed) {
   }
   const distance = Math.hypot(dx, dy);
   if (!distance) { avatar.step = 0; return; }
-  const move = Math.min(distance, elapsed * .18);
+  const move = avatar.target ? Math.min(distance, elapsed * .30) : elapsed * .22;
   avatar.x = Math.max(24, Math.min(808, avatar.x + dx / distance * move));
   avatar.y = Math.max(200, Math.min(360, avatar.y + dy / distance * move));
   if (dx) avatar.facing = Math.sign(dx);
@@ -355,4 +393,29 @@ function paintTown(ctx) {
   label("MAIN STREET",415,293,"#a7b5a7");
 }
 
+function paintJob(ctx) {
+  const bakery=jobsite==="cookies";
+  const rect=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(x,y,w,h);};
+  function sign(text,x,y,w) {rect(x-w/2,y-17,w,24,"#4d4435");rect(x-w/2+2,y-15,w-4,20,"#f7dfac");ctx.fillStyle="#503e32";ctx.font="bold 14px monospace";ctx.textAlign="center";ctx.fillText(text,x,y);}
+  rect(0,0,832,480,"#e5c99c");
+  for(let x=0;x<832;x+=24) rect(x,0,6,175,"#dcbf93");
+  rect(0,154,832,18,"#985d47");
+  for(let row=0;row<13;row++) for(let col=-1;col<10;col++){
+    const x=col*96+(row%2)*48,y=172+row*26;
+    rect(x,y,96,26,"#a77751");rect(x+1,y+1,93,23,["#d5a877","#deb685","#dcb07d"][(row+col+6)%3]);rect(x+9,y+16,30,1,"#c99e71");
+  }
+  for(let i=0;i<3;i++){const x=148+268*i;
+    rect(x-60,24,120,48,"#8d7555");rect(x-55,28,110,38,"#a9ccd1");rect(x-3,25,6,45,"#f2dcac");rect(x-56,45,112,4,"#f2dcac");
+    rect(x-84,130,168,63,"#7c5241");rect(x-80,144,160,44,"#b87953");rect(x-85,126,170,15,"#f1d7a3");
+    if(bakery && i===0){
+      rect(x-48,97,23,29,"#eee0b8");rect(x-46,104,19,9,"#b4735b");rect(x-9,114,42,8,"#68989a");rect(x-5,122,34,5,"#467777");rect(x+15,104,4,12,"#8a624a");rect(x+18,99,4,7,"#8a624a");
+    } else if(bakery && i===1){
+      rect(x-46,81,92,50,"#625b56");rect(x-39,90,78,32,"#473832");rect(x-31,96,62,21,"#e19b55");rect(x-24,109,48,4,"#68483b");
+    } else if(i===2){sprite(ctx,x+37,130,"#796cb0","#513e32",0,-1);rect(x-40,111,21,16,"#476064");rect(x-38,113,16,8,"#b5d3ad");}
+    else {rect(x-28,94,50,31,"#405a58");rect(x-24,97,42,22,"#a8cbb1");rect(x-12,125,23,3,"#4e6159");}
+    sign(stationNames[jobsite][i],x,174,157);
+  }
+  rect(339,333,153,67,"#79554b");rect(345,340,141,53,"#ae7665");sign("Town door",415,371,110);
+}
+document.addEventListener("keydown",event=>{if(event.key==="Escape" && tab!=="town" && !byId("modal").open)openTown();});
 startGame();
