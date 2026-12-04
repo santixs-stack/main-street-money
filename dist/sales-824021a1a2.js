@@ -39,14 +39,14 @@ function finishOrder(id){
   announce(count+" × "+money(plan.price)+" = "+money(amount)+". Paid into your wallet.");
 }
 function drawCustomers(ctx,id,step){
+  if(id==="dogs")return;
   const plan=state.plans[id],t=plan?.till;if(!t)return;
   const service=businesses[id].model==="service",now=Date.now();
-  const station=venues[id].stations[service?step===3?2:step:2];
+  const station=venues[id].stations[2];
   const x=station[1]+34,y=station[2]+8;
   const arrival=Math.min(1,Math.max(0,(now-t.arrival)/850));
   ctx.save();
-  const showCustomer = id !== "dogs"; // The dog owner waits on the porch.
-  if(showCustomer && step<3 && (service||step===2)){
+  if(step===2){
     const px=x+(1-arrival)*(820-x),py=y+(1-arrival)*(336-y);
     sprite(ctx,px,py,shirts[t.orders%shirts.length],"#523b32",arrival<1?now:0,-1);
     if(id==="car"){
@@ -58,10 +58,15 @@ function drawCustomers(ctx,id,step){
     ctx.font="bold 13px monospace";const w=ctx.measureText(label).width+12;
     const lx=Math.min(826-w/2,Math.max(w/2+6,px));ctx.fillStyle="#fff4d6";ctx.fillRect(lx-w/2,py-51,w,19);ctx.fillStyle="#263d32";ctx.textAlign="center";ctx.fillText(label,lx,py-37);
   }
-  if(showCustomer && t.last && now-t.last.time<850){
+  if(t.last && now-t.last.time<850){
     const handoff=venues[id].stations[2],leaving=(now-t.last.time)/850;
     sprite(ctx,handoff[1]+34+leaving*116,handoff[2]+8+leaving*85,shirts[(t.orders-1)%shirts.length],"#523b32",now,1);
   }
+  ctx.restore();
+}
+function drawPayment(ctx,id){
+  const t=state.plans[id]?.till;if(!t)return;
+  const now=Date.now();ctx.save();
   if(t.last && now-t.last.time<1700){
     const p=(now-t.last.time)/1700;const till=venues[id].stations[2];
     ctx.globalAlpha=Math.min(1,(1-p)*3);ctx.font="bold 23px monospace";ctx.textAlign="center";ctx.lineWidth=5;ctx.strokeStyle="#193e32";ctx.fillStyle="#eeffac";

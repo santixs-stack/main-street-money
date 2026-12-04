@@ -317,8 +317,9 @@ function mountTown() {
       ctx.fillText("E", near.x + 16, near.y - 25);
     }
     sprite(ctx, avatar.x, avatar.y, "#d75540", "#3a262b", avatar.step, avatar.facing);
-    if(jobsite)drawCustomers(ctx,jobsite,progress);
     if(jobsite==="dogs") paintPip(ctx,progress);
+    else if(jobsite) drawCustomers(ctx,jobsite,progress);
+    if(jobsite) drawPayment(ctx,jobsite);
     if(insideHome && state.foodToday==="ingredients"){ctx.fillStyle="#7a9b52";ctx.fillRect(avatar.x+6,avatar.y-14,12,9);}
     if(jobsite==="cookies" && progress>0 && progress<3 && !state.ovenReady){
       ctx.fillStyle=progress===1?"#edcf93":"#705143";ctx.fillRect(avatar.x+6,avatar.y-14,16,7);
