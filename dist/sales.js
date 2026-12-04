@@ -45,19 +45,20 @@ function drawCustomers(ctx,id,step){
   const x=station[1]+34,y=station[2]+8;
   const arrival=Math.min(1,Math.max(0,(now-t.arrival)/850));
   ctx.save();
-  if(step<3&&(service||step===2)){
+  const showCustomer = id !== "dogs"; // The dog owner waits on the porch.
+  if(showCustomer && step<3 && (service||step===2)){
     const px=x+(1-arrival)*(820-x),py=y+(1-arrival)*(336-y);
     sprite(ctx,px,py,shirts[t.orders%shirts.length],"#523b32",arrival<1?now:0,-1);
     if(id==="car"){
       ctx.fillStyle=shirts[t.orders%shirts.length];ctx.fillRect(px-45,py+2,54,12);ctx.fillRect(px-35,py-6,28,10);
       ctx.fillStyle="#b8dfdf";ctx.fillRect(px-32,py-4,20,6);ctx.fillStyle="#334542";ctx.fillRect(px-38,py+12,8,6);ctx.fillRect(px-6,py+12,8,6);
     }
-    const who=id==="dogs"?dogName():plan.client?clientFor(id).name:shoppers[t.orders%shoppers.length];
+    const who=plan.client?clientFor(id).name:shoppers[t.orders%shoppers.length];
     const label=service?who:who+" · "+orderSize(id,plan)+" "+businesses[id].unit;
     ctx.font="bold 13px monospace";const w=ctx.measureText(label).width+12;
     const lx=Math.min(826-w/2,Math.max(w/2+6,px));ctx.fillStyle="#fff4d6";ctx.fillRect(lx-w/2,py-51,w,19);ctx.fillStyle="#263d32";ctx.textAlign="center";ctx.fillText(label,lx,py-37);
   }
-  if(t.last && now-t.last.time<850){
+  if(showCustomer && t.last && now-t.last.time<850){
     const handoff=venues[id].stations[2],leaving=(now-t.last.time)/850;
     sprite(ctx,handoff[1]+34+leaving*116,handoff[2]+8+leaving*85,shirts[(t.orders-1)%shirts.length],"#523b32",now,1);
   }
