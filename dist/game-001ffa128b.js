@@ -174,11 +174,11 @@ function estimate(id, unitPrice, staffing, meal = state.meal, client = false) {
   const business = businesses[id];
   const setup = state.opened[id] ? 0 : business.setup;
   const existing = state.inventory[id] ?? 0;
-  const capacity = id==="cookies" ? state.plans.cookies?.batch ?? business.batch : business.batch;
+  const capacity = state.plans[id]?.batch ?? business.batch;
   const newUnits = client ? clientFor(id).units : Math.max(0, capacity - existing);
   const supplies = newUnits * business.cost;
   const demand = Math.round(business.demand - (unitPrice - business.standard) / 100 * business.sensitivity);
-  const wages = staffing === "worker" ? WORKER_PAY : 0;
+  const wages = staffing === "worker" || state.plans[id]?.helper ? WORKER_PAY : 0;
   return { setup, existing, newUnits, supplies, demand, capacity, wages, total: setup + business.fixed + supplies + wages };
 }
 
@@ -197,14 +197,14 @@ function bookShift(id, choices) {
   save();
 }
 
-function businessOutcome(business, plan, unitPrice, sold) {
+function businessOutcome(business, plan, unitPrice, sold, usedSupplies=0) {
   const sales = unitPrice * sold;
   const unitCosts = sold * business.cost;
-  const supplySpend = business.model === "service" ? unitCosts : plan.supplies;
+  const supplySpend = business.model === "service" ? Math.max(unitCosts,usedSupplies) : plan.supplies;
   const fixedSpend = plan.setup + business.fixed + plan.wages;
   const spend = fixedSpend + supplySpend;
   const leftover = business.model === "service" ? 0 : plan.existing + plan.newUnits - sold;
-  const profit = sales - fixedSpend - (business.model === "batch" ? supplySpend : unitCosts);
+  const profit = sales - fixedSpend - (business.model === "inventory" ? unitCosts : supplySpend);
   return { sold, sales, spend, profit, cashChange: sales - spend, wages: plan.wages, leftover };
 }
 
@@ -247,14 +247,14 @@ function closeDay() {
     const project = client ? clientFor(id) : null;
     const plan = estimate(id, unitPrice, staffing, state.meal, client);
     const sold = till?.sold ?? dayDemand(id,unitPrice,client);
-    const result = businessOutcome(business, plan, unitPrice, sold);
+    const result = businessOutcome(business, plan, unitPrice, sold,state.plans[id].materialSpend);
     if(id==="cookies" && result.leftover===0)result.extraWanted=cookieShortage(state.plans.cookies);
     if (business.model === "inventory") state.inventory[id] = result.leftover;
     state.cash += (state.plans[id].paid ?? 0) + result.cashChange - (till ? result.sales : 0);
     state.opened[id] = true;
     if (staffing === "owner" && shiftReady(id,state.plans[id]) && sold>0) state.ownerShifts += 1;
     if (project && sold===project.units) state.clientsServed[project.name] = (state.clientsServed[project.name] ?? 0) + 1;
-    return { id, ...result, client: project?.name, equipment:plan.setup };
+    return { id, ...result, prepaid:state.plans[id].paid??0, helper:!!state.plans[id].helper, client: project?.name, equipment:plan.setup };
   });
   const afterBills = state.cash + home.net + home.desk - townChange - state.billsOwed;
   state.cash = Math.max(0, afterBills);
@@ -297,7 +297,7 @@ function closeDay() {
   save();
   resetAvatar();
   openTown();
-  const receipts=businessResults.map(r=>`<p><strong>${businesses[r.id].name}</strong><br>${r.sold} ${businesses[r.id].unit} · Sales ${money(r.sales)} · Costs ${money(r.spend)}<br>${r.profit<0?"Loss":"Profit"} ${money(Math.abs(r.profit))}.${r.id==="cookies"?"<br>Fern: "+cookieFeedback(r):""}${r.equipment?" Your "+money(r.equipment)+" equipment is yours to use again.":""}</p>`).join("");
+  const receipts=businessResults.map(r=>`<p><strong>${businesses[r.id].name}</strong><br>${r.sold} ${businesses[r.id].unit} · Sales ${money(r.sales)} · Costs ${money(r.spend)} (${money(r.prepaid)} already paid)<br>${r.profit<0?"Loss":"Profit"} ${money(Math.abs(r.profit))}.${r.id==="cookies"?"<br>Fern: "+cookieFeedback(r):""}${r.equipment?" Your "+money(r.equipment)+" equipment is yours to use again.":""}</p>`).join("");
   showModal(`<h2 id="dialog-title">Day ${entry.day} receipt</h2>${receipts||"<p>No business sales today.</p>"}<p>Wallet after bills · ${money(state.cash)}</p><button class="primary" id="wake-note">Start day ${state.day}</button>`);
 
 }
@@ -395,7 +395,7 @@ function renderBusiness() {
 }
 
 function renderClients() {
-  return `<h2 class="section-title">Client projects</h2><p class="muted">Local shops post tech jobs each day. Quote a price within the client’s budget and get paid when the day closes. A project takes that business’s shift.</p>
+  return `<h2 class="section-title">Client projects</h2><p class="muted">Local shops post tech jobs each day. Quote a price within the client’s budget and get paid when you deliver. A project takes that business’s shift.</p>
   <div class="market">${Object.keys(clientProjects).map(id => {
     const project = clientFor(id);
     const booked = state.plans[id]?.client;
@@ -405,27 +405,9 @@ function renderClients() {
   }).join("")}</div>`;
 }
 
-function stockChart(symbol) {
-  const rows = state.priceHistory;
-  const values = rows.map(row => row.prices[symbol]);
-  const lo = Math.min(...values), hi = Math.max(...values);
-  const x = i => 55 + 398 * i / Math.max(1, values.length - 1);
-  const y = value => hi === lo ? 42 : 70 - (value-lo) * 56 / (hi-lo);
-  const line = values.map((v,i) => x(i)+","+y(v)).join(" ");
-  const end = values.length - 1;
-  return `<figure class="price-chart"><figcaption>Daily share price · simulated USD</figcaption>
-    <svg viewBox="0 0 470 95" role="img" aria-label="${stocks[symbol].name}, day ${rows[0].day} to ${state.day}, low ${money(lo)}, high ${money(hi)}, current ${money(values[end])}">
-    <path d="M55 14H458 M55 42H458 M55 70H458" stroke="#c5d1c2" fill="none"/>
-    <g fill="#40534a" font-family="monospace" font-size="12"><text x="0" y="${y(hi)+4}">${money(hi)}</text>
-    ${lo!==hi ? `<text x="0" y="74">${money(lo)}</text>` : ""}
-    <text x="55" y="90">Day ${rows[0].day}</text>${end ? `<text x="458" y="90" text-anchor="end">Day ${state.day}</text>` : ""}</g>
-    <polyline points="${line}" fill="none" stroke="#267663" stroke-width="3"/>
-    <circle cx="${x(end)}" cy="${y(values[end])}" r="4" fill="#174e43"/></svg>
-    ${end ? "" : "<small>One price so far. Sleep to add the next day.</small>"}</figure>`;
-}
 function renderMarket() {
   return `
-    <h2 class="section-title">Trade in the stock market</h2><p class="muted">A share is a piece of a company. A fund spreads your money across companies. Both can lose value.</p>
+    <h2 class="section-title">Trade in the stock market</h2><p class="muted">A share is a piece of a company. A fund spreads your money across companies. Both can lose value.</p><p>Each candle shows one simulated hour. Green closed higher or flat. Red closed lower. The thin line shows the highest and lowest prices. Quotes update after sleep. Early history marked * comes from before your first day.</p>
     <p class="muted">Cash available to trade after set-asides: <strong>${money(spendable())}</strong></p>
     <div class="market">${Object.entries(stocks).map(([symbol, stock]) => {
       const change = state.changes[symbol];
@@ -447,7 +429,7 @@ function renderLedger() {
   ${state.trades.length ? '<article class="ledger"><h3>Today’s trades</h3>' + tradeList(state.trades) + '</article>' : ""}
   ${state.log.length ? state.log.map(entry => `<article class="ledger"><h3>${entry.legacy ? "Week" : "Day"} ${entry.day} · ${entry.title}</h3><p class="muted">${entry.detail}</p>
     ${entry.completedGoal ? `<p class="is-good">You reached your ${money(entry.completedGoal)} money goal.</p>` : ""}
-    ${entry.businesses.length ? entry.businesses.map(result => `<details class="business-result" ${entry === state.log[0] ? "open" : ""}><summary>${businesses[result.id].name} · ${result.wages ? "Worker" : "You"}</summary>
+    ${entry.businesses.length ? entry.businesses.map(result => `<details class="business-result" ${entry === state.log[0] ? "open" : ""}><summary>${businesses[result.id].name} · ${result.helper ? "You + Lee" : result.wages ? "Worker" : "You"}</summary>
     <p>${result.client ? `Completed <strong>${result.sold} ${businesses[result.id].unit}</strong> for ${result.client}.` : `Sold <strong>${result.sold} ${businesses[result.id].unit}</strong>.`}${result.extraWanted ? " Customers wanted "+result.extraWanted+" more cookies after you sold out." : ""}${result.leftover ? ` ${result.leftover} ${businesses[result.id].unit} ${businesses[result.id].model === "inventory" ? "carried over" : "went unsold and were written off"}.` : ""}</p>
     <dl><div><dt>Sales</dt><dd>${money(result.sales)}</dd></div><div><dt>Worker wages</dt><dd>${money(result.wages)}</dd></div><div><dt>Total cash spent · includes wages</dt><dd>${money(result.spend)}</dd></div><div><dt>Business profit</dt><dd class="${result.profit < 0 ? "is-bad" : "is-good"}">${signed(result.profit)}</dd></div>${result.profit !== result.cashChange ? `<div><dt>Cash change · includes inventory purchases</dt><dd>${signed(result.cashChange)}</dd></div>` : ""}</dl></details>`).join("") : "<p>No business was open.</p>"}
     <dl>${entry.cashBeforeClose !== undefined ? `<div><dt>Cash change from closing the day</dt><dd>${signed(entry.cash - entry.cashBeforeClose)}</dd></div>` : ""}<div><dt>Change in investments you held</dt><dd>${signed(entry.portfolioMove)}</dd></div><div><dt>Closing cash / total value</dt><dd>${money(entry.cash)} / ${money(entry.worth)}</dd></div></dl>

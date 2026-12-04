@@ -10,6 +10,47 @@ const townPlaces = [
   { id:"workshop", name:"Town shuttle", label:"SHUTTLE", icon:"🔧", x:655, y:350, box:[579,367,152,65], color:"#78a292", roof:"#436f66" },
 ];
 
+function streetShop(id,label,column,row,color,roof){
+  const x=[146,414,683][column], y=row?365:93;
+  return {id:"door-"+id,venue:id,name:businesses[id].name,label,x,y:row?346:215,box:[x-76,y,152,row?64:102],color,roof};
+}
+const districts=[
+  {name:"Market Lane",shops:[
+    streetShop("dogs","DOG PARK",0,0,"#90af89","#487862"),
+    streetShop("plants","GREENHOUSE",1,0,"#a9cabc","#527f76"),
+    streetShop("crafts","CRAFT TENT",2,0,"#e2b27d","#af6751"),
+    streetShop("yard","MAPLE YARD",0,1,"#b9b087","#8c775b"),
+    streetShop("bike","CYCLE WASH",2,1,"#85acbb","#576f89")
+  ]},
+  {name:"Main Street",shops:townPlaces},
+  {name:"Workshop Row",shops:[
+    streetShop("car","CAR WASH",0,0,"#94b8c2","#547f91"),
+    streetShop("shoes","SNEAKER SHOP",1,0,"#d7a689","#8e6356"),
+    streetShop("devices","DEVICE LAB",2,0,"#95bab3","#466f6a"),
+    streetShop("web","WEB STUDIO",0,1,"#a8aac8","#646588"),
+    streetShop("design","PRINT STUDIO",2,1,"#d5aaa0","#96637b")
+  ]}
+];
+let district=1;
+function neighbor(direction){return (district+direction+districts.length)%districts.length;}
+function roadExits(){
+  return [-1,1].map(direction=>{
+    const left=direction===-1;
+    return {id:left?"road-west":"road-east",direction,name:districts[neighbor(direction)].name,x:left?24:808,y:272,box:[left?0:718,242,114,61]};
+  });
+}
+function crossStreet(direction){
+  district=neighbor(direction);
+  Object.assign(avatar,{x:direction===1?54:778,target:null,place:null,facing:direction});
+  openTown();
+}
+function venueDoor(id){
+  if(id==="cookies" || id==="lemonade")return {district:1,door:townPlaces[id==="cookies"?2:4]};
+  for(let i=0;i<districts.length;i++){
+    const door=districts[i].shops.find(place=>place.venue===id);
+    if(door)return {district:i,door};
+  }
+}
 const shiftTasks = {
   lemonade:["Mix a pitcher","Pour a cup for Maya","Serve the next customer"],
   bike:["Fill the wash bucket","Scrub the bike frame","Rinse and hand it back"],
@@ -35,19 +76,22 @@ let jobsite = null;
 let insideHome=true;
 function places() {
   if(insideHome) return homeSpots;
-  if(!jobsite) return townPlaces;
+  if(!jobsite) return [...districts[district].shops,...roadExits()];
   return [...venueStations(jobsite), {id:"exit",name:["park","trail","lawn","orchard"].includes(venues[jobsite].kind)?"Town path":"Town door",x:415,y:355,box:[350,342,130,90]}];
 }
 function enterJob(id) {
   insideHome=false;
   jobsite = id;
+  jobEnteredAt=Date.now();
   Object.assign(avatar,{x:415,y:320,target:null,place:null});
   heldKeys.clear();
   openTown();
 }
 function stationAction(place) {
   if(place.id==="exit"){
-    const door = jobsite==="cookies" ? townPlaces[2] : jobsite==="lemonade" ? townPlaces[4] : townPlaces[6];
+    const address=venueDoor(jobsite);
+    district=address.district;
+    const door=address.door;
     jobsite=null; Object.assign(avatar,{x:door.x,y:door.y,target:null,place:null}); openTown(); return;
   }
   const id=jobsite, step=state.work[id] ?? 0;
@@ -55,24 +99,18 @@ function stationAction(place) {
     quickOffer(id);return;
   }
   if(place.id==="station2" && waitingAfterSellout(id)){
-    const shopper=shoppers[state.plans.cookies.till.orders%shoppers.length];
-    npc("Any cookies left?",shopper,"I came by for a cookie. Do you have any left?",'<button class="primary" id="sold-out-reply">Sorry, we sold out!</button>');return;
+    const shopper=shoppers[state.plans[id].till.orders%shoppers.length];
+    npc(id==="cookies"?"Any cookies left?":"Any lemonade left?",shopper,"Do you have any left for me?",'<button class="primary" id="sold-out-reply">Sorry, we sold out!</button>');return;
   }
-  if(state.plans[id].staff==="worker" || step>=3){announce("This shift is covered. Visit home to finish the day.");return;}
+  if(step>=3 && state.plans[id].till){shiftSummary(id);return;}
+  if(state.plans[id].staff==="worker"){announce("This shift is covered. Visit home to finish the day.");return;}
   if(id==="dogs" && state.plans.dogs.till?.betweenWalks){walkReceipt();return;}
+  if(state.plans[id].helperReady){announce("Lee is working. Meet the customer at the last station.");return;}
   if(place.id!=="station"+step){announce("First, visit the "+venueStations(id)[step].name+".");return;}
-  if(id==="cookies" && step===0 && !state.plans[id].batch){
-    npc("How many cookies?","Fern · baker","Ingredients cost 64¢ per cookie. Leftovers spoil at bedtime. "+(fairDay()?"The fair brings extra customers today.":"Pick a tray size before you mix."),
-    '<button class="primary" data-batch="16">16 cookies · $10.24</button><button class="secondary" data-batch="28">28 cookies · $17.92</button>');return;
-  }
+  if(id!=="dogs"){handleWorkStation(id,step);return;}
   const till=beginCustomers(id);
-  if(!till.target){render();announce("No customers at this price today.");return;}
+  if(!till.target){render();shiftSummary(id);return;}
   if(step===2){finishOrder(id);return;}
-  if(id==="cookies" && step===1) {
-    if(!state.ovenReady){state.ovenReady=Date.now()+3500;save();announce("Dough in the oven. Collect the tray when the timer rings.");return;}
-    if(Date.now()<state.ovenReady){announce("The cookies are still baking.");return;}
-    delete state.ovenReady;
-  }
   if(id==="dogs" && step===1 && !state.plans.dogs.parkStop){
     state.plans.dogs.parkStop=1;save();render();announce(dogName()+" crossed the bridge. Walk to the water bowl.");return;
   }
@@ -89,20 +127,22 @@ function daylightProgress(){
     if(plan.staff!=="owner" || !plan.till)continue;
     const till=plan.till;
     const fraction=businesses[id].model==="service" && till.sold<till.target ? (state.work[id]??0)/3 : 0;
+    if((state.work[id]??0)>=3){progress++;continue;}
     progress+=(till.sold+fraction)/Math.max(1,till.target);
   }
   return Math.min(1,progress/Math.max(1,ownerLimit()));
 }
 
 function resetAvatar() {
-  jobsite=null; insideHome=true;
+  district=1; jobsite=null; insideHome=true;
   Object.assign(avatar, { x:640, y:257, target:null, place:null, facing:1, step:0 });
   heldKeys.clear();
 }
 
 function renderTown() {
-  return `<span class="scene-badge">${insideHome ? "Home · Day "+state.day : jobsite ? venues[jobsite].name : "Main Street"}</span>
+  return `<span class="scene-badge">${insideHome ? "Home · Day "+state.day : jobsite ? venues[jobsite].name : districts[district].name}</span>
   <canvas id="town-map" width="832" height="480" tabindex="0" aria-label="Walk with arrow keys. Press E at a station or choose a destination."></canvas>
+  ${jobsite && helperJobs[jobsite] && state.plans[jobsite]?.staff==="owner" && state.plans[jobsite].till && !state.plans[jobsite].helper && (state.work[jobsite]??0)<2 && canHire() && spendable()>=WORKER_PAY ? '<button class="secondary hire-assistant" id="hire-assistant">Hire Lee to '+helperJobs[jobsite]+' · '+money(WORKER_PAY)+'</button>' : ""}
   <p class="scene-tip" id="map-tip"></p>
   ${jobsite ? "" : `<details class="places-menu"><summary>${insideHome?"At home":"Places"}</summary>${places().map(p=>`<button class="secondary" data-travel="${p.id}">${p.name}</button>`).join("")}</details>`}`;
 }
@@ -162,6 +202,8 @@ function workDialogue(id) {
 function visit(place) {
   if(insideHome){homeVisit(place);return;}
   if(jobsite){stationAction(place);return;}
+  if(place.direction){crossStreet(place.direction);return;}
+  if(place.venue){enterJob(place.venue);return;}
   if (place.id === "house") {
     resetAvatar();openTown();
   } else if (place.id === "grocer") {
@@ -183,7 +225,7 @@ function visit(place) {
       actionButton("Water the herbs", "town-water", garden.watered);
     npc("Community garden", "Ada · gardener", line, actions);
   } else if (place.id === "stand") {
-    workDialogue("lemonade");
+    enterJob("lemonade");
   } else {
     npc("Where are you headed?","Town shuttle","Choose a stop to visit the business.",Object.keys(venues).map(id=>`<button class="secondary" data-venue="${id}">${venues[id].name}</button>`).join(""));
 
@@ -200,10 +242,6 @@ function recordTownAction(label, amount) {
 document.addEventListener("click", event => {
   const button = event.target.closest("button");
   if (!button || button.disabled) return;
-  if(button.dataset.batch && jobsite==="cookies" && state.plans.cookies?.staff==="owner" && !(state.work.cookies||state.plans.cookies.batch)){
-    const size=Number(button.dataset.batch);if(![16,28].includes(size))return;
-    state.plans.cookies.batch=size;openTown();stationAction(places()[0]);return;
-  }
   if(button.dataset.venue){enterJob(button.dataset.venue);return;}
   if(button.id==="get-food" && insideHome && !state.foodToday){state.foodToday="ingredients";save();openTown();announce(mealMessage());return;}
   if(button.id==="order-food" && insideHome && [undefined,null,"ingredients"].includes(state.foodToday) && spendable()>=deliveryCost){
@@ -286,6 +324,7 @@ function mountTown() {
       return (x >= left && x <= left + width && y >= top && y <= top + height) || Math.hypot(item.x - x, item.y - y) < 29;
     });
     if (place) walkTo(place.x, place.y, place);
+    else if(!insideHome && !jobsite && (x<=24 || x>=808)){const exit=roadExits()[x<=24?0:1];walkTo(exit.x,exit.y,exit);}
     else walkTo(Math.max(24, Math.min(808, x)), Math.max(200, Math.min(360, y)));
   });
   const scenery = document.createElement("canvas");
@@ -294,7 +333,7 @@ function mountTown() {
   if(insideHome) paintHome(scenery.getContext("2d")); else if(jobsite && jobsite!=="cookies") paintVenue(scenery.getContext("2d"),jobsite); else if(jobsite) paintJob(scenery.getContext("2d")); else paintTown(scenery.getContext("2d"));
   if(insideHome || jobsite==="cookies")roomDetails(scenery.getContext("2d"),!insideHome);
   finishScenery(scenery.getContext("2d"),!insideHome && (!jobsite || ["park","orchard","trail","lawn"].includes(venues[jobsite].kind)));
-  if(!insideHome && !jobsite){
+  if(!insideHome && (!jobsite || !["park","orchard","trail","lawn"].includes(venues[jobsite].kind))){
     const light=scenery.getContext("2d");
     light.fillStyle="rgba(107,72,114,"+daylightProgress()*.23+")";
     light.fillRect(0,0,scenery.width,scenery.height);
@@ -309,6 +348,7 @@ function mountTown() {
     if (tab==="town" && !byId("modal").open) stepAvatar(elapsed);
     if(!canvas.isConnected)return;
     const near = nearbyPlace();
+    if(jobsite && finishHelper(jobsite)){render();return;}
     const progress = state.work[jobsite] ?? 0;
     const tip = insideHome ? mealMessage()+(ownerLimit()?" "+shiftStatus():"") : jobsite ? (!state.plans[jobsite] ? "Visit a station to plan your shift." :
       state.plans[jobsite].staff==="worker" ? "Your employee is working today." : progress>=3 ? "Shift complete · Visit home for your receipt." :
@@ -317,7 +357,7 @@ function mountTown() {
       (progress+1)+"/3 · "+(jobsite==="cookies"?["Mix dough at the table","Put the dough in the oven","Hand the tray to the customer"][progress]:shiftTasks[jobsite][progress])) :
       near ? near.name+" · Press E to visit" : "Tap a place to walk there · Arrow keys to walk · E to interact";
     const tally=jobsite?shiftCaption(jobsite,progress):"";
-    const hint=tally ? (state.plans[jobsite]?.till?.betweenWalks || progress===3 || (progress===2 && businesses[jobsite].model!=="service") ? tally : tip+" · "+tally) : tip;
+    const hint=state.plans[jobsite]?.helperReady ? "Lee is working. Head to the "+venues[jobsite].stations[2][0]+"." : tally ? (state.plans[jobsite]?.till?.betweenWalks || progress===3 || (progress===2 && businesses[jobsite].model!=="service") ? tally : tip+" · "+tally) : tip;
     if (hint!==hover){byId("map-tip").textContent=hint;hover=hint;}
     // In portrait the camera follows the player across the full-width scene.
     if (window.matchMedia("(max-width:650px) and (orientation:portrait)").matches) {
@@ -326,14 +366,19 @@ function mountTown() {
       canvas.style.left = -shift+"px";
     } else canvas.style.left="";
     ctx.drawImage(scenery, 0, 0);
-    if(jobsite && progress<3 && state.plans[jobsite]?.staff==="owner"){
-      const spot=places()[progress];ctx.fillStyle="#fff0a0";ctx.font="bold 20px monospace";ctx.textAlign="center";ctx.fillText("▼",spot.x,spot.box[1]-8+Math.sin(now/280)*3);ctx.textAlign="start";
+    if(!insideHome && !jobsite){
+      paintTraffic(ctx,now);
+      ctx.save();ctx.font="bold 13px monospace";ctx.textAlign="center";
+      for(const exit of roadExits()){
+        const west=exit.direction===-1,x=west?1:718;
+        ctx.fillStyle="#294d44";ctx.fillRect(x,245,113,23);
+        ctx.fillStyle="#fff3cb";ctx.fillText((west?"◀ ":"")+exit.name+(west?"":" ▶"),x+56,261);
+      }
+      ctx.restore();
     }
-    if(!jobsite && !insideHome) townPlaces.forEach((place, index) => {
-      if (place.id === "house") return;
-      const locals = ["", "Eli", "Fern", "Lee", "Maya", "Ada", "Sam"];
-      drawResident(ctx, place.x + 24, place.y + (index < 4 ? -6 : 2), locals[index], 0, 1);
-    });
+    if(jobsite && progress<3 && state.plans[jobsite]?.staff==="owner"){
+      const spot=places()[state.plans[jobsite].helperReady?2:progress];ctx.fillStyle="#fff0a0";ctx.font="bold 20px monospace";ctx.textAlign="center";ctx.fillText("▼",spot.x,spot.box[1]-8+Math.sin(now/280)*3);ctx.textAlign="start";
+    }
     if (near) {
       ctx.fillStyle = "#f8f1d1";
       ctx.font = "bold 15px monospace";
@@ -342,6 +387,7 @@ function mountTown() {
     sprite(ctx, avatar.x, avatar.y, "#d75540", "#3a262b", avatar.step, avatar.facing);
     if(jobsite==="dogs") paintPip(ctx,progress);
     else if(jobsite) drawCustomers(ctx,jobsite,progress);
+    if(jobsite) drawShiftScene(ctx,jobsite,progress);
     if(jobsite) drawPayment(ctx,jobsite);
     drawBookingCost(ctx);
     if(insideHome && state.foodToday==="ingredients"){ctx.fillStyle="#7a9b52";ctx.fillRect(avatar.x+6,avatar.y-14,12,9);}
@@ -378,6 +424,7 @@ function stepAvatar(elapsed) {
   const move = avatar.target ? Math.min(distance, elapsed * .30*speed) : elapsed * .22*speed;
   avatar.x = Math.max(24, Math.min(808, avatar.x + dx / distance * move));
   avatar.y = Math.max(200, Math.min(360, avatar.y + dy / distance * move));
+  if(!insideHome && !jobsite && heldKeys.size && ((dx<0 && avatar.x<=24)||(dx>0 && avatar.x>=808))){crossStreet(Math.sign(dx));return;}
   if(insideHome && heldKeys.size && Math.hypot(avatar.x-697,avatar.y-239)<15){
     heldKeys.clear();avatar.x=665;confirmSleep();return;
   }
@@ -389,6 +436,40 @@ function sprite(ctx, x, y, shirt, hair, step, facing) {
   paintPerson(ctx,x,y,shirt,hair,step,facing);
 }
 
+// Traffic stays in the two painted lanes and has no collision or purchase rules.
+function paintTraffic(ctx,now){
+  const roadVehicles=[
+    {kind:"car",speed:55,start:205,lane:291,color:"#c67155"},
+    {kind:"truck",speed:-44,start:738,lane:254,color:"#53959a"},
+    {kind:"bike",speed:29,start:583,lane:300,color:"#e0b34e"},
+    {kind:"car",speed:-44,start:218,lane:254,color:"#7c91b6"}
+  ];
+  const loop=1330;
+  for(const vehicle of roadVehicles){
+    const position=vehicle.start+district*209+now*.001*vehicle.speed;
+    const x=((position%loop)+loop)%loop-80;
+    if(x < -60 || x>895)continue;
+    ctx.save();ctx.translate(x,vehicle.lane);ctx.scale(Math.sign(vehicle.speed)*.76,.76);
+    if(vehicle.kind==="car"){
+      workItem(ctx,"car",vehicle.speed>0?1:3,2,7);
+    }else if(vehicle.kind==="truck"){
+      artOval(ctx,0,1,53,4,"#20332e55");
+      material(ctx,-48,-32,62,27,"#d6c6a2");material(ctx,-45,-29,55,2,"#f2e4bd");
+      artPoly(ctx,[[14,-4],[14,-27],[34,-27],[47,-16],[48,-4]],vehicle.color);
+      artPoly(ctx,[[21,-24],[31,-24],[40,-16],[21,-16]],"#cbdfdd");
+      material(ctx,-47,-6,94,4,"#42514f");material(ctx,43,-12,5,3,"#ffdb8f");
+      for(const wx of [-32,32]){artOval(ctx,wx,-3,7,7,"#293536");artOval(ctx,wx,-3,3,3,"#a9b4ad");}
+    }else{
+      ctx.scale(.65,.65);workItem(ctx,"bike",4,2,7);
+      const pedal=Math.sin(now/140)*4;
+      ctx.strokeStyle="#334653";ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(-12,-30);ctx.lineTo(0,-21+pedal);ctx.lineTo(-2,-7);ctx.stroke();
+      artPoly(ctx,[[-14,-32],[-10,-49],[-1,-48],[5,-33]],vehicle.color);
+      artOval(ctx,1,-53,6,7,"#ba855f");artOval(ctx,0,-58,7,4,"#536e78");
+      ctx.strokeStyle="#ba855f";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(0,-44);ctx.lineTo(7,-37);ctx.lineTo(21,-35);ctx.stroke();
+    }
+    ctx.restore();
+  }
+}
 function paintTown(ctx) {
   function box(x,y,w,h,color) { material(ctx,x,y,w,h,color); }
   function label(text,x,y,color="#293d35") { ctx.fillStyle=color; ctx.font="bold 14px monospace"; ctx.textAlign="center"; ctx.fillText(text,x,y); }
@@ -406,8 +487,15 @@ function paintTown(ctx) {
   for (const [x,y] of [[26,97],[185,119],[396,107],[594,132],[801,112],[35,385],[229,412],[481,396],[529,431],[775,403],[804,370],[347,47],[549,52],[716,45],[137,48]]) {
     canopy(ctx,x+6,y+18,.53);
   }
-  for (const place of townPlaces) {
+  for (const place of districts[district].shops) {
     const [x,y,w,h]=place.box;
+    if(place.venue==="dogs" || place.venue==="yard"){
+      box(x,y+12,w,h-10,"#799a65");
+      for(let k=0;k<w;k+=16)box(x+k,y+12,4,38,"#ac835b");
+      box(x,y+20,w,5,"#bb976d");canopy(ctx,x+w*.75,y+42,.54);
+      if(place.venue==="dogs")box(x+12,y+48,35,27,"#b3976b");
+      box(x+2,y+h-19,w-4,20,"#344d42");label(place.label,x+w/2,y+h-5,"#fff2cc");continue;
+    }
     if(place.id==="garden"){
       box(x+5,y+5,w,h,"#587543");box(x,y,w,h,"#bc9664");
       for(let row=0;row<3;row++){
@@ -433,7 +521,7 @@ function paintTown(ctx) {
       for(let a=x+11;a<x+w-17;a+=13)box(a,y+50,6,8,place.roof);
     }
   }
-  label("MAIN STREET",415,293,"#a7b5a7");
+  label(districts[district].name.toUpperCase(),415,293,"#a7b5a7");
   if(fairDay()){for(let x=176;x<650;x+=20){box(x,60,20,2,"#655846");box(x,62,10,8,x%40===16?"#e5ba65":"#c77363");}label("PARK FAIR TODAY",416,55);}
 
 }
