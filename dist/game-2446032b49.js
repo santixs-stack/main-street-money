@@ -209,7 +209,7 @@ function holdings() {
   return Object.keys(stocks).reduce((total, symbol) => total + state.shares[symbol] * state.prices[symbol], 0);
 }
 
-const basics = (meal = state.meal) => HOUSING + UTILITIES + meals[meal].cost;
+const basics = (meal = state.meal) => housingBill().rent + housingBill().power + meals[meal].cost;
 const homeReserve = (meal = state.meal) => Math.max(0, basics(meal) + state.billsOwed - PAYCHECK);
 const reserved = (meal = state.meal, except) => Object.entries(state.plans).reduce((total, [id, plan]) => id === except ? total : total + estimate(id, plan.price, plan.staff, meal, plan.client).total - (plan.paid ?? 0), 0);
 const ownerLimit = () => state.foodToday==="delivered" ? 2 : state.foodToday==="cooked" ? 1 : 0;
@@ -233,7 +233,9 @@ function closeDay() {
   const income = payday() ? PAYCHECK : 0;
   const weeklyCosts = payday() ? basics() : 0;
   const townChange = state.townActions.reduce((sum, action) => sum + action.amount, 0);
-  const home = { meal: state.meal, surprise, desk: state.deskToday, income, weeklyCosts, net: income - weeklyCosts - (surprise?.cost ?? 0) - state.deskToday + townChange };
+  const billedHousing=housingBill();
+  accrueHousing();
+  const home = { housing:billedHousing,meal: state.meal, surprise, desk: state.deskToday, income, weeklyCosts, net: income - weeklyCosts - (surprise?.cost ?? 0) - state.deskToday + townChange };
   const shifts = Object.entries(state.plans);
   const missed = shifts.filter(([id, plan]) => !plan.till && !shiftReady(id, plan)).map(([id]) => businesses[id].name);
   for (const [id, plan] of shifts) {
@@ -343,14 +345,14 @@ function renderHome() {
   const selectedMeal = meals[state.meal];
   return `
     <h2 class="section-title">Home &amp; food</h2>
-    <p class="muted">You rent a starter apartment through the town’s new business program. Your part-time paycheck, rent, utilities and groceries settle every seventh day. ${payday() ? "That’s today." : "Next payday is day " + Math.ceil(state.day / 7) * 7 + "."}</p>
-    <div class="plan home-budget"><h3>Weekly apartment budget</h3>
-    <dl><div><dt>Paycheck · take-home pay</dt><dd>${signed(PAYCHECK)}</dd></div><div><dt>Starter apartment rent</dt><dd>${money(HOUSING)}</dd></div><div><dt>Utilities</dt><dd>${money(UTILITIES)}</dd></div><div><dt>Food for the week</dt><dd>${money(selectedMeal.cost)}</dd></div>
+    <p class="muted">You live in the ${currentHome().name.toLowerCase()}. Your part-time paycheck, rent, utilities and groceries settle every seventh day. ${payday() ? "That’s today." : "Next payday is day " + Math.ceil(state.day / 7) * 7 + "."}</p>
+    <div class="plan home-budget"><h3>Upcoming household bills</h3>
+    <dl><div><dt>Paycheck · take-home pay</dt><dd>${signed(PAYCHECK)}</dd></div><div><dt>Rent due</dt><dd>${money(housingBill().rent)}</dd></div><div><dt>Utilities</dt><dd>${money(housingBill().power)}</dd></div><div><dt>Food for the week</dt><dd>${money(selectedMeal.cost)}</dd></div>
     ${state.billsOwed ? `<div><dt>Unpaid bills carried over</dt><dd>${money(state.billsOwed)}</dd></div>` : ""}
     <div><dt>Paycheck left after planned bills</dt><dd>${signed(PAYCHECK - basics() - state.billsOwed)}</dd></div></dl>
     <p class="hint">Unexpected costs can come up. Money left after expenses stays in your cash balance.</p></div>
     ${state.expense?`<div class="plan"><h3>Apartment mail</h3><p>${state.expense.name} · ${money(state.expense.cost)} · ${state.expense.paid?"Paid":"Due tonight"}</p><button class="secondary" id="read-bill">Read bill</button></div>`:""}
-    <h3 class="home-heading">Today’s lunch</h3><p>Use the fridge and stove to cook from your groceries and work one shift. Order a $7 lunch by phone and pick it up at the door to fit two shifts into the day.</p><p>${mealMessage()} ${shiftStatus()}</p>
+    <button class="secondary" id="town-rentals">Explore town rentals</button><h3 class="home-heading">Today’s lunch</h3><p>Use the fridge and stove to cook from your groceries and work one shift. Order a $7 lunch by phone and pick it up at the door to fit two shifts into the day.</p><p>${mealMessage()} ${shiftStatus()}</p>
     <button class="secondary" id="visit-home">Go inside your home</button>
     <div class="plan home-budget upgrade"><div><h3>Secondhand desk</h3><p class="hint">A one-time purchase for your room. It comes out of the cash you could save or invest.</p></div>
     <button class="secondary" id="buy-desk" ${state.desk || spendable() < DESK ? "disabled" : ""}>${state.desk ? "Bought" : "Buy for " + money(DESK)}</button></div>`;
@@ -435,7 +437,7 @@ function renderLedger() {
     <dl><div><dt>Sales</dt><dd>${money(result.sales)}</dd></div><div><dt>Worker wages</dt><dd>${money(result.wages)}</dd></div><div><dt>Total cash spent · includes wages</dt><dd>${money(result.spend)}</dd></div><div><dt>Business profit</dt><dd class="${result.profit < 0 ? "is-bad" : "is-good"}">${signed(result.profit)}</dd></div>${result.profit !== result.cashChange ? `<div><dt>Cash change · includes inventory purchases</dt><dd>${signed(result.cashChange)}</dd></div>` : ""}</dl></details>`).join("") : "<p>No business was open.</p>"}
     <dl>${entry.cashBeforeClose !== undefined ? `<div><dt>Cash change from closing the day</dt><dd>${signed(entry.cash - entry.cashBeforeClose)}</dd></div>` : ""}<div><dt>Change in investments you held</dt><dd>${signed(entry.portfolioMove)}</dd></div><div><dt>Interest added to savings</dt><dd>${money(entry.savingsInterest??0)}</dd></div><div><dt>Closing cash / total value</dt><dd>${money(entry.cash)} / ${money(entry.worth)}</dd></div></dl>
     ${entry.missed?.length ? `<p class="muted">Unfinished shifts: ${entry.missed.join(", ")}.</p>` : ""}
-    <details ${entry === state.log[0] ? "open" : ""}><summary>Home and town spending</summary><dl>${entry.home.weeklyCosts || entry.legacy ? `<div><dt>Paycheck</dt><dd>${signed(PAYCHECK)}</dd></div><div><dt>Housing and utilities</dt><dd>${signed(-HOUSING - UTILITIES)}</dd></div><div><dt>Food · ${meals[entry.home.meal].name}</dt><dd>${signed(-meals[entry.home.meal].cost)}</dd></div>` : ""}
+    <details ${entry === state.log[0] ? "open" : ""}><summary>Home and town spending</summary><dl>${entry.home.weeklyCosts || entry.legacy ? `<div><dt>Paycheck</dt><dd>${signed(PAYCHECK)}</dd></div><div><dt>Housing and utilities</dt><dd>${signed(-(entry.home.housing?.rent??HOUSING) - (entry.home.housing?.power??UTILITIES))}</dd></div><div><dt>Food · ${meals[entry.home.meal].name}</dt><dd>${signed(-meals[entry.home.meal].cost)}</dd></div>` : ""}
     ${(entry.townActions ?? []).map(action => `<div><dt>${action.label}</dt><dd>${signed(action.amount)}</dd></div>`).join("")}
     ${entry.home.surprise ? `<div><dt>${entry.home.surprise.name}</dt><dd>${signed(-entry.home.surprise.cost)}</dd></div>` : ""}
     ${entry.home.desk ? `<div><dt>Secondhand desk</dt><dd>${signed(-entry.home.desk)}</dd></div>` : ""}
