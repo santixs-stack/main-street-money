@@ -131,6 +131,11 @@ function shiftCaption(id,step){
   return tally;
 }
 function quickOffer(id){
+  if(!ownerLimit()){
+    npc("Lunch before work",id==="cookies"?"Fern · baker":businesses[id].name,
+      "Let’s get lunch ready first. Then come back and we’ll start your shift.",
+      '<button class="primary" data-home-lunch="'+id+'">Go home for lunch</button>');return;
+  }
   const b=businesses[id],price=b.standard,plan=estimate(id,price,"owner");
   const canBook=!ownerBusy(id)&&spendable()>=plan.total;
   npc(id==="dogs"?"Will you walk "+dogName()+"?":id==="cookies"?"Bake with Fern":b.name,id==="dogs"?"Maya · Pip’s owner":id==="cookies"?"Fern · baker":"Customer request",
@@ -138,6 +143,7 @@ function quickOffer(id){
     (canBook?`<button class="primary" data-accept="${id}">Take this shift</button>`:"")+`<button class="secondary" data-town-business="${id}">Change price or staffing</button>`);
 }
 function openingNote(){
+  if(state.day>1 && !ownerLimit()){lunchPlanner();return;}
   if(state.noteDay===state.day)return;
   state.noteDay=state.day;save();
   if(state.expense && !state.expense.paid){expenseWindow();return;}
@@ -154,6 +160,13 @@ function goalWindow(){
 }
 document.addEventListener("click",e=>{
   const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.homeLunch===jobsite && jobsite && !ownerLimit()){
+    state.lunchStop={day:state.day,id:jobsite};save();resetAvatar();openTown();lunchPlanner();return;
+  }
+  if(b.dataset.kitchenSpot && insideHome && !ownerLimit()){
+    const spot=homeSpots.find(place=>place.id===b.dataset.kitchenSpot);
+    if(spot){openTown();walkTo(spot.x,spot.y,spot);}return;
+  }
   if(b.id==="evening-home"){resetAvatar();openTown();return;}
   if(b.id==="sold-out-reply" && waitingAfterSellout(jobsite)){
     state.plans[jobsite].till.answered=true;save();openTown();shiftSummary(jobsite);return;

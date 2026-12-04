@@ -9,6 +9,36 @@ const homeSpots=[
  {id:"delivery",name:"Delivery mat",x:548,y:336,box:[504,318,89,74]},
  {id:"exit",name:"Front door",x:409,y:354,box:[358,340,100,80]}
 ];
+function lunchPlanner(){
+  const food=state.foodToday;
+  if(food==="ingredients" || food==="ordered"){
+    const cooking=food==="ingredients";
+    npc("Finish your lunch","Day "+state.day,cooking?"Your ingredients are ready. Cook them at the stove.":"Your order is paid for. Pick it up at the delivery mat.",
+      '<button class="primary" data-kitchen-spot="'+(cooking?"stove":"delivery")+'">'+(cooking?"Go to the stove":"Pick up lunch")+'</button>');
+    return;
+  }
+  const affordable=spendable()>=deliveryCost;
+  const bill=state.expense && !state.expense.paid;
+  npc("What’s your lunch plan?","Morning · Day "+state.day,
+    "Cook with your groceries and you’ll have time for one shift. Ordering lunch saves enough time for two."+
+    (!affordable?" You need $7 in available cash to order.":"")+(bill?" A bill also arrived in the mail.":""),
+    '<button class="primary" data-kitchen-spot="fridge">Cook · $0 extra · 1 shift</button>'+
+    actionButton("Order lunch · $7 · 2 shifts","order-food",!affordable)+
+    (bill?'<button class="secondary" id="read-bill">Read bill</button>':""));
+}
+function finishLunch(food){
+  state.foodToday=food;
+  const job=state.lunchStop?.day===state.day ? state.lunchStop.id : "cookies";
+  delete state.lunchStop;
+  state.noteDay=state.day;save();openTown();
+  const yesterday=state.log[0]?.businesses?.find(b=>b.id==="cookies");
+  npc("Lunch is ready!","Apartment kitchen",
+    (food==="cooked"?"You cooked lunch. You have time for one shift.":"You picked up lunch. You have time for two shifts.")+
+    (job==="cookies"?" Fern is ready to bake with you.":" Your jobsite is ready.")+
+    (job==="cookies" && fairDay()?" The park fair brings demand for eight extra cookies today.":"")+
+    (job==="cookies" && yesterday?" Yesterday: "+cookieFeedback(yesterday):""),
+    '<button class="primary" data-venue="'+job+'">Visit '+(job==="cookies"?"the bakery":venues[job].name)+'</button>');
+}
 function mealMessage(){
   if(daylightProgress()>=1)return "Work is done. Walk to your bed to sleep and see today’s profit.";
   return ({ingredients:"Carry your ingredients to the stove.",ordered:"Your food is here. Pick it up on the delivery mat.",cooked:"Lunch cooked. Follow the front door to town.",delivered:"Lunch delivered. Follow the front door to town."})[state.foodToday] || "Fridge + stove · $0 extra, 1 shift   |   Phone delivery · $7, 2 shifts";
@@ -32,8 +62,8 @@ function homeVisit(place){
     npc("Lunch delivery","Corner Café","A rice bowl costs $7 from your wallet. Pickup takes less time than cooking, so you can work two different businesses today. At home, cooking from the pantry costs $0 extra and leaves time for one.",
       actionButton("Order a rice bowl · $7","order-food",spendable()<deliveryCost));return;
   }
-  if(place.id==="stove" && food==="ingredients"){state.foodToday="cooked";save();openTown();announce("Lunch cooked and eaten. One shift available today.");return;}
-  if(place.id==="delivery" && food==="ordered"){state.foodToday="delivered";save();openTown();announce("Lunch picked up and eaten. Two shifts available today.");return;}
+  if(place.id==="stove" && food==="ingredients"){finishLunch("cooked");return;}
+  if(place.id==="delivery" && food==="ordered"){finishLunch("delivered");return;}
   announce(mealMessage());
 }
 function paintHome(ctx){
