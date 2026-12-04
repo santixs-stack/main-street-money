@@ -230,6 +230,7 @@ function closeDay() {
     const plan = estimate(id, unitPrice, staffing, state.meal, client);
     const sold = till?.sold ?? dayDemand(id,unitPrice,client);
     const result = businessOutcome(business, plan, unitPrice, sold);
+    if(id==="cookies" && result.leftover===0)result.extraWanted=cookieShortage(state.plans.cookies);
     if (business.model === "inventory") state.inventory[id] = result.leftover;
     state.cash += result.cashChange - (till ? result.sales : 0);
     state.opened[id] = true;
@@ -278,7 +279,7 @@ function closeDay() {
   save();
   resetAvatar();
   openTown();
-  const receipts=businessResults.map(r=>`<p><strong>${businesses[r.id].name}</strong><br>${r.sold} ${businesses[r.id].unit} · Sales ${money(r.sales)} · Costs ${money(r.spend)}<br>${r.profit<0?"Loss":"Profit"} ${money(Math.abs(r.profit))}.${r.equipment?" Your "+money(r.equipment)+" equipment is yours to use again.":""}</p>`).join("");
+  const receipts=businessResults.map(r=>`<p><strong>${businesses[r.id].name}</strong><br>${r.sold} ${businesses[r.id].unit} · Sales ${money(r.sales)} · Costs ${money(r.spend)}<br>${r.profit<0?"Loss":"Profit"} ${money(Math.abs(r.profit))}.${r.id==="cookies"?"<br>Fern: "+cookieFeedback(r):""}${r.equipment?" Your "+money(r.equipment)+" equipment is yours to use again.":""}</p>`).join("");
   showModal(`<h2 id="dialog-title">Day ${entry.day} receipt</h2>${receipts||"<p>No business sales today.</p>"}<p>Wallet after bills · ${money(state.cash)}</p><button class="primary" id="wake-note">Start day ${state.day}</button>`);
 
 }
@@ -429,7 +430,7 @@ function renderLedger() {
   ${state.log.length ? state.log.map(entry => `<article class="ledger"><h3>${entry.legacy ? "Week" : "Day"} ${entry.day} · ${entry.title}</h3><p class="muted">${entry.detail}</p>
     ${entry.completedGoal ? `<p class="is-good">You reached your ${money(entry.completedGoal)} money goal.</p>` : ""}
     ${entry.businesses.length ? entry.businesses.map(result => `<details class="business-result" ${entry === state.log[0] ? "open" : ""}><summary>${businesses[result.id].name} · ${result.wages ? "Worker" : "You"}</summary>
-    <p>${result.client ? `Completed <strong>${result.sold} ${businesses[result.id].unit}</strong> for ${result.client}.` : `Sold <strong>${result.sold} ${businesses[result.id].unit}</strong>.`}${result.leftover ? ` ${result.leftover} ${businesses[result.id].unit} ${businesses[result.id].model === "inventory" ? "carried over" : "went unsold and were written off"}.` : ""}</p>
+    <p>${result.client ? `Completed <strong>${result.sold} ${businesses[result.id].unit}</strong> for ${result.client}.` : `Sold <strong>${result.sold} ${businesses[result.id].unit}</strong>.`}${result.extraWanted ? " Customers wanted "+result.extraWanted+" more cookies after you sold out." : ""}${result.leftover ? ` ${result.leftover} ${businesses[result.id].unit} ${businesses[result.id].model === "inventory" ? "carried over" : "went unsold and were written off"}.` : ""}</p>
     <dl><div><dt>Sales</dt><dd>${money(result.sales)}</dd></div><div><dt>Worker wages</dt><dd>${money(result.wages)}</dd></div><div><dt>Total cash spent · includes wages</dt><dd>${money(result.spend)}</dd></div><div><dt>Business profit</dt><dd class="${result.profit < 0 ? "is-bad" : "is-good"}">${signed(result.profit)}</dd></div>${result.profit !== result.cashChange ? `<div><dt>Cash change · includes inventory purchases</dt><dd>${signed(result.cashChange)}</dd></div>` : ""}</dl></details>`).join("") : "<p>No business was open.</p>"}
     <dl>${entry.cashBeforeClose !== undefined ? `<div><dt>Cash change from closing the day</dt><dd>${signed(entry.cash - entry.cashBeforeClose)}</dd></div>` : ""}<div><dt>Change in investments you held</dt><dd>${signed(entry.portfolioMove)}</dd></div><div><dt>Closing cash / total value</dt><dd>${money(entry.cash)} / ${money(entry.worth)}</dd></div></dl>
     ${entry.missed?.length ? `<p class="muted">Unfinished shifts: ${entry.missed.join(", ")}.</p>` : ""}

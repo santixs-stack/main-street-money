@@ -54,6 +54,10 @@ function stationAction(place) {
   if(!state.plans[id]) {
     quickOffer(id);return;
   }
+  if(place.id==="station2" && waitingAfterSellout(id)){
+    const shopper=shoppers[state.plans.cookies.till.orders%shoppers.length];
+    npc("Any cookies left?",shopper,"I came by for a cookie. Do you have any left?",'<button class="primary" id="sold-out-reply">Sorry, we sold out!</button>');return;
+  }
   if(state.plans[id].staff==="worker" || step>=3){announce("This shift is covered. Visit home to finish the day.");return;}
   if(id==="dogs" && state.plans.dogs.till?.betweenWalks){walkReceipt();return;}
   if(place.id!=="station"+step){announce("First, visit the "+venueStations(id)[step].name+".");return;}
