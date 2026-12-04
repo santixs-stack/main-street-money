@@ -5,10 +5,28 @@ const dogNames=["Pip","Maple","Bean","Scout"];
 const shirts=["#527f99","#c66652","#748755","#967494","#bc9045","#50887d"];
 const wishes={bike:{name:"Town bike",price:32000},tank:{name:"Bedroom fish tank",price:28000}};
 const fairDay=()=>state.day%7===3;
-function dayDemand(id,price,client){
+function requestedUnits(id,price,client){
   const e=events[state.deck[(state.day-1)%events.length]];
   const p=estimate(id,price,"owner",state.meal,client);
-  return client?clientFor(id).units:Math.max(0,Math.min(p.capacity,p.demand+(e.demand[id]??0)+(fairDay()&&id==="cookies"?8:0)));
+  return client?clientFor(id).units:Math.max(0,p.demand+(e.demand[id]??0)+(fairDay()&&id==="cookies"?8:0));
+}
+function dayDemand(id,price,client){
+  const requested=requestedUnits(id,price,client);
+  return client ? requested : Math.min(estimate(id,price,"owner").capacity,requested);
+}
+function cookieShortage(plan){
+  const baked=plan.batch??businesses.cookies.batch;
+  return Math.max(0,requestedUnits("cookies",plan.price,false)-baked);
+}
+function waitingAfterSellout(id){
+  if(id!=="cookies")return false;
+  const plan=state.plans.cookies;
+  return Boolean(plan?.till && !plan.till.answered && plan.till.sold===(plan.batch??businesses.cookies.batch) && cookieShortage(plan)>0);
+}
+function cookieFeedback(result){
+  if(result.extraWanted)return "You sold every cookie. Customers wanted "+result.extraWanted+" more.";
+  if(result.leftover)return "You sold "+result.sold+" cookies and had "+result.leftover+" left.";
+  return "You sold all "+result.sold+" cookies.";
 }
 function beginCustomers(id){
   const plan=state.plans[id];
@@ -57,7 +75,8 @@ function drawCustomers(ctx,id,step){
   const x=station[1]+34,y=station[2]+8;
   const arrival=Math.min(1,Math.max(0,(now-t.arrival)/850));
   ctx.save();
-  if(step===2){
+  const lastShopper=waitingAfterSellout(id);
+  if(step===2 || lastShopper){
     const px=x+(1-arrival)*(820-x),py=y+(1-arrival)*(336-y);
     sprite(ctx,px,py,shirts[t.orders%shirts.length],"#523b32",arrival<1?now:0,-1);
     if(id==="car"){
@@ -65,7 +84,7 @@ function drawCustomers(ctx,id,step){
       ctx.fillStyle="#b8dfdf";ctx.fillRect(px-32,py-4,20,6);ctx.fillStyle="#334542";ctx.fillRect(px-38,py+12,8,6);ctx.fillRect(px-6,py+12,8,6);
     }
     const who=plan.client?clientFor(id).name:shoppers[t.orders%shoppers.length];
-    const label=service?who:who+" · "+orderSize(id,plan)+" "+businesses[id].unit;
+    const label=lastShopper?"Any cookies left?":service?who:who+" · "+orderSize(id,plan)+" "+businesses[id].unit;
     ctx.font="bold 13px monospace";const w=ctx.measureText(label).width+12;
     const lx=Math.min(826-w/2,Math.max(w/2+6,px));ctx.fillStyle="#fff4d6";ctx.fillRect(lx-w/2,py-51,w,19);ctx.fillStyle="#263d32";ctx.textAlign="center";ctx.fillText(label,lx,py-37);
   }
@@ -89,6 +108,7 @@ function shiftCaption(id,step){
   const p=state.plans[id],t=p?.till;if(!t)return "";
   const tally=t.sold+" / "+t.target+" "+businesses[id].unit+" · "+money(t.sold*p.price)+" in sales";
   if(id==="dogs" && t.betweenWalks)return tally+" · Visit the leash gate when you want another walk.";
+  if(waitingAfterSellout(id))return "Tray empty · Talk to the last shopper at the counter.";
   if(step===3)return tally+" · Done for today";
   if(step===2 && businesses[id].model!=="service")return tally+" · "+(id==="cookies" ? (p.batch??28)-t.sold+" cookies on tray · " : "")+"Hand over "+orderSize(id,p)+" at the counter";
   return tally;
@@ -105,7 +125,7 @@ function openingNote(){
   state.noteDay=state.day;save();
   const last=state.log[0]?.businesses?.find(b=>b.id==="cookies");
   const msg=state.day===1?"Lunch is packed for you. Pip is waiting at the park gate. Can you walk him?":
-    (last?`Yesterday you sold ${last.sold} cookies and had ${last.leftover} left. `:"")+
+    (last?"Yesterday at the bakery: "+cookieFeedback(last)+" ":"")+
     (fairDay()?"The park fair is today! Eight extra cookies are in demand.":"Fern needs a baker and Pip needs a walk. Cook to take one shift, or order a $7 lunch to take both.");
   npc(fairDay()?"Park fair today":"A note at your door",state.day===1?"Pip’s owner":"Fern · baker",msg,
     `<button class="primary" data-venue="${state.day===1?"dogs":"cookies"}">${state.day===1?"Meet Pip":"Visit the bakery"}</button>`);
@@ -116,6 +136,9 @@ function goalWindow(){
 }
 document.addEventListener("click",e=>{
   const b=e.target.closest("button");if(!b)return;
+  if(b.id==="sold-out-reply" && jobsite==="cookies" && waitingAfterSellout(jobsite)){
+    state.plans.cookies.till.answered=true;save();openTown();announce("The shopper waves goodbye.");return;
+  }
   if(b.id==="next-dog" && jobsite==="dogs" && state.plans.dogs?.till?.betweenWalks){
     state.plans.dogs.till.betweenWalks=false;save();openTown();announce(dogName()+" is waiting at the leash gate.");return;
   }
