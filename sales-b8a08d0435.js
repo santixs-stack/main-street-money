@@ -25,6 +25,15 @@ function orderSize(id,plan){
   return Math.min(requested,t.target-t.sold);
 }
 function dogName(){return dogNames[(state.plans.dogs?.till?.orders??0)%dogNames.length];}
+function walkReceipt(){
+  const t=state.plans.dogs.till;
+  const finished=dogNames[(t.orders-1)%dogNames.length];
+  const remaining=t.target-t.sold;
+  const invitation=remaining ? (t.orders===1 ? "There "+(remaining===1?"is one more dog":"are "+remaining+" more dogs")+" to walk. Let’s see how many we can walk today!" : "Ready for another walk?") : "That was the last walk today!";
+  npc("Great job walking "+finished+"!",finished+"’s owner",
+    "You got "+money(t.last.amount)+" for this walk. "+invitation,
+    remaining ? '<button class="primary" id="next-dog">Meet '+dogName()+'</button>' : "");
+}
 function finishOrder(id){
   const plan=state.plans[id],t=plan.till;
   if(Date.now()<t.arrival+850){announce("Your next customer is coming.");return;}
@@ -34,8 +43,10 @@ function finishOrder(id){
   t.sold+=count;t.orders++;state.cash+=amount;
   t.last={amount,count,time:Date.now()};t.arrival=Date.now();
   state.work[id]=t.sold===t.target?3:businesses[id].model==="service"?0:2;
+  if(id==="dogs")t.betweenWalks=t.sold<t.target;
   delete plan.parkStop;
   save();render();
+  if(id==="dogs"){walkReceipt();return;}
   announce(count+" × "+money(plan.price)+" = "+money(amount)+". Paid into your wallet.");
 }
 function drawCustomers(ctx,id,step){
@@ -77,6 +88,7 @@ function drawPayment(ctx,id){
 function shiftCaption(id,step){
   const p=state.plans[id],t=p?.till;if(!t)return "";
   const tally=t.sold+" / "+t.target+" "+businesses[id].unit+" · "+money(t.sold*p.price)+" in sales";
+  if(id==="dogs" && t.betweenWalks)return tally+" · Visit the leash gate when you want another walk.";
   if(step===3)return tally+" · Done for today";
   if(step===2 && businesses[id].model!=="service")return tally+" · "+(id==="cookies" ? (p.batch??28)-t.sold+" cookies on tray · " : "")+"Hand over "+orderSize(id,p)+" at the counter";
   return tally;
@@ -104,6 +116,9 @@ function goalWindow(){
 }
 document.addEventListener("click",e=>{
   const b=e.target.closest("button");if(!b)return;
+  if(b.id==="next-dog" && jobsite==="dogs" && state.plans.dogs?.till?.betweenWalks){
+    state.plans.dogs.till.betweenWalks=false;save();openTown();announce(dogName()+" is waiting at the leash gate.");return;
+  }
   const id=b.dataset.accept;
   if(id && id===jobsite && !state.plans[id] && !ownerBusy(id) && spendable()>=estimate(id,businesses[id].standard,"owner").total){
     state.plans[id]={price:businesses[id].standard,staff:"owner",client:false};save();openTown();announce("Shift booked. Visit the first station.");return;

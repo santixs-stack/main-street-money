@@ -55,6 +55,7 @@ function stationAction(place) {
     quickOffer(id);return;
   }
   if(state.plans[id].staff==="worker" || step>=3){announce("This shift is covered. Visit home to finish the day.");return;}
+  if(id==="dogs" && state.plans.dogs.till?.betweenWalks){walkReceipt();return;}
   if(place.id!=="station"+step){announce("First, visit the "+venueStations(id)[step].name+".");return;}
   if(id==="cookies" && step===0 && !state.plans[id].batch){
     npc("How many cookies?","Fern · baker","Ingredients cost 64¢ per cookie. Leftovers spoil at bedtime. "+(fairDay()?"The fair brings extra customers today.":"Pick a tray size before you mix."),
@@ -88,7 +89,7 @@ function renderTown() {
   return `<span class="scene-badge">${insideHome ? "Home · Day "+state.day : jobsite ? venues[jobsite].name : "Main Street"}</span>
   <canvas id="town-map" width="832" height="480" tabindex="0" aria-label="Walk with arrow keys. Press E at a station or choose a destination."></canvas>
   <p class="scene-tip" id="map-tip"></p>
-  <details class="places-menu"><summary>${insideHome?"At home":jobsite?"Stations":"Places"}</summary>${places().map(p=>`<button class="secondary" data-travel="${p.id}">${p.name}</button>`).join("")}</details>`;
+  ${jobsite ? "" : `<details class="places-menu"><summary>${insideHome?"At home":"Places"}</summary>${places().map(p=>`<button class="secondary" data-travel="${p.id}">${p.name}</button>`).join("")}</details>`}`;
 }
 
 function openTown() {
@@ -294,7 +295,7 @@ function mountTown() {
       (progress+1)+"/3 · "+(jobsite==="cookies"?["Mix dough at the table","Put the dough in the oven","Hand the tray to the customer"][progress]:shiftTasks[jobsite][progress])) :
       near ? near.name+" · Press E to visit" : "Tap a place to walk there · Arrow keys to walk · E to interact";
     const tally=jobsite?shiftCaption(jobsite,progress):"";
-    const hint=tally ? (progress===3 || (progress===2 && businesses[jobsite].model!=="service") ? tally : tip+" · "+tally) : tip;
+    const hint=tally ? (state.plans[jobsite]?.till?.betweenWalks || progress===3 || (progress===2 && businesses[jobsite].model!=="service") ? tally : tip+" · "+tally) : tip;
     if (hint!==hover){byId("map-tip").textContent=hint;hover=hint;}
     // In portrait the camera follows the player across the full-width scene.
     if (window.matchMedia("(max-width:650px) and (orientation:portrait)").matches) {
