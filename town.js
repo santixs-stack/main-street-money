@@ -52,21 +52,30 @@ function stationAction(place) {
   }
   const id=jobsite, step=state.work[id] ?? 0;
   if(!state.plans[id]) {
-    npc(businesses[id].name,"Shift planner","Choose your price and book today’s shift before starting.",`<button class="primary" data-town-business="${id}">Plan this shift</button>`);return;
+    quickOffer(id);return;
   }
   if(state.plans[id].staff==="worker" || step>=3){announce("This shift is covered. Visit home to finish the day.");return;}
   if(place.id!=="station"+step){announce("First, visit the "+venueStations(id)[step].name+".");return;}
+  if(id==="cookies" && step===0 && !state.plans[id].batch){
+    npc("How many cookies?","Fern · baker","Ingredients cost 64¢ per cookie. Leftovers spoil at bedtime. "+(fairDay()?"The fair brings extra customers today.":"Pick a tray size before you mix."),
+    '<button class="primary" data-batch="16">16 cookies · $10.24</button><button class="secondary" data-batch="28">28 cookies · $17.92</button>');return;
+  }
+  const till=beginCustomers(id);
+  if(!till.target){render();announce("No customers at this price today.");return;}
+  if(step===2){finishOrder(id);return;}
   if(id==="cookies" && step===1) {
     if(!state.ovenReady){state.ovenReady=Date.now()+3500;save();announce("Dough in the oven. Collect the tray when the timer rings.");return;}
     if(Date.now()<state.ovenReady){announce("The cookies are still baking.");return;}
     delete state.ovenReady;
   }
   if(id==="dogs" && step===1 && !state.plans.dogs.parkStop){
-    state.plans.dogs.parkStop=1;save();render();announce("Pip crossed the bridge. Walk to the water bowl.");return;
+    state.plans.dogs.parkStop=1;save();render();announce(dogName()+" crossed the bridge. Walk to the water bowl.");return;
   }
-  state.work[id]=step+1;save();
-  if(id==="dogs"){render();announce(["Leash clipped. Take Pip across the creek bridge.","Pip had a drink. Walk back to the owner’s porch.","Pip is home. This walk will be paid at closing."][step]);return;}
-  announce(step===2 ? "Order delivered! Sleep at home to count today’s sales." : id==="cookies" ? (step===0?"Dough mixed. Carry it to the oven.":"Tray ready. Take the cookies to the customer.") : "Task complete. Head to the "+venueStations(id)[step+1].name+".");
+  state.work[id]=step+1;
+  if(step===1 && businesses[id].model!=="service") till.arrival=Date.now();
+  save();
+  if(id==="dogs"){render();announce(["Leash clipped. Take "+dogName()+" across the creek bridge.",dogName()+" had a drink. Return to the owner."][step]);return;}
+  announce(id==="cookies" ? (step===0?"Dough mixed. Carry it to the oven.":"Tray ready. Take the cookies to the customer.") : "Task complete. Head to the "+venueStations(id)[step+1].name+".");
 }
 
 function resetAvatar() {
@@ -110,7 +119,7 @@ function npc(title, speaker, line, actions) {
 function confirmSleep() {
   const unfinished = Object.entries(state.plans).filter(([id, plan]) => !shiftReady(id, plan));
   if (unfinished.length) {
-    npc("End the day?", "Home", `Your ${unfinished.map(([id]) => businesses[id].name.toLowerCase()).join(", ")} shift is unfinished. It will be canceled without sales or expenses if you sleep now.`,
+    npc("End the day?", "Home", `Your ${unfinished.map(([id]) => businesses[id].name.toLowerCase()).join(", ")} shift is unfinished. Sleeping ends customer visits. You keep completed sales and pay costs for shifts you started.`,
       '<button class="primary" id="town-sleep">Sleep anyway</button><button class="secondary" id="town-return">Finish my shift</button>');
   } else {
     byId("modal").close();
@@ -175,6 +184,10 @@ function recordTownAction(label, amount) {
 document.addEventListener("click", event => {
   const button = event.target.closest("button");
   if (!button || button.disabled) return;
+  if(button.dataset.batch && jobsite==="cookies" && state.plans.cookies?.staff==="owner" && !(state.work.cookies||state.plans.cookies.batch)){
+    const size=Number(button.dataset.batch);if(![16,28].includes(size))return;
+    state.plans.cookies.batch=size;openTown();stationAction(places()[0]);return;
+  }
   if(button.dataset.venue){enterJob(button.dataset.venue);return;}
   if(button.id==="get-food" && insideHome && !state.foodToday){state.foodToday="ingredients";save();openTown();announce(mealMessage());return;}
   if(button.id==="order-food" && insideHome && [undefined,null,"ingredients"].includes(state.foodToday) && spendable()>=deliveryCost){
@@ -275,12 +288,14 @@ function mountTown() {
     const near = nearbyPlace();
     const progress = state.work[jobsite] ?? 0;
     const tip = insideHome ? mealMessage()+(ownerLimit()?" "+shiftStatus():"") : jobsite ? (!state.plans[jobsite] ? "Visit a station to plan your shift." :
-      state.plans[jobsite].staff==="worker" ? "Your employee is working today." : progress>=3 ? "Shift complete · Go home to settle sales." :
+      state.plans[jobsite].staff==="worker" ? "Your employee is working today." : progress>=3 ? "Shift complete · Visit home for your receipt." :
       jobsite==="cookies" && state.ovenReady ? (Date.now()>=state.ovenReady ? "Cookies ready! Collect the tray at the oven." : "Baking · "+Math.ceil((state.ovenReady-Date.now())/1000)+" seconds") :
-      jobsite==="dogs" ? ["Clip Pip’s leash at the gate.","Walk Pip to the "+venueStations("dogs")[1].name+".","Bring Pip back to the owner’s porch."][progress] :
+      jobsite==="dogs" ? ["Clip "+dogName()+"’s leash at the gate.","Walk "+dogName()+" to the "+venueStations("dogs")[1].name+".","Bring "+dogName()+" back to the owner’s porch."][progress] :
       (progress+1)+"/3 · "+(jobsite==="cookies"?["Mix dough at the table","Put the dough in the oven","Hand the tray to the customer"][progress]:shiftTasks[jobsite][progress])) :
       near ? near.name+" · Press E to visit" : "Tap a place to walk there · Arrow keys to walk · E to interact";
-    if (tip!==hover){byId("map-tip").textContent=tip;hover=tip;}
+    const tally=jobsite?shiftCaption(jobsite,progress):"";
+    const hint=tally ? (progress===3 || (progress===2 && businesses[jobsite].model!=="service") ? tally : tip+" · "+tally) : tip;
+    if (hint!==hover){byId("map-tip").textContent=hint;hover=hint;}
     // In portrait the camera follows the player across the full-width scene.
     if (window.matchMedia("(max-width:650px) and (orientation:portrait)").matches) {
       const viewWidth = canvas.parentElement.clientWidth;
@@ -302,6 +317,7 @@ function mountTown() {
       ctx.fillText("E", near.x + 16, near.y - 25);
     }
     sprite(ctx, avatar.x, avatar.y, "#d75540", "#3a262b", avatar.step, avatar.facing);
+    if(jobsite)drawCustomers(ctx,jobsite,progress);
     if(jobsite==="dogs") paintPip(ctx,progress);
     if(insideHome && state.foodToday==="ingredients"){ctx.fillStyle="#7a9b52";ctx.fillRect(avatar.x+6,avatar.y-14,12,9);}
     if(jobsite==="cookies" && progress>0 && progress<3 && !state.ovenReady){
@@ -333,7 +349,8 @@ function stepAvatar(elapsed) {
   }
   const distance = Math.hypot(dx, dy);
   if (!distance) { avatar.step = 0; return; }
-  const move = avatar.target ? Math.min(distance, elapsed * .30) : elapsed * .22;
+  const speed=state.rewards?.bike && !insideHome && !jobsite?1.7:1;
+  const move = avatar.target ? Math.min(distance, elapsed * .30*speed) : elapsed * .22*speed;
   avatar.x = Math.max(24, Math.min(808, avatar.x + dx / distance * move));
   avatar.y = Math.max(200, Math.min(360, avatar.y + dy / distance * move));
   if(insideHome && heldKeys.size && Math.hypot(avatar.x-697,avatar.y-239)<15){
@@ -398,6 +415,8 @@ function paintTown(ctx) {
     }
   }
   label("MAIN STREET",415,293,"#a7b5a7");
+  if(fairDay()){for(let x=176;x<650;x+=20){box(x,60,20,2,"#655846");box(x,62,10,8,x%40===16?"#e5ba65":"#c77363");}label("PARK FAIR TODAY",416,55);}
+
 }
 
 function paintJob(ctx) {
@@ -426,3 +445,4 @@ function paintJob(ctx) {
 }
 document.addEventListener("keydown",event=>{if(event.key==="Escape" && tab!=="town" && !byId("modal").open)openTown();});
 startGame();
+openingNote();
