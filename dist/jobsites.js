@@ -3,7 +3,7 @@
 // Each station has an approach point on the floor and its own illustrated prop.
 const venues = {
   dogs: {name:"Willow Creek Dog Park", kind:"park", sign:"Willow Creek", colors:["#b5d8cc","#769d67","#689361"], stations:[
-    ["Meet Pip at the gate",108,243,"gate"],["Creek bridge",365,214,"bridge"],["Owner’s porch",706,259,"porch"]]},
+    ["Leash gate",108,243,"gate"],["Creek bridge",365,214,"bridge"],["Owner’s porch",706,259,"porch"]]},
   lemonade: {name:"Sunbeam Lemon Cart",kind:"orchard",sign:"Sunbeam orchard",colors:["#b5decd","#a2bd73","#91b369"],stations:[
     ["Citrus press",163,226,"press"],["Ice and cups cart",447,282,"cart"],["Picnic table",685,218,"picnic"]]},
   bike: {name:"Trailhead Cycle Wash",kind:"trail",sign:"Trailhead cycles",colors:["#b4d7d0","#b8b79c","#adab90"],stations:[
@@ -30,6 +30,7 @@ const venues = {
 const parkStops=[["Creek bridge",365,214,"bridge"],["Water bowl",516,325,"bowl"]];
 function venueStations(id) {
   const stations=venues[id].stations.slice();
+  if(id==="dogs")stations[0]=["Meet "+dogName()+" at the gate",108,243,"gate"];
   if(id==="dogs" && state.work.dogs===1) stations[1]=parkStops[state.plans.dogs?.parkStop??0]??parkStops[0];
   return stations.map(([name,x,y,prop],i)=>({id:"station"+i,name,x,y,prop,box:[x-78,y-118,156,116]}));
 }
@@ -123,6 +124,6 @@ function paintPip(ctx,progress){
   ctx.save();ctx.translate(Math.round(x),Math.round(y));ctx.scale(dir,1);
   const rect=(a,b,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(a,b,w,h);};
   const gait=withPlayer && avatar.step?Math.floor(avatar.step/100)%2*2:0;
-  rect(-13,-10,21,8,"#be8150");rect(4,-16,11,10,"#d09b62");rect(12,-11,7,4,"#e8c799");rect(16,-12,4,3,"#382f2c");rect(4,-16,5,8,"#885638");rect(12,-14,2,2,"#382f2c");
+  rect(-13,-10,21,8,["#be8150","#786258","#c9ae8f","#584a41"][(state.plans.dogs?.till?.orders||0)%4]);rect(4,-16,11,10,"#d09b62");rect(12,-11,7,4,"#e8c799");rect(16,-12,4,3,"#382f2c");rect(4,-16,5,8,"#885638");rect(12,-14,2,2,"#382f2c");
   rect(-11,-3,4,5+gait,"#79533b");rect(4,-3,4,7-gait,"#79533b");rect(-17,-14,5,7,"#be8150");rect(4,-8,5,3,"#267d7a");ctx.restore();
 }
