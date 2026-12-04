@@ -75,7 +75,7 @@ let townFrame;
 let jobsite = null;
 let insideHome=true;
 function places() {
-  if(insideHome) return homeSpots;
+  if(insideHome) return roomSpots();
   if(!jobsite) return [...districts[district].shops,...roadExits()];
   return [...venueStations(jobsite), {id:"exit",name:["park","trail","lawn","orchard"].includes(venues[jobsite].kind)?"Town path":"Town door",x:415,y:355,box:[350,342,130,90]}];
 }
@@ -134,13 +134,13 @@ function daylightProgress(){
 }
 
 function resetAvatar() {
-  district=1; jobsite=null; insideHome=true;
+  district=1; jobsite=null; insideHome=true; extraRoom=false;
   Object.assign(avatar, { x:640, y:257, target:null, place:null, facing:1, step:0 });
   heldKeys.clear();
 }
 
 function renderTown() {
-  return `<span class="scene-badge">${insideHome ? "Your apartment · Day "+state.day : jobsite ? venues[jobsite].name : districts[district].name}</span>
+  return `<span class="scene-badge">${insideHome ? (extraRoom?(state.homeTier===3?"Sunroom":"Study"):currentHome().name)+" · Day "+state.day : jobsite ? venues[jobsite].name : districts[district].name}</span>
   <canvas id="town-map" width="832" height="480" tabindex="0" aria-label="Walk with arrow keys. Press E at a station or choose a destination."></canvas>
   ${jobsite && helperJobs[jobsite] && state.plans[jobsite]?.staff==="owner" && state.plans[jobsite].till && !state.plans[jobsite].helper && (state.work[jobsite]??0)<2 && canHire() && spendable()>=WORKER_PAY ? '<button class="secondary hire-assistant" id="hire-assistant">Hire Lee to '+helperJobs[jobsite]+' · '+money(WORKER_PAY)+'</button>' : ""}
   <p class="scene-tip" id="map-tip"></p>
@@ -331,7 +331,7 @@ function mountTown() {
   scenery.width = canvas.width;
   scenery.height = canvas.height;
   if(insideHome) paintHome(scenery.getContext("2d")); else if(jobsite && jobsite!=="cookies") paintVenue(scenery.getContext("2d"),jobsite); else if(jobsite) paintJob(scenery.getContext("2d")); else paintTown(scenery.getContext("2d"));
-  if(insideHome || jobsite==="cookies")roomDetails(scenery.getContext("2d"),!insideHome);
+  if((insideHome && !extraRoom) || jobsite==="cookies")roomDetails(scenery.getContext("2d"),!insideHome);
   finishScenery(scenery.getContext("2d"),!insideHome && (!jobsite || ["park","orchard","trail","lawn"].includes(venues[jobsite].kind)));
   if(!insideHome && (!jobsite || !["park","orchard","trail","lawn"].includes(venues[jobsite].kind))){
     const light=scenery.getContext("2d");
@@ -350,7 +350,7 @@ function mountTown() {
     const near = nearbyPlace();
     if(jobsite && finishHelper(jobsite)){render();return;}
     const progress = state.work[jobsite] ?? 0;
-    const tip = insideHome ? mealMessage()+(ownerLimit()?" "+shiftStatus():"") : jobsite ? (!state.plans[jobsite] ? "Visit a station to plan your shift." :
+    const tip = insideHome && extraRoom ? "Visit the desk or walk back to the kitchen." : insideHome ? mealMessage()+(ownerLimit()?" "+shiftStatus():"") : jobsite ? (!state.plans[jobsite] ? "Visit a station to plan your shift." :
       state.plans[jobsite].staff==="worker" ? "Your employee is working today." : progress>=3 ? "Shift complete · Visit home for your receipt." :
       jobsite==="cookies" && state.ovenReady ? (Date.now()>=state.ovenReady ? "Cookies ready! Collect the tray at the oven." : "Baking · "+Math.ceil((state.ovenReady-Date.now())/1000)+" seconds") :
       jobsite==="dogs" ? ["Clip "+dogName()+"’s leash at the gate.","Walk "+dogName()+" to the "+venueStations("dogs")[1].name+".","Bring "+dogName()+" back to the owner’s porch."][progress] :
@@ -425,7 +425,7 @@ function stepAvatar(elapsed) {
   avatar.x = Math.max(24, Math.min(808, avatar.x + dx / distance * move));
   avatar.y = Math.max(200, Math.min(360, avatar.y + dy / distance * move));
   if(!insideHome && !jobsite && heldKeys.size && ((dx<0 && avatar.x<=24)||(dx>0 && avatar.x>=808))){crossStreet(Math.sign(dx));return;}
-  if(insideHome && heldKeys.size && Math.hypot(avatar.x-697,avatar.y-239)<15){
+  if(insideHome && !extraRoom && heldKeys.size && Math.hypot(avatar.x-697,avatar.y-239)<15){
     heldKeys.clear();avatar.x=665;confirmSleep();return;
   }
   if (dx) avatar.facing = Math.sign(dx);
@@ -526,21 +526,7 @@ function paintTown(ctx) {
       box(x+24,y-31,w-48,18,"#344d42");label("HERB GARDEN",x+w/2,y-18,"#fff2cd");
       continue;
     }
-    box(x+7,y+8,w,h,"#4d68488a"); box(x,y+16,w,h-16,place.color);
-    box(x-5,y,w+10,22,place.roof);box(x-3,y+21,w+6,5,"#413c39");
-    artPoly(ctx,[[x-7,y+2],[x+6,y-12],[x+w-8,y-12],[x+w+7,y+2]],place.roof);
-    for(let row=0;row<3;row++)for(let tile=0;tile<w;tile+=14){box(x+tile+(row%2)*5,y+row*6,11,1,"#f4d5ab4a");}
-    if(y<200){box(x+w-24,y-25,12,17,"#8e6e60");box(x+w-27,y-26,17,4,"#655651");}
-    box(x+12,y+32,w-24,16,"#f3e1ae");
-    label(place.label,x+w/2,y+44);
-    if(y<200){
-      box(x+12,y+58,25,21,"#486966");box(x+15,y+61,19,14,"#a0c3b5");
-      box(x+w-37,y+58,25,21,"#486966");box(x+w-34,y+61,19,14,"#a0c3b5");
-      box(x+w/2-9,y+55,18,h-55,"#576258");box(x+w/2+4,y+72,2,4,"#e0c083");
-    } else {
-      box(x+9,y+50,w-18,8,"#f5dfa5");
-      for(let a=x+11;a<x+w-17;a+=13)box(a,y+50,6,8,place.roof);
-    }
+    storefront(ctx,place);
   }
   label(districts[district].name.toUpperCase(),415,293,"#a7b5a7");
   if(fairDay()){for(let x=176;x<650;x+=20){box(x,60,20,2,"#655846");box(x,62,10,8,x%40===16?"#e5ba65":"#c77363");}label("PARK FAIR TODAY",416,55);}
