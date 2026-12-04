@@ -20,7 +20,7 @@ function homeVisit(place){
   if(place.id==="bed"){confirmSleep();return;}
   if(food==="cooked"||food==="delivered"){announce(mealMessage());return;}
   if(place.id==="fridge" && !food){
-    npc("What’s for lunch?","Family kitchen","Cook rice and vegetables from the weekly groceries. You pay $0 extra and have time for one business shift. Ordering lunch costs $7 and leaves time for two shifts.",
+    npc("What’s for lunch?","Apartment kitchen","Cook rice and vegetables from the weekly groceries. You pay $0 extra and have time for one business shift. Ordering lunch costs $7 and leaves time for two shifts.",
       actionButton("Take ingredients","get-food"));return;
   }
   if(place.id==="phone" && (!food||food==="ingredients")){

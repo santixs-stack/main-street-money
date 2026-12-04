@@ -140,7 +140,7 @@ function resetAvatar() {
 }
 
 function renderTown() {
-  return `<span class="scene-badge">${insideHome ? "Home · Day "+state.day : jobsite ? venues[jobsite].name : districts[district].name}</span>
+  return `<span class="scene-badge">${insideHome ? "Your apartment · Day "+state.day : jobsite ? venues[jobsite].name : districts[district].name}</span>
   <canvas id="town-map" width="832" height="480" tabindex="0" aria-label="Walk with arrow keys. Press E at a station or choose a destination."></canvas>
   ${jobsite && helperJobs[jobsite] && state.plans[jobsite]?.staff==="owner" && state.plans[jobsite].till && !state.plans[jobsite].helper && (state.work[jobsite]??0)<2 && canHire() && spendable()>=WORKER_PAY ? '<button class="secondary hire-assistant" id="hire-assistant">Hire Lee to '+helperJobs[jobsite]+' · '+money(WORKER_PAY)+'</button>' : ""}
   <p class="scene-tip" id="map-tip"></p>
@@ -207,13 +207,13 @@ function visit(place) {
   if (place.id === "house") {
     resetAvatar();openTown();
   } else if (place.id === "grocer") {
-    npc("The Grocer", "Jo · shopkeeper", state.snackToday ? "You already bought a snack today. You can still check your grocery budget." : "Today’s snack costs $4. Your family also buys groceries for the week.",
+    npc("The Grocer", "Jo · shopkeeper", state.snackToday ? "You already bought a snack today. You can still check your grocery budget." : "Today’s snack costs $4. You also buy groceries for the week.",
       actionButton("Buy a snack · $4", "town-snack", state.snackToday || spendable() < SNACK_COST) + '<button class="secondary" data-town-tab="home">Check household budget</button>');
   } else if (place.id === "bakery") {
     enterJob("cookies");
   } else if (place.id === "bank") {
-    npc("Main Street Bank", "Riley · banker", "At the market desk, you can buy a piece of a company or put your money into a fund. Saving cash means you have it handy for bills and supplies.",
-      '<button class="primary" data-town-tab="market">Visit the stock market</button>');
+    npc("Main Street Bank", "Riley · banker", "Deposit money in savings to earn interest every night, or visit the market to buy and sell shares.",
+      '<button class="primary" id="bank-savings">Savings account</button><button class="secondary" data-town-tab="market">Visit the stock market</button>');
   } else if (place.id === "garden") {
     const garden = state.garden;
     const line = !garden ? "An empty bed is ready for herbs. Seeds cost $8. Water them on three different days and you can sell the herbs for $18." :
@@ -497,12 +497,33 @@ function paintTown(ctx) {
       box(x+2,y+h-19,w-4,20,"#344d42");label(place.label,x+w/2,y+h-5,"#fff2cc");continue;
     }
     if(place.id==="garden"){
-      box(x+5,y+5,w,h,"#587543");box(x,y,w,h,"#bc9664");
-      for(let row=0;row<3;row++){
-        box(x+8,y+8+row*17,w-16,13,"#76513c");
-        for(let col=0;col<8;col++){box(x+15+col*15,y+13+row*17,4,5,"#5c9d53");box(x+12+col*15,y+12+row*17,5,2,"#89b562");}
+      const plant=state.garden,stage=plant?Math.min(3,plant.water):0;
+      // A break in the front rail marks the path into the beds.
+      box(x-20,y-8,w+40,h+15,"#748a51");box(x+w/2-8,y-15,17,h+21,"#c6ad7f");
+      for(let i=-20;i<w+20;i+=12){box(x+i,y-14,4,20,"#ab8862");}
+      box(x-20,y-8,w+40,4,"#c6ac78");
+      for(const side of [0,1]){
+        const left=x-12+side*89;
+        box(left,y+4,70,45,"#b3986b");box(left+3,y+7,64,38,plant?.watered?"#654a38":"#886547");
+        for(let row=0;row<3;row++){
+          const by=y+16+row*12;
+          box(left+5,by+2,60,2,"#584535");
+          for(let col=0;col<5;col++){
+            const bx=left+10+col*12;
+            if(!plant)continue;
+            if(!stage){box(bx,by,3,2,"#d5af69");continue;}
+            box(bx,by-stage*2,2,stage*2+1,"#456742");
+            artOval(ctx,bx-2,by-stage*2,stage+1,stage,"#679455");
+            artOval(ctx,bx+3,by-stage*3,stage+1,stage,"#85ac59");
+            if(stage===3)artOval(ctx,bx+1,by-10,2,2,"#d9bedc");
+          }
+        }
       }
-      label(place.label,x+w/2,y+h+17,"#233b29");
+      // Rain barrel, watering can and a fork beside the entry path.
+      box(x+w+17,y+11,18,25,"#577e7a");artOval(ctx,x+w+26,y+11,9,3,"#a7c9bd");box(x+w+17,y+28,18,3,"#405b5b");
+      box(x+w/2-6,y+33,12,9,"#719caa");artPoly(ctx,[[x+w/2+4,y+36],[x+w/2+14,y+30],[x+w/2+10,y+38]],"#91bfc5");
+      box(x-22,y+16,3,27,"#c6a278");for(let k=0;k<3;k++)box(x-25+k*3,y+39,2,7,"#59666a");
+      box(x+24,y-31,w-48,18,"#344d42");label("HERB GARDEN",x+w/2,y-18,"#fff2cd");
       continue;
     }
     box(x+7,y+8,w,h,"#4d68488a"); box(x,y+16,w,h-16,place.color);

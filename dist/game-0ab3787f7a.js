@@ -69,10 +69,7 @@ const meals = {
   quick: { name: "Quick groceries", cost: 6400, extra: 2, detail: "Groceries plus shortcuts like frozen vegetables and a rotisserie chicken." },
   takeout: { name: "Groceries + takeout", cost: 7400, extra: 4, detail: "Groceries for most meals and one takeout dinner." },
 };
-const homeEvents = {
-  1: { name: "Replace a broken window latch after the storm", cost: 2800 },
-  3: { name: "Higher heating bill", cost: 1100 },
-};
+
 const KEY = "main-street-money-v7";
 const money = cents => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(cents / 100);
 const signed = cents => cents > 0 ? "+" + money(cents) : money(cents);
@@ -220,7 +217,7 @@ const ownerCount = except => Object.entries(state.plans).filter(([id,p])=>id!==e
 const ownerBusy = id => ownerCount(id)>=ownerLimit();
 const shiftStatus = () => ownerLimit() ? ownerCount()+" of "+ownerLimit()+" personal shifts booked today." : "Eat at home before booking your first shift.";
 const spendable = () => Math.max(0, state.cash - reserved() - homeReserve());
-const worth = () => state.cash + holdings() - state.billsOwed;
+const worth = () => state.cash + (state.savings??0) + holdings() - state.billsOwed - (state.expense && !state.expense.paid ? state.expense.cost : 0);
 const payday = () => state.day % 7 === 0;
 const canHire = () => state.ownerShifts >= HIRE_SHIFTS && state.cash >= HIRE_CASH;
 const shiftReady = (id, plan) => plan.staff === "worker" || (state.work[id] ?? 0) >= 3;
@@ -231,7 +228,7 @@ function closeDay() {
 
   const eventId = state.deck[slot];
   const event = events[eventId];
-  const surprise = homeEvents[eventId];
+  const surprise = state.expense ? {...state.expense} : null;
   const cashBeforeClose = state.cash;
   const income = payday() ? PAYCHECK : 0;
   const weeklyCosts = payday() ? basics() : 0;
@@ -256,7 +253,8 @@ function closeDay() {
     if (project && sold===project.units) state.clientsServed[project.name] = (state.clientsServed[project.name] ?? 0) + 1;
     return { id, ...result, prepaid:state.plans[id].paid??0, helper:!!state.plans[id].helper, client: project?.name, equipment:plan.setup };
   });
-  const afterBills = state.cash + home.net + home.desk - townChange - state.billsOwed;
+  delete state.expense;
+  const afterBills = state.cash + (surprise?.paid ? surprise.cost : 0) + home.net + home.desk - townChange - state.billsOwed;
   state.cash = Math.max(0, afterBills);
   state.billsOwed = Math.max(0, -afterBills);
   let portfolioMove = 0;
@@ -269,17 +267,19 @@ function closeDay() {
     state.changes[symbol] = (state.prices[symbol] - old) / old;
     portfolioMove += (state.prices[symbol] - old) * state.shares[symbol];
   });
+  const savingsInterest=creditSavingsInterest();
   const completedGoal = worth() >= state.goal && state.cash >= RESERVE && state.billsOwed === 0 ? state.goal : null;
   if (completedGoal) {
     const reached = 1 + Math.floor((worth() - state.goal) / GOAL_STEP);
     state.goal += reached * GOAL_STEP;
     state.goalsReached += reached;
   }
-  const entry = { day: state.day, title: event.title, detail: event.detail, businesses: businessResults, portfolioMove, home, billsOwed: state.billsOwed, trades: state.trades, cashBeforeClose, missed, townActions: state.townActions, cash: state.cash, worth: worth(), completedGoal };
+  const entry = { savingsInterest,savings:state.savings??0,day: state.day, title: event.title, detail: event.detail, businesses: businessResults, portfolioMove, home, billsOwed: state.billsOwed, trades: state.trades, cashBeforeClose, missed, townActions: state.townActions, cash: state.cash, worth: worth(), completedGoal };
   addDayToTotals(state.totals, entry);
   state.log.unshift(entry);
   if (state.log.length > LOG_DAYS) state.log.pop();
   state.day += 1;
+  deliverExpense();
   if ((state.day-1)%events.length===0) state.deck=shuffledEvents(state.deck.at(-1));
   recordPrices();
   delete state.foodToday;
@@ -298,7 +298,7 @@ function closeDay() {
   resetAvatar();
   openTown();
   const receipts=businessResults.map(r=>`<p><strong>${businesses[r.id].name}</strong><br>${r.sold} ${businesses[r.id].unit} · Sales ${money(r.sales)} · Costs ${money(r.spend)} (${money(r.prepaid)} already paid)<br>${r.profit<0?"Loss":"Profit"} ${money(Math.abs(r.profit))}.${r.id==="cookies"?"<br>Fern: "+cookieFeedback(r):""}${r.equipment?" Your "+money(r.equipment)+" equipment is yours to use again.":""}</p>`).join("");
-  showModal(`<h2 id="dialog-title">Day ${entry.day} receipt</h2>${receipts||"<p>No business sales today.</p>"}<p>Wallet after bills · ${money(state.cash)}</p><button class="primary" id="wake-note">Start day ${state.day}</button>`);
+  showModal(`<h2 id="dialog-title">Day ${entry.day} receipt</h2>${receipts||"<p>No business sales today.</p>"}${surprise?`<p>${surprise.name} · ${money(surprise.cost)} · ${surprise.paid?"Paid from "+surprise.paid:"Settled with today’s bills"}.</p>`:""}${entry.billsOwed?`<p>Still owed: ${money(entry.billsOwed)}. This carries into tomorrow.</p>`:""}${entry.savings?`<p>Bank interest +${money(entry.savingsInterest)} · Savings ${money(entry.savings)}</p>`:""}<p>Wallet after bills · ${money(state.cash)}</p><button class="primary" id="wake-note">Start day ${state.day}</button>`);
 
 }
 
@@ -319,7 +319,7 @@ function trade(symbol, direction) {
 function renderScore() {
   byId("score").innerHTML = [
     ["DAY", String(state.day)],
-    ["CASH", money(state.cash)], ["INVESTMENTS", money(holdings())], ["TOTAL VALUE", money(worth())],
+    ["CASH", money(state.cash)], ...(state.savings?[["SAVINGS",money(state.savings)]]:[]), ["INVESTMENTS", money(holdings())], ["TOTAL VALUE", money(worth())],
   ].map(([label, value]) => '<div class="score-card"><div class="label">' + label + '</div><strong>' + value + '</strong></div>').join("");
 }
 
@@ -343,12 +343,13 @@ function renderHome() {
   const selectedMeal = meals[state.meal];
   return `
     <h2 class="section-title">Home &amp; food</h2>
-    <p class="muted">You live with family and chip in for housing and utilities. Payday and regular bills happen every seventh day. ${payday() ? "That’s today." : "Next payday is day " + Math.ceil(state.day / 7) * 7 + "."}</p>
-    <div class="plan home-budget"><h3>Weekly household budget</h3>
-    <dl><div><dt>Paycheck · take-home pay</dt><dd>${signed(PAYCHECK)}</dd></div><div><dt>Housing contribution</dt><dd>${money(HOUSING)}</dd></div><div><dt>Your share of utilities</dt><dd>${money(UTILITIES)}</dd></div><div><dt>Food for the week</dt><dd>${money(selectedMeal.cost)}</dd></div>
+    <p class="muted">You rent a starter apartment through the town’s new business program. Your part-time paycheck, rent, utilities and groceries settle every seventh day. ${payday() ? "That’s today." : "Next payday is day " + Math.ceil(state.day / 7) * 7 + "."}</p>
+    <div class="plan home-budget"><h3>Weekly apartment budget</h3>
+    <dl><div><dt>Paycheck · take-home pay</dt><dd>${signed(PAYCHECK)}</dd></div><div><dt>Starter apartment rent</dt><dd>${money(HOUSING)}</dd></div><div><dt>Utilities</dt><dd>${money(UTILITIES)}</dd></div><div><dt>Food for the week</dt><dd>${money(selectedMeal.cost)}</dd></div>
     ${state.billsOwed ? `<div><dt>Unpaid bills carried over</dt><dd>${money(state.billsOwed)}</dd></div>` : ""}
     <div><dt>Paycheck left after planned bills</dt><dd>${signed(PAYCHECK - basics() - state.billsOwed)}</dd></div></dl>
     <p class="hint">Unexpected costs can come up. Money left after expenses stays in your cash balance.</p></div>
+    ${state.expense?`<div class="plan"><h3>Apartment mail</h3><p>${state.expense.name} · ${money(state.expense.cost)} · ${state.expense.paid?"Paid":"Due tonight"}</p><button class="secondary" id="read-bill">Read bill</button></div>`:""}
     <h3 class="home-heading">Today’s lunch</h3><p>Use the fridge and stove to cook from your groceries and work one shift. Order a $7 lunch by phone and pick it up at the door to fit two shifts into the day.</p><p>${mealMessage()} ${shiftStatus()}</p>
     <button class="secondary" id="visit-home">Go inside your home</button>
     <div class="plan home-budget upgrade"><div><h3>Secondhand desk</h3><p class="hint">A one-time purchase for your room. It comes out of the cash you could save or invest.</p></div>
@@ -432,7 +433,7 @@ function renderLedger() {
     ${entry.businesses.length ? entry.businesses.map(result => `<details class="business-result" ${entry === state.log[0] ? "open" : ""}><summary>${businesses[result.id].name} · ${result.helper ? "You + Lee" : result.wages ? "Worker" : "You"}</summary>
     <p>${result.client ? `Completed <strong>${result.sold} ${businesses[result.id].unit}</strong> for ${result.client}.` : `Sold <strong>${result.sold} ${businesses[result.id].unit}</strong>.`}${result.extraWanted ? " Customers wanted "+result.extraWanted+" more cookies after you sold out." : ""}${result.leftover ? ` ${result.leftover} ${businesses[result.id].unit} ${businesses[result.id].model === "inventory" ? "carried over" : "went unsold and were written off"}.` : ""}</p>
     <dl><div><dt>Sales</dt><dd>${money(result.sales)}</dd></div><div><dt>Worker wages</dt><dd>${money(result.wages)}</dd></div><div><dt>Total cash spent · includes wages</dt><dd>${money(result.spend)}</dd></div><div><dt>Business profit</dt><dd class="${result.profit < 0 ? "is-bad" : "is-good"}">${signed(result.profit)}</dd></div>${result.profit !== result.cashChange ? `<div><dt>Cash change · includes inventory purchases</dt><dd>${signed(result.cashChange)}</dd></div>` : ""}</dl></details>`).join("") : "<p>No business was open.</p>"}
-    <dl>${entry.cashBeforeClose !== undefined ? `<div><dt>Cash change from closing the day</dt><dd>${signed(entry.cash - entry.cashBeforeClose)}</dd></div>` : ""}<div><dt>Change in investments you held</dt><dd>${signed(entry.portfolioMove)}</dd></div><div><dt>Closing cash / total value</dt><dd>${money(entry.cash)} / ${money(entry.worth)}</dd></div></dl>
+    <dl>${entry.cashBeforeClose !== undefined ? `<div><dt>Cash change from closing the day</dt><dd>${signed(entry.cash - entry.cashBeforeClose)}</dd></div>` : ""}<div><dt>Change in investments you held</dt><dd>${signed(entry.portfolioMove)}</dd></div><div><dt>Interest added to savings</dt><dd>${money(entry.savingsInterest??0)}</dd></div><div><dt>Closing cash / total value</dt><dd>${money(entry.cash)} / ${money(entry.worth)}</dd></div></dl>
     ${entry.missed?.length ? `<p class="muted">Unfinished shifts: ${entry.missed.join(", ")}.</p>` : ""}
     <details ${entry === state.log[0] ? "open" : ""}><summary>Home and town spending</summary><dl>${entry.home.weeklyCosts || entry.legacy ? `<div><dt>Paycheck</dt><dd>${signed(PAYCHECK)}</dd></div><div><dt>Housing and utilities</dt><dd>${signed(-HOUSING - UTILITIES)}</dd></div><div><dt>Food · ${meals[entry.home.meal].name}</dt><dd>${signed(-meals[entry.home.meal].cost)}</dd></div>` : ""}
     ${(entry.townActions ?? []).map(action => `<div><dt>${action.label}</dt><dd>${signed(action.amount)}</dd></div>`).join("")}
@@ -490,7 +491,7 @@ function showHelp() {
     <ol><li><strong>Town.</strong> Tap a place to walk there, or use WASD or the arrows and press E to talk. Visit the grocer, garden, bakery, and bank.</li><li><strong>Home &amp; food.</strong> Walk to the fridge and stove for a home-cooked lunch and one shift. Order by phone and pick up a $7 delivery for two shifts. Your paycheck and regular household bills settle every seventh day.</li>
     <li><strong>Storefront.</strong> Book a shift and enter its jobsite. Walk to each station in order. Finish three owner shifts and keep $100 cash to hire employees. They earn wages even if sales are slow.</li>
     <li><strong>Clients.</strong> Quote tech projects for local shops. A quote within budget books the shift, and your client pays when you deliver the project.</li>
-    <li><strong>Stock market.</strong> Buy a share, sell one you own, or hold cash. Your total value includes cash and investments and subtracts unpaid bills.</li>
+    <li><strong>Stock market.</strong> Buy a share, sell one you own, or hold cash. Your total value includes cash, savings and investments and subtracts unpaid bills.</li>
     <li><strong>Finish the day.</strong> Go home and sleep to see your results in the money log. Sales are what customers pay. Profit is what remains after costs.</li></ol>
     <p>Prices and events are simulated in U.S. dollars. The game skips taxes and trading fees.</p>
     <div class="actions"><button class="primary" id="dismiss">Back to game</button><button class="secondary" id="confirm-reset">Start over</button></div>`);
@@ -590,6 +591,7 @@ document.addEventListener("click", event => {
 
 function resetRun() {
   state = newRun();
+  deliverExpense();
   recordPrices();
   resetAvatar();
   selected = "lemonade";

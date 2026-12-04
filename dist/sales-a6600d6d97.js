@@ -140,8 +140,9 @@ function quickOffer(id){
 function openingNote(){
   if(state.noteDay===state.day)return;
   state.noteDay=state.day;save();
+  if(state.expense && !state.expense.paid){expenseWindow();return;}
   const last=state.log[0]?.businesses?.find(b=>b.id==="cookies");
-  const msg=state.day===1?"Lunch is packed for you. Pip is waiting at the park gate. Can you walk him?":
+  const msg=state.day===1?"Welcome to your starter apartment! You packed lunch for your first shift. Pip is waiting at the park gate. Can you walk him?":
     (last?"Yesterday at the bakery: "+cookieFeedback(last)+" ":"")+
     (fairDay()?"The park fair is today! Eight extra cookies are in demand.":"Fern needs a baker and Pip needs a walk. Cook to take one shift, or order a $7 lunch to take both.");
   npc(fairDay()?"Park fair today":"A note at your door",state.day===1?"Maya · Pip’s owner":"Fern · baker",msg,
