@@ -20,9 +20,9 @@ function cookieShortage(plan){
   return Math.max(0,requestedUnits("cookies",plan.price,false)-baked);
 }
 function waitingAfterSellout(id){
-  if(id!=="cookies")return false;
-  const plan=state.plans.cookies;
-  return Boolean(plan?.till && !plan.till.answered && plan.till.sold===(plan.batch??businesses.cookies.batch) && cookieShortage(plan)>0);
+  if(id!=="cookies" && id!=="lemonade")return false;
+  const plan=state.plans[id],capacity=plan?.batch??businesses[id].batch;
+  return Boolean(plan?.till && !plan.till.answered && plan.till.sold===capacity && requestedUnits(id,plan.price,false)>capacity);
 }
 function cookieFeedback(result){
   if(result.extraWanted)return "You sold every cookie. Customers wanted "+result.extraWanted+" more.";
@@ -54,6 +54,7 @@ function walkReceipt(){
   const t=state.plans.dogs.till;
   const finished=dogNames[(t.orders-1)%dogNames.length];
   const remaining=t.target-t.sold;
+  if (!remaining && state.day!==1){shiftSummary("dogs");return;}
   if (!remaining && state.day===1) {
     npc("Congrats! Your first workday is over.",dogOwnerName()+" · "+finished+"’s owner",
       "You walked "+t.sold+" dogs and earned "+money(t.sold*state.plans.dogs.price)+" in sales! Your last walk paid "+money(t.last.amount)+". Head home and walk to your bed to sleep and see today’s profit. You can check stocks first, too.",
@@ -80,10 +81,11 @@ function finishOrder(id){
   delete plan.parkStop;
   save();render();
   if(id==="dogs"){walkReceipt();return;}
+  if(state.work[id]===3 && !waitingAfterSellout(id)){shiftSummary(id);return;}
   announce(count+" × "+money(plan.price)+" = "+money(amount)+". Paid into your wallet.");
 }
 function drawCustomers(ctx,id,step){
-  if(id==="dogs")return;
+  if(id==="dogs" || serviceWork[id])return;
   const plan=state.plans[id],t=plan?.till;if(!t)return;
   const service=businesses[id].model==="service",now=Date.now();
   const station=venues[id].stations[2];
@@ -99,7 +101,7 @@ function drawCustomers(ctx,id,step){
       ctx.fillStyle="#b8dfdf";ctx.fillRect(px-32,py-4,20,6);ctx.fillStyle="#334542";ctx.fillRect(px-38,py+12,8,6);ctx.fillRect(px-6,py+12,8,6);
     }
     const who=plan.client?clientFor(id).name:shoppers[t.orders%shoppers.length];
-    const label=lastShopper?"Any cookies left?":service?who:who+" · "+orderSize(id,plan)+" "+businesses[id].unit;
+    const label=lastShopper?(id==="cookies"?"Any cookies left?":"Any lemonade left?"):service?who:who+" · "+orderSize(id,plan)+" "+businesses[id].unit;
     ctx.font="bold 13px monospace";const w=ctx.measureText(label).width+12;
     const lx=Math.min(826-w/2,Math.max(w/2+6,px));ctx.fillStyle="#fff4d6";ctx.fillRect(lx-w/2,py-51,w,19);ctx.fillStyle="#263d32";ctx.textAlign="center";ctx.fillText(label,lx,py-37);
   }
@@ -123,7 +125,7 @@ function shiftCaption(id,step){
   const p=state.plans[id],t=p?.till;if(!t)return "";
   const tally=t.sold+" / "+t.target+" "+businesses[id].unit+" · "+money(t.sold*p.price)+" in sales";
   if(id==="dogs" && t.betweenWalks)return tally+" · Visit the leash gate when you want another walk.";
-  if(waitingAfterSellout(id))return "Tray empty · Talk to the last shopper at the counter.";
+  if(waitingAfterSellout(id))return "Sold out · Talk to the last shopper at the counter.";
   if(step===3)return tally+" · Done for today";
   if(step===2 && businesses[id].model!=="service")return tally+" · "+(id==="cookies" ? (p.batch??28)-t.sold+" cookies on tray · " : "")+"Hand over "+orderSize(id,p)+" at the counter";
   return tally;
@@ -152,8 +154,8 @@ function goalWindow(){
 document.addEventListener("click",e=>{
   const b=e.target.closest("button");if(!b)return;
   if(b.id==="evening-home"){resetAvatar();openTown();return;}
-  if(b.id==="sold-out-reply" && jobsite==="cookies" && waitingAfterSellout(jobsite)){
-    state.plans.cookies.till.answered=true;save();openTown();announce("The shopper waves goodbye.");return;
+  if(b.id==="sold-out-reply" && waitingAfterSellout(jobsite)){
+    state.plans[jobsite].till.answered=true;save();openTown();shiftSummary(jobsite);return;
   }
   if(b.id==="next-dog" && jobsite==="dogs" && state.plans.dogs?.till?.betweenWalks){
     state.plans.dogs.till.betweenWalks=false;save();openTown();announce(dogName()+" is waiting at the leash gate.");return;

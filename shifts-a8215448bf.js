@@ -1,0 +1,228 @@
+"use strict";
+
+// Each project pairs a client's request with an edit the player can actually deliver.
+let jobEnteredAt=0;
+const workOrders={
+  web:[
+    ["We open at 8 now. Please fix our hours.","Opening time","8 AM","10 AM"],
+    ["Our book club meets on Friday. Add it to the events page.","Book club","Friday","Monday"],
+    ["A flat tire repair costs $12. Please fix our price list.","Flat tire repair","$12","$21"]
+  ],
+  design:[
+    ["Helmets are on sale. Put that on our window sign.","Window sign","Helmet sale","Bike rentals"],
+    ["Add our new lemon cookies to the menu board.","Menu board","Lemon cookies","Berry shakes"],
+    ["Our book fair is Saturday. Put the day on our poster.","Book fair","Saturday","Sunday"]
+  ],
+  devices:[
+    ["Our checkout tablet needs to print price labels.","Pair the tablet","Label printer","Music speaker"],
+    ["The repair counter needs a tablet for bike check-ins.","Set the home screen","Repair check-in","Photo album"],
+    ["Customers need to see their pickup numbers.","Set the display","Pickup orders","Kitchen timer"]
+  ]
+};
+const serviceWork={
+  car:[["Spray the mud","Hood","Door","Wheel"],["Scrub the car","Hood","Door","Wheel"],["Rinse off the foam","Hood","Door","Wheel"]],
+  bike:[["Wet the bike","Rear wheel","Frame","Front wheel"],["Brush off the grit","Rear wheel","Frame","Front wheel"],["Rinse the bike","Rear wheel","Frame","Front wheel"]],
+  shoes:[["Brush off the dirt","Heel","Laces","Toe"],["Clean the sneakers","Heel","Laces","Toe"],["Polish and return","Heel","Laces","Toe"]],
+  yard:[["Gather loose leaves","Left patch","Middle patch","Right patch"],["Rake the piles","Left pile","Middle pile","Right pile"],["Bag the leaves","Left bag","Middle bag","Right bag"]]
+};
+const helperJobs={cookies:"bake the tray",lemonade:"ice the pitcher",crafts:"string the beads",plants:"label the herbs",car:"scrub each car",bike:"brush each bike",shoes:"clean the laces",yard:"rake the piles",web:"edit the page",design:"lay out the artwork",devices:"configure the device"};
+function projectCard(id,plan){
+  const index=(state.day-1+(plan.client?0:plan.till.orders))%workOrders[id].length;
+  return workOrders[id][index];
+}
+function payForWork(plan,amount){
+  if(!amount)return;
+  plan.paid=(plan.paid??0)+amount;
+  state.cash-=amount;
+  bookingEffect={amount,start:Date.now()};
+}
+function buySupplies(id,plan){
+  const b=businesses[id],t=plan.till;
+  const units=b.model==="service"?orderSize(id,plan):estimate(id,plan.price,plan.staff).newUnits;
+  const key=b.model==="service"?t.orders:0;
+  if(plan.purchaseOrder===key || !units)return;
+  const amount=units*b.cost;
+  payForWork(plan,amount);
+  plan.purchaseOrder=key;
+  plan.materialSpend=(plan.materialSpend??0)+amount;
+}
+function productionWindow(id){
+  const b=businesses[id],existing=state.inventory[id]??0;
+  const sizes=[...new Set([existing,Math.max(existing,(id==="cookies"?16:Math.ceil(b.batch*.55))),b.batch])].filter(n=>n>0);
+  const msg=b.model==="inventory"?"You have "+existing+" on the shelf. How many do you want ready to sell?":"How much will you make today? Leftovers spoil when you close.";
+  npc(b.name,b.model==="inventory"?"Stockroom":"Ingredients",msg,sizes.map(size=>'<button class="primary" data-stock-size="'+size+'">'+size+' '+b.unit+' · Pay '+money((size-existing)*b.cost)+'</button>').join(""));
+}
+function shiftSummary(id){
+  const p=state.plans[id],b=businesses[id],t=p.till;
+  const terms=estimate(id,p.price,p.staff,state.meal,p.client);
+  const r=businessOutcome(b,terms,p.price,t.sold);
+  const cost=r.sales-r.profit;
+  let message=t.sold+" "+b.unit+" · Sales "+money(r.sales)+" · Costs "+money(cost)+". ";
+  message+=r.profit<0?"You lost "+money(-r.profit)+".":"You kept "+money(r.profit)+" in profit.";
+  if(b.model==="inventory")message+=" "+r.leftover+" stay on your shelf for tomorrow.";
+  if(b.model==="batch"){
+    const extra=Math.max(0,requestedUnits(id,p.price,false)-terms.capacity);
+    message+=r.leftover?" "+r.leftover+" "+b.unit+" left over. Try a smaller batch next time.":extra?" You sold out. Customers wanted "+extra+" more.":" You made exactly enough!";
+  }
+  const next=Object.entries(state.plans).find(([key,v])=>key!==id && v.staff==="owner" && !shiftReady(key,v));
+  const more=next?'<button class="primary" data-venue="'+next[0]+'">Start '+businesses[next[0]].name+'</button>':ownerCount()<ownerLimit()?'<button class="primary" data-town-tab="business">Choose another shift</button>':"";
+  npc("Shift complete!",b.name,message,more+'<button class="secondary" id="evening-home">Go home</button><button class="secondary" data-town-tab="market">Check stocks</button>');
+}
+function advanceTask(id,step){
+  const p=state.plans[id];
+  if(step===2){finishOrder(id);return;}
+  if(step===0 && businesses[id].model==="service")buySupplies(id,p);
+  state.work[id]=step+1;
+  if(step===0 && p.helper)p.helperReady=Date.now()+3500;
+  if(step===1)p.till.arrival=Date.now()-850;
+  save();openTown();
+  announce(p.helperReady?"Lee will "+helperJobs[id]+". Head to the last station.":shiftTasks[id][step+1]);
+}
+function finishHelper(id){
+  const p=state.plans[id];
+  if(!p?.helperReady || Date.now()<p.helperReady)return false;
+  delete p.helperReady;state.work[id]=2;p.till.arrival=Date.now()-850;save();
+  return true;
+}
+function taskWindow(id,step){
+  const p=state.plans[id],t=p.till,who=customerLook(id,p,t.orders);
+  if(serviceWork[id]){
+    const [action,...spots]=serviceWork[id][step];
+    const done=p.spots??0;
+    const labels=spots.map((name,i)=>'<button class="secondary" data-spot="'+i+'" '+(done&(1<<i)?"disabled":"")+'>'+name+'</button>').join("");
+    const line=id==="yard"?(step===0?"Please clear these three patches of my yard.":"Finish the marked piles before I inspect the yard."):"This is my "+({car:"car",bike:"bike",shoes:"pair of sneakers"}[id])+". "+action+" at each marked spot.";
+    npc(action,who,line+(step===0?" Supplies cost "+money(businesses[id].cost)+".":""),'<canvas id="work-detail" width="380" height="126" style="width:100%;display:block" aria-label="'+action+'"></canvas>'+labels);
+    const drawing=byId("work-detail");
+    drawing.onclick=event=>{
+      const bounds=drawing.getBoundingClientRect();
+      const column=Math.round(((event.clientX-bounds.left)/bounds.width*380-190)/72)+1;
+      if(column>=0 && column<3)byId("modal").querySelector('[data-spot="'+column+'"]')?.click();
+    };
+    const ctx=drawing.getContext("2d");
+    ctx.save();ctx.translate(190,89);ctx.scale(2,2);workItem(ctx,id,t.orders,step,done,true);ctx.restore();
+    return;
+  }
+  const [brief,field,answer,other]=projectCard(id,p);
+  const controls=step===1?[answer,other].sort().map(v=>'<button class="secondary" data-edit="'+v+'">'+v+'</button>').join(""):'<button class="primary" data-review="yes">'+(step===0?"Take the brief":"Approve and deliver")+'</button>';
+  const preview=step===2?'<div class="plan"><strong>'+field+'</strong><p>'+answer+'</p></div>':"";
+  npc([ "Read the request",field,id==="web"?"Phone preview":id==="design"?"Print proof":"Device test"][step],who,brief+(step===0?" Tools for this order cost "+money(orderSize(id,p)*businesses[id].cost)+".":""),preview+controls);
+}
+function handleWorkStation(id,step){
+  const p=state.plans[id],b=businesses[id];
+  if(step===0 && b.model!=="service" && !p.batch && !p.till){productionWindow(id);return;}
+  const t=beginCustomers(id);
+  if(step===0 && b.model!=="service")buySupplies(id,p);
+  save();
+  if(!t.target){render();shiftSummary(id);return;}
+  if(serviceWork[id] || workOrders[id]){render();taskWindow(id,step);return;}
+  if(step===1 && id==="cookies"){
+    if(!state.ovenReady){state.ovenReady=Date.now()+3500;save();announce("Tray in the oven. Collect it when the timer rings.");return;}
+    if(Date.now()<state.ovenReady){announce("The cookies are still baking.");return;}
+    delete state.ovenReady;
+  }
+  advanceTask(id,step);
+}
+document.addEventListener("click",event=>{
+  const btn=event.target.closest("button");if(!btn || btn.disabled || !jobsite)return;
+  const id=jobsite,p=state.plans[id],step=state.work[id]??0;
+  if(p?.staff!=="owner" || step>=3)return;
+  if(btn.id==="hire-assistant" && p.till && step<2 && !p.helper && canHire() && spendable()>=WORKER_PAY){
+    if(id==="cookies")delete state.ovenReady;
+    p.helper=true;payForWork(p,WORKER_PAY);
+    if(step===1)p.helperReady=Date.now()+3500;
+    save();openTown();announce("Lee will "+helperJobs[id]+" this shift.");return;
+  }
+  if(btn.dataset.stockSize && step===0 && !p.batch && !p.till){
+    const size=Number(btn.dataset.stockSize),b=businesses[id];
+    if(!Number.isInteger(size)||size<1||size>b.batch||size<(state.inventory[id]??0))return;
+    p.batch=size;handleWorkStation(id,step);return;
+  }
+  if(!p.till)return;
+  if(btn.dataset.spot!==undefined && serviceWork[id]){
+    const bit=1<<Number(btn.dataset.spot);
+    p.spots=(p.spots??0)|bit;
+    if(p.spots!==7){save();taskWindow(id,step);return;}
+    delete p.spots;
+  }else if(btn.dataset.edit && workOrders[id] && step===1){
+    if(btn.dataset.edit!==projectCard(id,p)[2]){announce("Check the client’s request and try again.");return;}
+  }else if(!(btn.dataset.review && workOrders[id] && step!==1))return;
+  openTown();advanceTask(id,step);
+});
+
+function workItem(ctx,id,index,step,mask=0,detail=false){
+  const color=shirts[index%shirts.length];
+  function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(x,y,w,h);}
+  function oval(x,y,rx,ry,c){artOval(ctx,x,y,rx,ry,c);}
+  function line(x,y,a,b,c,w){ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(a,b);ctx.strokeStyle=c;ctx.lineWidth=w;ctx.stroke();}
+  if(id==="car"){
+    artPoly(ctx,[[-52,-4],[-49,-18],[-28,-22],[-14,-37],[18,-37],[35,-23],[51,-17],[54,-4]],color);
+    artPoly(ctx,[[-21,-23],[-11,-33],[15,-33],[27,-23]],"#c6e0db");
+    rect(0,-33,3,11,color);rect(47,-17,6,4,"#ffdf83");
+    for(const x of [-32,34]){oval(x,-4,9,9,"#354047");oval(x,-4,4,4,"#9db0ae");}
+  }else if(id==="bike"){
+    for(const x of [-37,36]){oval(x,-3,16,16,"#354047");oval(x,-3,13,13,"#c1d5c5");}
+    for(const [x,y,a,b] of [[-37,-3,-19,-26],[-19,-26,-3,-4],[-3,-4,-37,-3],[-3,-4,21,-24],[21,-24,-19,-26],[36,-3,18,-35]])line(x,y,a,b,color,4);
+    line(-27,-29,-15,-29,"#3b4042",4);line(17,-36,29,-36,"#3b4042",3);
+  }else if(id==="shoes"){
+    for(const dx of [-21,24]){ctx.save();ctx.translate(dx,0);artPoly(ctx,[[-20,-3],[-19,-26],[-10,-28],[0,-15],[15,-11],[21,-4],[20,0],[-20,0]],color);rect(-20,-2,42,5,"#f2e8cb");for(let i=0;i<3;i++)rect(-8+i*4,-18+i*2,7,2,"#fff5dc");ctx.restore();}
+  }else if(id==="yard"){
+    for(let i=0;i<3;i++){
+      const complete=!!(mask&(1<<i)),x=(i-1)*34;
+      if(step===2 && complete){rect(x-8,-14,16,15,"#907045");rect(x-4,-17,8,3,"#534535");continue;}
+      const spread=step===0&&!complete?17:step===1&&!complete?10:5;
+      for(let j=0;j<12;j++)oval(x+Math.sin(j*2.7)*spread,-4+Math.cos(j*3.1)*spread*.6,3,2,["#c98835","#944f37","#dab45d"][j%3]);
+    }
+  }
+  if(id!=="yard"){
+    for(let i=0;i<3;i++){
+      if(mask&(1<<i))continue;
+      for(let j=0;j<4;j++)oval((i-1)*32+j*2-3,-10+(j%2)*3,step===2?4:3,3,step===2?"#dcf4f4":step===1?"#b29673":"#805b3e");
+    }
+  }
+  if(detail)for(let i=0;i<3;i++){
+    const x=(i-1)*36;oval(x,-39,6,6,(mask&(1<<i))?"#367652":"#324743");
+    ctx.fillStyle="#fff";ctx.font="bold 8px sans-serif";ctx.textAlign="center";ctx.fillText((mask&(1<<i))?"✓":String(i+1),x,-36);
+  }
+}
+function drawShiftScene(ctx,id,step){
+  const p=state.plans[id],b=businesses[id],t=p?.till;
+  if(id==="dogs")return;
+  const stations=venues[id].stations;
+  if(p?.helper){
+    const [,x,y]=stations[1];
+    drawResident(ctx,x+49,y-7,"Lee",p.helperReady?Date.now():0,-1);
+    ctx.font="bold 13px monospace";ctx.fillStyle="#233d35";ctx.fillText("Lee",x+37,y-48);
+  }
+  if(serviceWork[id] && p?.staff==="owner"){
+    const order=t?.orders??0;
+    const [,x,y]=stations[Math.min(2,step)];
+    ctx.save();ctx.translate(x,y-52);
+    if(step<3){
+      const arrival=step===0 ? Math.max(0,1-(Date.now()-(t?.arrival??jobEnteredAt))/850):0;
+      ctx.translate(arrival*(830-x),0);
+      workItem(ctx,id,order,step,p.spots??0);
+      drawResident(ctx,62,0,customerLook(id,p,order),arrival?Date.now():0,-1);
+    }
+    ctx.restore();
+    if(t?.last && Date.now()-t.last.time<850){
+      const [,tx,ty]=stations[2];ctx.save();ctx.translate(tx+(Date.now()-t.last.time)*.19,ty-48);
+      workItem(ctx,id,order-1,2,7);drawResident(ctx,52,0,customerLook(id,p,order-1),Date.now(),1);ctx.restore();
+    }
+  }
+  if(b.model==="service")return;
+  const remaining=t?Math.max(0,(p.batch??b.batch)-t.sold):(state.inventory[id]??0);
+  const [,x,y]=stations[2];ctx.save();ctx.translate(x-43,y-78);
+  if(id==="lemonade"){
+    ctx.fillStyle="#c9e7db";ctx.fillRect(0,-29,32,33);ctx.fillStyle="#ecc344";
+    const h=29*remaining/(p?.batch??b.batch);ctx.fillRect(3,1-h,26,h);
+  }else{
+    ctx.fillStyle="#74533c";ctx.fillRect(-5,-26,93,31);
+    for(let i=0;i<remaining;i++){
+      const dx=i%10*8,dy=-20+Math.floor(i/10)*8;
+      if(id==="plants"){ctx.fillStyle="#aa6545";ctx.fillRect(dx,dy,6,5);artOval(ctx,dx+4,dy-1,3,3,"#69a166");}
+      else if(id==="crafts"){ctx.strokeStyle=shirts[i%shirts.length];ctx.lineWidth=2;ctx.beginPath();ctx.arc(dx+2,dy,3,0,Math.PI*2);ctx.stroke();}
+      else {artOval(ctx,dx+3,dy,3.7,3,"#e5b672");ctx.fillStyle="#674239";ctx.fillRect(dx+2,dy,1.5,1.5);}
+    }
+  }
+  ctx.fillStyle="#293e38";ctx.fillRect(-5,6,102,17);ctx.fillStyle="#fff3d1";ctx.textAlign="left";ctx.font="bold 11px monospace";ctx.fillText(remaining+" "+b.unit,-1,19);ctx.restore();
+}
