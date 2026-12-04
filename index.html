@@ -10,23 +10,10 @@
 <script src="town.js" defer></script>
 </head>
 <body>
-<header class="top"><div class="frame top-inner"><a class="brand" href="./"><span class="logo" aria-hidden="true">$</span> Main Street Money</a><button id="help" class="quiet">How to play</button></div></header>
-<main class="frame">
-  <section class="hero" aria-labelledby="hero-title">
-    <div class="hero-copy"><div class="eyebrow"><span></span> MAIN STREET · MONEY SIMULATOR</div><h1 id="hero-title">Make your <br>money <em>move.</em></h1><p>Walk around town, work a shift, and see what you can build with $250.</p></div>
-    <canvas id="town" width="430" height="220" aria-hidden="true"></canvas>
-  </section>
-  <div id="score" class="score-grid" aria-label="Your money and progress"></div>
-  <div class="play-grid">
-    <section class="workspace" aria-label="Make your decisions">
-      <div class="tabs" role="tablist" aria-label="Game areas"><button role="tab" id="tab-town" aria-controls="panel" data-tab="town">Town</button><button role="tab" id="tab-home" aria-controls="panel" data-tab="home">Home &amp; food</button><button role="tab" id="tab-business" aria-controls="panel" data-tab="business">Storefront</button><button role="tab" id="tab-clients" aria-controls="panel" data-tab="clients">Clients</button><button role="tab" id="tab-market" aria-controls="panel" data-tab="market">Stock market</button><button role="tab" id="tab-ledger" aria-controls="panel" data-tab="ledger">Money log</button></div>
-      <div id="panel" role="tabpanel"></div>
-    </section>
-    <aside id="sidebar" aria-label="Money goal and day controls"></aside>
-  </div>
-  <footer><span>Main Street Money · Ages 9+</span><span>U.S. dollars · Fictional companies and simulated prices</span></footer>
+<main class="game-stage">
+<header class="game-hud"><strong>Main Street Money</strong><div id="score"></div><button id="help" class="secondary">Help</button></header>
+<div id="scene"></div>
+<section class="game-window" aria-label="Game menu"><button id="back-map" class="secondary">Close window ×</button><div id="panel" role="tabpanel"></div><aside id="sidebar"></aside></section>
+<div class="tabs" role="tablist" aria-label="Game areas"><button role="tab" id="tab-town" aria-controls="panel" data-tab="town">Town</button><button role="tab" id="tab-home" aria-controls="panel" data-tab="home">Home &amp; food</button><button role="tab" id="tab-business" aria-controls="panel" data-tab="business">Storefront</button><button role="tab" id="tab-clients" aria-controls="panel" data-tab="clients">Clients</button><button role="tab" id="tab-market" aria-controls="panel" data-tab="market">Stock market</button><button role="tab" id="tab-ledger" aria-controls="panel" data-tab="ledger">Money log</button></div>
 </main>
-<div class="toast" id="notice" role="status"></div>
-<dialog id="modal"><div id="modal-content"></div></dialog>
-</body>
-</html>
+<div class="toast" id="notice" role="status"></div><dialog id="modal"><div id="modal-content"></div></dialog></body></html>

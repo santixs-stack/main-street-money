@@ -143,6 +143,14 @@ function load() {
 }
 
 let state = load();
+function recordPrices() {
+  state.priceHistory ??= [];
+  if (state.priceHistory.at(-1)?.day !== state.day) {
+    state.priceHistory.push({day:state.day, prices:{...state.prices}});
+    state.priceHistory = state.priceHistory.slice(-90);
+  }
+}
+recordPrices();
 let tab = "town";
 let selected = Object.keys(state.plans)[0] || "lemonade";
 let price = state.plans[selected]?.price ?? businesses[selected].standard;
@@ -249,6 +257,8 @@ function closeDay() {
   state.log.unshift(entry);
   if (state.log.length > LOG_DAYS) state.log.pop();
   state.day += 1;
+  recordPrices();
+  delete state.ovenReady;
   state.plans = {};
   staff = "owner";
   useClient = false;
@@ -358,7 +368,7 @@ function renderBusiness() {
       ${plan.total > available && !isBooked ? `<p class="hint is-bad">You have ${money(Math.max(0, available))} available for this business after your other set-asides.</p>` : ""}
       <footer>${isBooked ? `<span class="booked-label" role="status">${business.name} booked</span>` : `<button class="primary" id="book" data-book="${selected}" ${overBudget || plan.total > available || (staff === "owner" && busy) || (staff === "worker" && !workerAllowed) ? "disabled" : ""}>${project ? `Send quote &amp; book ${business.name}` : booking ? `Update ${business.name} booking` : `Book ${business.name}`}</button>`}
       ${booking ? `<button class="secondary" id="cancel-booking" data-cancel="${selected}">Cancel ${business.name} booking</button>` : ""}</footer>
-      ${booking ? (booking.staff === "owner" ? `<p class="hint">Complete your shift at the ${selected === "lemonade" ? "lemonade stand" : "workshop"} in town to get paid.</p><button class="secondary" id="go-work">Go to town</button>` : '<p class="hint">Your employee will finish the shift when the day ends.</p>') : ""}
+      ${booking ? (booking.staff === "owner" ? `<p class="hint">Walk between the stations to finish your shift. Sales settle tonight.</p><button class="secondary" id="go-work">Enter jobsite</button>` : '<p class="hint">Your employee will finish the shift when the day ends.</p>') : ""}
     </div>`;
 }
 
@@ -373,6 +383,24 @@ function renderClients() {
   }).join("")}</div>`;
 }
 
+function stockChart(symbol) {
+  const rows = state.priceHistory;
+  const values = rows.map(row => row.prices[symbol]);
+  const lo = Math.min(...values), hi = Math.max(...values);
+  const x = i => 55 + 398 * i / Math.max(1, values.length - 1);
+  const y = value => hi === lo ? 42 : 70 - (value-lo) * 56 / (hi-lo);
+  const line = values.map((v,i) => x(i)+","+y(v)).join(" ");
+  const end = values.length - 1;
+  return `<figure class="price-chart"><figcaption>Daily share price · simulated USD</figcaption>
+    <svg viewBox="0 0 470 95" role="img" aria-label="${stocks[symbol].name}, day ${rows[0].day} to ${state.day}, low ${money(lo)}, high ${money(hi)}, current ${money(values[end])}">
+    <path d="M55 14H458 M55 42H458 M55 70H458" stroke="#c5d1c2" fill="none"/>
+    <g fill="#40534a" font-family="monospace" font-size="12"><text x="0" y="${y(hi)+4}">${money(hi)}</text>
+    ${lo!==hi ? `<text x="0" y="74">${money(lo)}</text>` : ""}
+    <text x="55" y="90">Day ${rows[0].day}</text>${end ? `<text x="458" y="90" text-anchor="end">Day ${state.day}</text>` : ""}</g>
+    <polyline points="${line}" fill="none" stroke="#267663" stroke-width="3"/>
+    <circle cx="${x(end)}" cy="${y(values[end])}" r="4" fill="#174e43"/></svg>
+    ${end ? "" : "<small>One price so far. Sleep to add the next day.</small>"}</figure>`;
+}
 function renderMarket() {
   return `
     <h2 class="section-title">Trade in the stock market</h2><p class="muted">A share is a piece of a company. A fund spreads your money across companies. Both can lose value.</p>
@@ -381,7 +409,7 @@ function renderMarket() {
       const change = state.changes[symbol];
       const changeLabel = state.log.length ? (change > 0 ? "+" : "") + (change * 100).toFixed(1) + "%" : "Opening price";
       return `<article class="stock"><div><span class="symbol">${symbol}</span><h3>${stock.name}</h3><p>${stock.description}</p></div><div class="quote"><strong>${money(state.prices[symbol])}</strong><span class="${change < 0 ? "down" : "up"}">${changeLabel}</span></div>
-        <div class="trade"><span class="trade-info">You own ${state.shares[symbol]} · ${money(state.shares[symbol] * state.prices[symbol])}</span><div class="trade-actions">
+        ${stockChart(symbol)}<div class="trade"><span class="trade-info">You own ${state.shares[symbol]} · ${money(state.shares[symbol] * state.prices[symbol])}</span><div class="trade-actions">
         <button class="secondary" id="buy-${symbol}" data-trade="1" data-symbol="${symbol}" aria-label="Buy one share of ${stock.name}" ${spendable() < state.prices[symbol] ? "disabled" : ""}>Buy 1</button>
         <button class="secondary" id="sell-${symbol}" data-trade="-1" data-symbol="${symbol}" aria-label="Sell one share of ${stock.name}" ${state.shares[symbol] === 0 ? "disabled" : ""}>Sell 1</button>
         </div></div></article>`;
@@ -424,8 +452,10 @@ function render() {
     button.tabIndex = active ? 0 : -1;
   });
   byId("panel").setAttribute("aria-labelledby", "tab-" + tab);
-  byId("panel").innerHTML = renderers[tab]();
-  if (tab === "town") mountTown();
+  byId("panel").innerHTML = tab === "town" ? "" : renderers[tab]();
+  byId("scene").inert = tab !== "town";
+  byId("scene").innerHTML = renderTown();
+  mountTown();
   if (activeId && !byId("modal").open) {
     const next = byId(activeId);
     if (next && !next.disabled) next.focus({ preventScroll: true });
@@ -454,7 +484,7 @@ function showModal(html) {
 function showHelp() {
   showModal(`<h2 id="dialog-title">How to play</h2><p>You start with ${money(START)}. Play as many days as you like. Your first money goal is ${money(FIRST_GOAL)} and the next target rises as you grow.</p>
     <ol><li><strong>Town.</strong> Tap a place to walk there, or use WASD or the arrows and press E to talk. Visit the grocer, garden, bakery, and bank.</li><li><strong>Home &amp; food.</strong> Choose a meal plan. Your paycheck and regular household bills settle every seventh day.</li>
-    <li><strong>Storefront.</strong> Book a shift and do its three tasks at the lemonade stand or workshop. Finish three owner shifts and keep $100 cash to hire employees. They earn wages even if sales are slow.</li>
+    <li><strong>Storefront.</strong> Book a shift and enter its jobsite. Walk to each station in order. Finish three owner shifts and keep $100 cash to hire employees. They earn wages even if sales are slow.</li>
     <li><strong>Clients.</strong> Quote tech projects for local shops. A quote within budget books the shift, and your client pays when you close the day.</li>
     <li><strong>Stock market.</strong> Buy a share, sell one you own, or hold cash. Your total value includes cash and investments and subtracts unpaid bills.</li>
     <li><strong>Finish the day.</strong> Go home and sleep to see your results in the money log. Sales are what customers pay. Profit is what remains after costs.</li></ol>
@@ -483,7 +513,8 @@ function selectBusiness(id, client = state.plans[id]?.client ?? false) {
 document.addEventListener("click", event => {
   const button = event.target.closest("button");
   if (!button || button.disabled) return;
-  if (button.dataset.tab) {
+  if (button.id === "back-map") openTown();
+  else if (button.dataset.tab) {
     tab = button.dataset.tab;
     render();
   } else if (button.dataset.meal) {
@@ -542,11 +573,12 @@ document.addEventListener("click", event => {
     if (id !== selected || !state.plans[id]) return;
     delete state.plans[id];
     delete state.work[id];
+    if (id === "cookies") delete state.ovenReady;
     save();
     render();
     byId("book")?.focus();
     announce(businesses[id].name + " booking canceled.");
-  } else if (button.id === "go-work") openTown();
+  } else if (button.id === "go-work") enterJob(selected);
   else if (button.id === "close-day") confirmSleep();
   else if (button.id === "help") showHelp();
   else if (button.id === "results") showResults();
@@ -558,6 +590,7 @@ document.addEventListener("click", event => {
 
 function resetRun() {
   state = newRun();
+  recordPrices();
   resetAvatar();
   selected = "lemonade";
   price = businesses.lemonade.standard;
@@ -645,6 +678,6 @@ function drawTown() {
 
 function startGame() {
   save();
-  drawTown();
+
   render();
 }
