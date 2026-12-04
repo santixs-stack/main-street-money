@@ -30,7 +30,7 @@ const venues = {
 const parkStops=[["Creek bridge",365,214,"bridge"],["Water bowl",516,325,"bowl"]];
 function venueStations(id) {
   const stations=venues[id].stations.slice();
-  if(id==="dogs")stations[0]=["Meet "+dogName()+" at the gate",108,243,"gate"];
+  if(id==="dogs")stations[0]=[state.plans.dogs?.till?.betweenWalks?"Ask about another walk":"Meet "+dogName()+" at the gate",108,243,"gate"];
   if(id==="dogs" && state.work.dogs===1) stations[1]=parkStops[state.plans.dogs?.parkStop??0]??parkStops[0];
   return stations.map(([name,x,y,prop],i)=>({id:"station"+i,name,x,y,prop,box:[x-78,y-118,156,116]}));
 }
@@ -116,14 +116,17 @@ function paintVenue(ctx,id){
   plaque(outdoor?"Town path":"Town door",415,378);
 }
 function paintPip(ctx,progress){
+  const till=state.plans.dogs?.till;
+  const home=progress>=3 || till?.betweenWalks;
+  const dogIndex=Math.max(0,(till?.orders??0)-(home?1:0));
   const withPlayer=progress===1||progress===2;
   const dir=withPlayer ? avatar.facing : 1;
-  const x=withPlayer ? avatar.x-dir*25 : progress>=3?679:123;
-  const y=withPlayer ? avatar.y+7 : progress>=3?248:237;
+  const x=withPlayer ? avatar.x-dir*25 : home?679:123;
+  const y=withPlayer ? avatar.y+7 : home?248:237;
   if(withPlayer){ctx.strokeStyle="#6c493d";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(avatar.x-dir*7,avatar.y-10);ctx.lineTo(x+dir*8,y-9);ctx.stroke();}
   ctx.save();ctx.translate(Math.round(x),Math.round(y));ctx.scale(dir,1);
   const rect=(a,b,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(a,b,w,h);};
   const gait=withPlayer && avatar.step?Math.floor(avatar.step/100)%2*2:0;
-  rect(-13,-10,21,8,["#be8150","#786258","#c9ae8f","#584a41"][(state.plans.dogs?.till?.orders||0)%4]);rect(4,-16,11,10,"#d09b62");rect(12,-11,7,4,"#e8c799");rect(16,-12,4,3,"#382f2c");rect(4,-16,5,8,"#885638");rect(12,-14,2,2,"#382f2c");
+  rect(-13,-10,21,8,["#be8150","#786258","#c9ae8f","#584a41"][dogIndex%4]);rect(4,-16,11,10,"#d09b62");rect(12,-11,7,4,"#e8c799");rect(16,-12,4,3,"#382f2c");rect(4,-16,5,8,"#885638");rect(12,-14,2,2,"#382f2c");
   rect(-11,-3,4,5+gait,"#79533b");rect(4,-3,4,7-gait,"#79533b");rect(-17,-14,5,7,"#be8150");rect(4,-8,5,3,"#267d7a");ctx.restore();
 }
