@@ -558,5 +558,13 @@ function paintJob(ctx) {
   rect(339,333,153,67,"#79554b");rect(345,340,141,53,"#ae7665");sign("Town door",415,371,110);
 }
 document.addEventListener("keydown",event=>{if(event.key==="Escape" && tab!=="town" && !byId("modal").open)openTown();});
+function resumeDay(){
+  const shifts=Object.entries(state.plans).filter(([,plan])=>plan.staff==="owner");
+  if(shifts.length && shifts.length>=ownerLimit() && shifts.every(([id,plan])=>shiftReady(id,plan))){
+    npc("Welcome back! Your shifts are finished.","Evening · Day "+state.day,
+      "Your work is saved. Sleep to see your receipt and wake up on day "+(state.day+1)+", or stay in town a little longer.",
+      '<button class="primary" id="town-bed">Sleep and continue</button>');
+  }else openingNote();
+}
 startGame();
-openingNote();
+resumeDay();

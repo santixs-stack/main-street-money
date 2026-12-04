@@ -223,7 +223,7 @@ const canHire = () => state.ownerShifts >= HIRE_SHIFTS && state.cash >= HIRE_CAS
 const shiftReady = (id, plan) => plan.staff === "worker" || (state.work[id] ?? 0) >= 3;
 
 function closeDay() {
-  if (reserved() > state.cash) return;
+  // Settle actual costs even if a saved estimate exceeds the wallet.
   const slot = (state.day - 1) % events.length;
 
   const eventId = state.deck[slot];
