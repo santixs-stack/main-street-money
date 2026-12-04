@@ -85,7 +85,25 @@ function finishScenery(ctx,exterior){
   glow.addColorStop(0,"#ffe7a51a");glow.addColorStop(.62,"#f9e3b000");glow.addColorStop(1,"#2437512d");
   ctx.fillStyle=glow;ctx.fillRect(0,0,832,480);ctx.restore();
 }
-function paintPerson(ctx,x,y,shirt,hair,step,facing){
+// Named townspeople keep their own palette, hairstyle and clothes across visits.
+const residents = {
+  Maya:  ["#994f63","#343035","#b27651","bun","overalls","she"],
+  Sam:   ["#327b83","#443434","#794b38","curls","jacket","he"],
+  Jo:    ["#b66c33","#684835","#e2af86","crop","stripes","they"],
+  Ada:   ["#555b92","#372936","#87573e","braid","scarf","she"],
+  Eli:   ["#678556","#976247","#efbf99","crop","overalls","he"],
+  Riley: ["#bc614d","#40312b","#b78463","cap","jacket","they"],
+  Noor:  ["#33877d","#423647","#b98061","wrap","scarf","she"],
+  Lee:   ["#506d97","#67616a","#cc9974","curls","stripes","he"],
+  Fern:  ["#a65145","#775440","#bc8a63","bun","apron","she"]
+};
+function drawResident(ctx,x,y,name,step,facing) {
+  const keys=Object.keys(residents);
+  const index=Array.from(name).reduce((sum,c)=>sum+c.charCodeAt(0),0)%keys.length;
+  const person=residents[name]??residents[keys[index]];
+  paintPerson(ctx,x,y,person[0],person[1],step,facing,person);
+}
+function paintPerson(ctx,x,y,shirt,hair,step,facing,person){
   ctx.save();ctx.translate(Math.round(x),Math.round(y));ctx.scale(facing<0?-1:1,1);
   artOval(ctx,1,2,11,3,"#273a3e4d");
   const stride=step?Math.sin(step/95)*2.5:0;
@@ -93,14 +111,27 @@ function paintPerson(ctx,x,y,shirt,hair,step,facing){
   for(const [dx,dy] of [[-5,stride],[4,-stride]]){
     material(ctx,dx-2,-7+dy,5,8,"#3e5362");material(ctx,dx-3,-1+dy,8,3,"#644639");
   }
+  const skin=person?.[2]??"#efb682", style=person?.[3], outfit=person?.[4];
   const coat=artGradient(ctx,-8,-16,16,8,[shirt,shirt,"#483e45"]);
   artPoly(ctx,[[-6,-19],[4,-19],[8,-15],[7,-5],[-7,-5],[-9,-13]],coat);
   artPoly(ctx,[[-3,-18],[2,-15],[5,-19]],"#f8d89e");
-  material(ctx,-9,-14-stride,4,7,shirt);material(ctx,-9,-9-stride,4,4,"#dd9e72");
-  material(ctx,5,-13+stride,4,6,shirt);material(ctx,5,-8+stride,4,4,"#ecb485");
-  artOval(ctx,0,-25,8.4,9,artGradient(ctx,-6,-31,13,12,["#ffdeb0","#efb682","#ce8b66"]));
+  if(outfit==="stripes")for(const y of [-14,-10])material(ctx,-7,y,14,2,"#f4d896");
+  if(outfit==="overalls"||outfit==="apron"){
+    const cloth=outfit==="apron"?"#f4dfaa":"#344d6b";
+    material(ctx,-5,-18,2,8,cloth);material(ctx,3,-18,2,8,cloth);material(ctx,-6,-12,12,8,cloth);
+  }
+  if(outfit==="jacket"){material(ctx,-2,-17,4,11,"#f3dbb9");material(ctx,3,-12,3,2,"#ddba8e");}
+  if(outfit==="scarf"){material(ctx,-6,-18,13,3,"#efb756");material(ctx,-4,-16,3,7,"#efb756");}
+  material(ctx,-9,-14-stride,4,7,shirt);material(ctx,-9,-9-stride,4,4,skin);
+  material(ctx,5,-13+stride,4,6,shirt);material(ctx,5,-8+stride,4,4,skin);
+  artOval(ctx,0,-25,8.4,9,artGradient(ctx,-6,-31,13,12,[skin,skin,person?"#725042":"#ce8b66"]));
   artPoly(ctx,[[-9,-23],[-10,-30],[-7,-33],[-5,-35],[2,-34],[5,-33],[8,-33],[10,-28],[6,-27],[3,-29],[-1,-26],[-5,-26],[-6,-20]],hair);
   artPoly(ctx,[[-7,-31],[-4,-33],[2,-32],[-2,-31]],"#ffffff36");
+  if(style==="bun")artOval(ctx,-7,-33,5,5,hair);
+  if(style==="curls")for(let i=0;i<5;i++)artOval(ctx,-7+i*3.4,-31-Math.sin(i)*1.6,3.5,4,hair);
+  if(style==="braid")for(let i=0;i<4;i++)artOval(ctx,-7-i*.4,-24+i*3,3.2,3,hair);
+  if(style==="cap"){artOval(ctx,0,-32,9,4,shirt);material(ctx,3,-31,10,2,shirt);}
+  if(style==="wrap"){artOval(ctx,-3,-31,8,5,"#625080");artPoly(ctx,[[-10,-30],[-5,-28],[-4,-23],[0,-17],[-9,-15]],"#776291");}
   artOval(ctx,4,-25,1.35,1.7,"#392f35");ctx.fillStyle="#fff4df";ctx.fillRect(4,-26,1,1);
   artOval(ctx,3,-22,1.8,.9,"#d89174");ctx.fillStyle="#995f4b";ctx.fillRect(5,-20,2,1);
   ctx.restore();

@@ -53,7 +53,17 @@ function paintVenue(ctx,id){
   const outdoor=["park","orchard","trail","lawn"].includes(v.kind);
   box(0,0,832,480,sky);box(0,134,832,346,ground);
   if(outdoor){
-    hills(ctx);meadow(ctx,v.kind);
+    hills(ctx);
+    const day=daylightProgress();
+    if(day>0){
+      const dusk=ctx.createLinearGradient(0,0,0,135);
+      dusk.addColorStop(0,"rgba(107,78,153,"+day*.86+")");
+      dusk.addColorStop(.68,"rgba(255,159,107,"+day*.82+")");
+      dusk.addColorStop(1,"rgba(251,180,109,0)");
+      ctx.fillStyle=dusk;ctx.fillRect(0,0,832,135);
+      oval(113+day*555,25+day*67,12,12,"#ffdfaa");
+    }
+    meadow(ctx,v.kind);
     for(let i=0;i<10;i++)tree(i*94-5,153,.82+(i%3)*.12,v.kind==="lawn");
     box(0,143,832,5,wood);box(0,157,832,5,wood);for(let x=12;x<832;x+=58)box(x,137,6,32,wood);
     for(let i=0;i<135;i++){let x=(i*109)%828,y=175+i*47%295;box(x,y,5,2,accent);}
@@ -82,13 +92,13 @@ function paintVenue(ctx,id){
     case "gate":box(-46,-83,9,63,wood);box(37,-83,9,63,wood);line([[-39,-70],[36,-70],[36,-35],[-39,-65]],cream,5);break;
     case "bridge":for(let k=-53;k<54;k+=12)box(k,-58,11,48,"#b78e61");for(let k of [-60,55])box(k,-80,7,65,wood);line([[-58,-76],[56,-76]],wood,5);break;
     case "bowl":oval(0,-34,23,9,dark);oval(0,-36,20,6,water);box(-19,-32,38,6,blue);break;
-    case "porch":box(-53,-104,106,77,"#d69f79");poly([[-65,-101],[0,-142],[65,-101]],"#98594a");box(-13,-81,27,54,wood);box(-42,-84,19,22,water);sprite(ctx,35,-23,blue,"#624438",0,-1);break;
+    case "porch":box(-53,-104,106,77,"#d69f79");poly([[-65,-101],[0,-142],[65,-101]],"#98594a");box(-13,-81,27,54,wood);box(-42,-84,19,22,water);drawResident(ctx,35,-23,dogOwnerName(),0,-1);break;
     case "press":bench();for(let i=0;i<5;i++)oval(-35+i*7,-78-i%2*5,7,6,gold);box(8,-96,12,25,blue);line([[12,-96],[32,-104]],dark,5);break;
     case "cart":box(-58,-78,116,42,gold);for(let a of [-40,40])oval(a,-32,8,8,dark);for(let a of [-51,49])box(a,-125,4,47,wood);for(let j=0;j<6;j++)box(-60+j*20,-126,20,11,j%2?cream:leaf);box(-26,-99,22,21,water);for(let j=0;j<3;j++)box(8+j*10,-90,8,12,cream);break;
-    case "picnic":bench();box(-67,-48,134,7,wood);box(-18,-76,44,5,red);sprite(ctx,38,-78,red,wood,0,-1);break;
+    case "picnic":bench();box(-67,-48,134,7,wood);box(-18,-76,44,5,red);drawResident(ctx,38,-78,"Maya",0,-1);break;
     case "pump":box(-22,-95,12,63,blue);line([[-18,-94],[4,-94],[4,-83]],dark,6);line([[-18,-101],[-40,-87]],red,5);box(1,-51,31,20,water);break;
     case "bicycle":line([[0,-28],[0,-74],[28,-74]],dark,5);bicycle(0,-55);break;
-    case "rider":bicycle(-11,-38);sprite(ctx,46,-30,red,wood,0,-1);break;
+    case "rider":bicycle(-11,-38);drawResident(ctx,46,-30,"Riley",0,-1);break;
     case "beads":bench();for(let j=0;j<6;j++){box(-48+j*16,-91,15,20,wood);for(let k=0;k<4;k++)oval(-45+j*16+k%2*7,-86+Math.floor(k/2)*8,3,3,[gold,red,blue][j%3]);}break;
     case "loom":bench();box(-30,-101,60,30,wood);for(let j=0;j<8;j++)box(-24+j*7,-101,2,30,cream);for(let j=0;j<4;j++)box(-21,-96+j*5,42,3,j%2?blue:red);break;
     case "bracelets":bench();for(let j=0;j<3;j++){oval(-31+j*31,-88,12,15,[red,gold,blue][j]);oval(-31+j*31,-88,7,10,sky);}break;

@@ -11,6 +11,7 @@ function requestedUnits(id,price,client){
   return client?clientFor(id).units:Math.max(0,p.demand+(e.demand[id]??0)+(fairDay()&&id==="cookies"?8:0));
 }
 function dayDemand(id,price,client){
+  if (state.day===1 && id==="dogs" && !client && price===businesses.dogs.standard) return dogNames.length;
   const requested=requestedUnits(id,price,client);
   return client ? requested : Math.min(estimate(id,price,"owner").capacity,requested);
 }
@@ -43,13 +44,27 @@ function orderSize(id,plan){
   return Math.min(requested,t.target-t.sold);
 }
 function dogName(){return dogNames[(state.plans.dogs?.till?.orders??0)%dogNames.length];}
+const dogOwners=["Maya","Sam","Jo","Ada"];
+function dogOwnerName(){
+  const t=state.plans.dogs?.till;
+  const index=t?.orders??0;
+  return dogOwners[(t && (t.betweenWalks || t.sold===t.target) ? Math.max(0,index-1) : index)%dogOwners.length];
+}
 function walkReceipt(){
   const t=state.plans.dogs.till;
   const finished=dogNames[(t.orders-1)%dogNames.length];
   const remaining=t.target-t.sold;
+  if (!remaining && state.day===1) {
+    npc("Congrats! Your first workday is over.",dogOwnerName()+" · "+finished+"’s owner",
+      "You walked "+t.sold+" dogs and earned "+money(t.sold*state.plans.dogs.price)+" in sales! Your last walk paid "+money(t.last.amount)+". Head home and walk to your bed to sleep and see today’s profit. You can check stocks first, too.",
+      '<button class="primary" id="evening-home">Go home</button><button class="secondary" data-town-tab="market">Check stocks</button>');
+    return;
+  }
+  const owner=dogOwnerName();
+  const greeting=owner+" smiles as "+residents[owner][5]+(residents[owner][5]==="they"?" take ":" takes ")+finished+"’s leash. ";
   const invitation=remaining ? (t.orders===1 ? "There "+(remaining===1?"is one more dog":"are "+remaining+" more dogs")+" to walk. Let’s see how many we can walk today!" : "Ready for another walk?") : "That was the last walk today!";
-  npc("Great job walking "+finished+"!",finished+"’s owner",
-    "You got "+money(t.last.amount)+" for this walk. "+invitation,
+  npc("Great job walking "+finished+"!",dogOwnerName()+" · "+finished+"’s owner",
+    greeting+"You got "+money(t.last.amount)+" for this walk. "+invitation,
     remaining ? '<button class="primary" id="next-dog">Meet '+dogName()+'</button>' : "");
 }
 function finishOrder(id){
@@ -78,7 +93,7 @@ function drawCustomers(ctx,id,step){
   const lastShopper=waitingAfterSellout(id);
   if(step===2 || lastShopper){
     const px=x+(1-arrival)*(820-x),py=y+(1-arrival)*(336-y);
-    sprite(ctx,px,py,shirts[t.orders%shirts.length],"#523b32",arrival<1?now:0,-1);
+    drawResident(ctx,px,py,customerLook(id,plan,t.orders),arrival<1?now:0,-1);
     if(id==="car"){
       ctx.fillStyle=shirts[t.orders%shirts.length];ctx.fillRect(px-45,py+2,54,12);ctx.fillRect(px-35,py-6,28,10);
       ctx.fillStyle="#b8dfdf";ctx.fillRect(px-32,py-4,20,6);ctx.fillStyle="#334542";ctx.fillRect(px-38,py+12,8,6);ctx.fillRect(px-6,py+12,8,6);
@@ -90,7 +105,7 @@ function drawCustomers(ctx,id,step){
   }
   if(t.last && now-t.last.time<850){
     const handoff=venues[id].stations[2],leaving=(now-t.last.time)/850;
-    sprite(ctx,handoff[1]+34+leaving*116,handoff[2]+8+leaving*85,shirts[(t.orders-1)%shirts.length],"#523b32",now,1);
+    drawResident(ctx,handoff[1]+34+leaving*116,handoff[2]+8+leaving*85,customerLook(id,plan,t.orders-1),now,1);
   }
   ctx.restore();
 }
@@ -116,8 +131,8 @@ function shiftCaption(id,step){
 function quickOffer(id){
   const b=businesses[id],price=b.standard,plan=estimate(id,price,"owner");
   const canBook=!ownerBusy(id)&&spendable()>=plan.total;
-  npc(id==="dogs"?"Will you walk "+dogName()+"?":id==="cookies"?"Bake with Fern":b.name,id==="dogs"?"Pip’s owner":id==="cookies"?"Fern · baker":"Customer request",
-    "Customers pay "+money(price)+" per "+({dogs:"walk",cookies:"cookie",car:"wash"}[id]||"unit")+". Set aside up to "+money(plan.total)+" for costs. "+shiftStatus(),
+  npc(id==="dogs"?"Will you walk "+dogName()+"?":id==="cookies"?"Bake with Fern":b.name,id==="dogs"?"Maya · Pip’s owner":id==="cookies"?"Fern · baker":"Customer request",
+    "Customers pay "+money(price)+" per "+({dogs:"walk",cookies:"cookie",car:"wash"}[id]||"unit")+". Pay "+money(bookingFee(id))+" now for equipment and today’s fee. Keep up to "+money(plan.total-bookingFee(id))+" for supplies. "+shiftStatus(),
     (canBook?`<button class="primary" data-accept="${id}">Take this shift</button>`:"")+`<button class="secondary" data-town-business="${id}">Change price or staffing</button>`);
 }
 function openingNote(){
@@ -127,7 +142,7 @@ function openingNote(){
   const msg=state.day===1?"Lunch is packed for you. Pip is waiting at the park gate. Can you walk him?":
     (last?"Yesterday at the bakery: "+cookieFeedback(last)+" ":"")+
     (fairDay()?"The park fair is today! Eight extra cookies are in demand.":"Fern needs a baker and Pip needs a walk. Cook to take one shift, or order a $7 lunch to take both.");
-  npc(fairDay()?"Park fair today":"A note at your door",state.day===1?"Pip’s owner":"Fern · baker",msg,
+  npc(fairDay()?"Park fair today":"A note at your door",state.day===1?"Maya · Pip’s owner":"Fern · baker",msg,
     `<button class="primary" data-venue="${state.day===1?"dogs":"cookies"}">${state.day===1?"Meet Pip":"Visit the bakery"}</button>`);
 }
 function goalWindow(){
@@ -136,6 +151,7 @@ function goalWindow(){
 }
 document.addEventListener("click",e=>{
   const b=e.target.closest("button");if(!b)return;
+  if(b.id==="evening-home"){resetAvatar();openTown();return;}
   if(b.id==="sold-out-reply" && jobsite==="cookies" && waitingAfterSellout(jobsite)){
     state.plans.cookies.till.answered=true;save();openTown();announce("The shopper waves goodbye.");return;
   }
@@ -144,7 +160,7 @@ document.addEventListener("click",e=>{
   }
   const id=b.dataset.accept;
   if(id && id===jobsite && !state.plans[id] && !ownerBusy(id) && spendable()>=estimate(id,businesses[id].standard,"owner").total){
-    state.plans[id]={price:businesses[id].standard,staff:"owner",client:false};save();openTown();announce("Shift booked. Visit the first station.");return;
+    bookShift(id,{price:businesses[id].standard,staff:"owner",client:false});openTown();announce("Shift booked. Visit the first station.");return;
   }
   if(b.dataset.wish && wishes[b.dataset.wish]){
     const key=b.dataset.wish,v=wishes[key];if(state.rewards?.[key])return;
@@ -155,3 +171,26 @@ document.addEventListener("click",e=>{
     save();openTown();
   }
 });
+
+function customerLook(id, plan, order) {
+  if (!plan.client) return shoppers[order % shoppers.length];
+  return clientFor(id).name;
+}
+
+function drawBookingCost(ctx) {
+  if (!bookingEffect) return;
+  const progress = (Date.now() - bookingEffect.start) / 2200;
+  if (progress >= 1) { bookingEffect = null; return; }
+  ctx.save();
+  ctx.globalAlpha = Math.min(1, (1-progress)*4);
+  ctx.font = "bold 24px monospace";
+  ctx.textAlign = "center";
+  ctx.lineWidth = 5;
+  ctx.strokeStyle = "#451823";
+  ctx.fillStyle = "#ff9290";
+  const label = "−"+money(bookingEffect.amount);
+  const x = Math.min(780,Math.max(52,avatar.x)), y = Math.max(27,avatar.y-43-progress*24);
+  ctx.strokeText(label,x,y);
+  ctx.fillText(label,x,y);
+  ctx.restore();
+}
