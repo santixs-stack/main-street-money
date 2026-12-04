@@ -281,6 +281,8 @@ function mountTown() {
   scenery.width = canvas.width;
   scenery.height = canvas.height;
   if(insideHome) paintHome(scenery.getContext("2d")); else if(jobsite && jobsite!=="cookies") paintVenue(scenery.getContext("2d"),jobsite); else if(jobsite) paintJob(scenery.getContext("2d")); else paintTown(scenery.getContext("2d"));
+  if(insideHome || jobsite==="cookies")roomDetails(scenery.getContext("2d"),!insideHome);
+  finishScenery(scenery.getContext("2d"),!insideHome && (!jobsite || ["park","orchard","trail","lawn"].includes(venues[jobsite].kind)));
   let previous;
   let hover;
 
@@ -367,34 +369,25 @@ function stepAvatar(elapsed) {
 }
 
 function sprite(ctx, x, y, shirt, hair, step, facing) {
-  x = Math.round(x); y = Math.round(y);
-  const stride = step ? Math.floor(step / 95) % 2 * 3 : 0;
-  function rect(left, top, width, height, color) {
-    ctx.fillStyle = color; ctx.fillRect(x + left, y + top, width, height);
-  }
-  rect(-10, 1, 20, 4, "#0003");
-  rect(-7, -3 - stride, 5, 5, "#343a42"); rect(2, -3 + stride, 5, 5, "#343a42");
-  rect(-7, -14, 14, 12, shirt); rect(-10, -13, 3, 8, "#e8a772"); rect(7, -13, 3, 8, "#e8a772");
-  rect(-7, -25, 14, 12, "#f3bf86"); rect(-9, -27, 18, 5, hair);
-  rect(-8, -24, 4, 7, hair); rect(facing > 0 ? 3 : -4, -20, 2, 3, "#28292b");
+  paintPerson(ctx,x,y,shirt,hair,step,facing);
 }
 
 function paintTown(ctx) {
-  function box(x,y,w,h,color) { ctx.fillStyle=color; ctx.fillRect(x,y,w,h); }
+  function box(x,y,w,h,color) { material(ctx,x,y,w,h,color); }
   function label(text,x,y,color="#293d35") { ctx.fillStyle=color; ctx.font="bold 14px monospace"; ctx.textAlign="center"; ctx.fillText(text,x,y); }
   box(0,0,832,480,"#73934e");
   for (let y=0; y<480; y+=16) for (let x=0; x<832; x+=16) {
     const n=((x*17+y*31)^((x+37)*(y+19)))&15;
     if (n<7) box(x+4,y+8,5,2,n<3?"#668449":"#829f58");
   }
+  meadow(ctx,"town");
   box(0,187,832,48,"#d8c29a"); box(0,308,832,50,"#d8c29a");
   box(0,235,832,73,"#566764"); box(0,239,832,4,"#84918a"); box(0,304,832,4,"#3c514f");
   for(let x=16;x<832;x+=68)box(x,271,33,3,"#c6ba77");
   for(const x of [190,527,750]) for(let y=243;y<302;y+=12)box(x,y,31,5,"#d8dcc5");
   for(let x=0;x<832;x+=24){box(x,230,20,2,"#ae9977");box(x,309,20,2,"#ae9977");}
   for (const [x,y] of [[26,97],[185,119],[396,107],[594,132],[801,112],[35,385],[229,412],[481,396],[529,431],[775,403],[804,370],[347,47],[549,52],[716,45],[137,48]]) {
-    box(x-13,y+18,39,8,"#52783f"); box(x+4,y+3,7,24,"#7b573c");
-    box(x-9,y-5,34,22,"#3e6943");box(x-4,y-13,26,27,"#4f7b48");box(x+1,y-14,15,9,"#629454");
+    canopy(ctx,x+6,y+18,.53);
   }
   for (const place of townPlaces) {
     const [x,y,w,h]=place.box;
@@ -409,6 +402,9 @@ function paintTown(ctx) {
     }
     box(x+7,y+8,w,h,"#4d68488a"); box(x,y+16,w,h-16,place.color);
     box(x-5,y,w+10,22,place.roof);box(x-3,y+21,w+6,5,"#413c39");
+    artPoly(ctx,[[x-7,y+2],[x+6,y-12],[x+w-8,y-12],[x+w+7,y+2]],place.roof);
+    for(let row=0;row<3;row++)for(let tile=0;tile<w;tile+=14){box(x+tile+(row%2)*5,y+row*6,11,1,"#f4d5ab4a");}
+    if(y<200){box(x+w-24,y-25,12,17,"#8e6e60");box(x+w-27,y-26,17,4,"#655651");}
     box(x+12,y+32,w-24,16,"#f3e1ae");
     label(place.label,x+w/2,y+44);
     if(y<200){
@@ -427,7 +423,7 @@ function paintTown(ctx) {
 
 function paintJob(ctx) {
   const bakery=jobsite==="cookies";
-  const rect=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(x,y,w,h);};
+  const rect=(x,y,w,h,c)=>{material(ctx,x,y,w,h,c);};
   function sign(text,x,y,w) {rect(x-w/2,y-17,w,24,"#4d4435");rect(x-w/2+2,y-15,w-4,20,"#f7dfac");ctx.fillStyle="#503e32";ctx.font="bold 14px monospace";ctx.textAlign="center";ctx.fillText(text,x,y);}
   rect(0,0,832,480,"#e5c99c");
   for(let x=0;x<832;x+=24) rect(x,0,6,175,"#dcbf93");

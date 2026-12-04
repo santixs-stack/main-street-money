@@ -31,7 +31,7 @@ function homeVisit(place){
   announce(mealMessage());
 }
 function paintHome(ctx){
-  const box=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(x,y,w,h);};
+  const box=(x,y,w,h,c)=>{material(ctx,x,y,w,h,c);};
   const cream="#fff1ce",wood="#90694f",ink="#374c48",teal="#6c9991",rust="#bd725a";
   function sign(text,x,y){ctx.font="bold 13px monospace";let w=ctx.measureText(text).width+16;box(x-w/2,y-14,w,21,ink);ctx.textAlign="center";ctx.fillStyle=cream;ctx.fillText(text,x,y+1);}
   box(0,0,832,480,"#e8d3ab");for(let x=5;x<832;x+=24)box(x,0,2,154,"#dbc49e");

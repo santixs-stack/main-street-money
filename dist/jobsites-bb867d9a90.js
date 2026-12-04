@@ -38,11 +38,11 @@ function venueStations(id) {
 function paintVenue(ctx,id){
   const v=venues[id], [sky,ground,accent]=v.colors;
   const dark="#344d49",wood="#976a48",cream="#fff0c9",leaf="#49795b",water="#86c4ca",gold="#efbb59",red="#c76750",blue="#4e808d";
-  function box(x,y,w,h,color){ctx.fillStyle=color;ctx.fillRect(x,y,w,h);}
+  function box(x,y,w,h,color){material(ctx,x,y,w,h,color);}
   function poly(points,color){ctx.beginPath();points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.fillStyle=color;ctx.fill();}
   function line(points,color,width){ctx.beginPath();points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.strokeStyle=color;ctx.lineWidth=width;ctx.lineJoin="round";ctx.stroke();}
   function oval(x,y,rx,ry,color){ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();}
-  function tree(x,y,size=1,autumn=false){ctx.save();ctx.translate(x,y);ctx.scale(size,size);box(-6,-18,12,28,wood);oval(0,-44,36,34,autumn?"#ab774b":leaf);oval(-15,-48,21,22,autumn?"#d29a59":"#67986b");oval(12,-62,22,21,autumn?"#ddb66a":"#83ad75");ctx.restore();}
+  function tree(x,y,size=1,autumn=false){canopy(ctx,x,y,size,autumn);}
   function plaque(str,x,y){ctx.font="bold 13px monospace";const w=Math.ceil(ctx.measureText(str).width)+18;box(x-w/2,y-13,w,21,dark);ctx.textAlign="center";ctx.fillStyle=cream;ctx.fillText(str,x,y+2);}
   function bench(){box(-58,-71,116,11,wood);box(-53,-60,106,8,"#b78761");box(-48,-52,7,26,dark);box(42,-52,7,26,dark);}
   function screen(x,y,w,h,body=dark){box(x,y,w,h,body);box(x+3,y+3,w-6,h-7,"#95c6c0");}
@@ -53,10 +53,14 @@ function paintVenue(ctx,id){
   const outdoor=["park","orchard","trail","lawn"].includes(v.kind);
   box(0,0,832,480,sky);box(0,134,832,346,ground);
   if(outdoor){
+    hills(ctx);meadow(ctx,v.kind);
     for(let i=0;i<10;i++)tree(i*94-5,153,.82+(i%3)*.12,v.kind==="lawn");
     box(0,143,832,5,wood);box(0,157,832,5,wood);for(let x=12;x<832;x+=58)box(x,137,6,32,wood);
     for(let i=0;i<135;i++){let x=(i*109)%828,y=175+i*47%295;box(x,y,5,2,accent);}
-    if(v.kind==="park"){line([[290,145],[357,177],[371,235],[306,292],[271,370],[202,480]],water,49);line([[80,247],[363,214],[521,325],[708,259]],"#e4c99a",34);}
+    if(v.kind==="park"){line([[290,145],[357,177],[371,235],[306,292],[271,370],[202,480]],water,49);for(let i=0;i<83;i++){
+      const pts=[[290,145],[357,177],[371,235],[306,292],[271,370],[202,480]],f=i/83*5,k=Math.floor(f),a=pts[k],b=pts[k+1],u=f-k;
+      box(a[0]+(b[0]-a[0])*u+Math.sin(i*41)*16,a[1]+(b[1]-a[1])*u,4+i%7,1,"#e3f8ee9a");
+    }line([[80,247],[363,214],[521,325],[708,259]],"#e4c99a",34);}
     if(v.kind==="trail"){line([[0,340],[260,279],[445,283],[830,321]],"#899595",55);for(let x=10;x<820;x+=60)box(x,304,24,3,cream);}
     if(v.kind==="orchard"){for(let i=0;i<8;i++){tree(i*110,111,.85);for(let j=0;j<5;j++)oval(i*110-18+j*8,64+j%2*13,4,5,gold);}}
     if(v.kind==="lawn"){for(let x=0;x<832;x+=90)box(x,347,45,128,accent);tree(790,382,1.4,true);}
@@ -127,6 +131,12 @@ function paintPip(ctx,progress){
   ctx.save();ctx.translate(Math.round(x),Math.round(y));ctx.scale(dir,1);
   const rect=(a,b,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(a,b,w,h);};
   const gait=withPlayer && avatar.step?Math.floor(avatar.step/100)%2*2:0;
-  rect(-13,-10,21,8,["#be8150","#786258","#c9ae8f","#584a41"][dogIndex%4]);rect(4,-16,11,10,"#d09b62");rect(12,-11,7,4,"#e8c799");rect(16,-12,4,3,"#382f2c");rect(4,-16,5,8,"#885638");rect(12,-14,2,2,"#382f2c");
-  rect(-11,-3,4,5+gait,"#79533b");rect(4,-3,4,7-gait,"#79533b");rect(-17,-14,5,7,"#be8150");rect(4,-8,5,3,"#267d7a");ctx.restore();
+  const coat=["#b57944","#72594c","#b99c75","#514640"][dogIndex%4];
+  const fur=artGradient(ctx,-8,-14,9,16,["#f3cf96",coat,coat]);
+  artOval(ctx,0,1,14,2.7,"#32473938");
+  rect(-9,-4,3,7+gait,coat);rect(4,-4,3,8-gait,coat);
+  artPoly(ctx,[[-10,-9],[-17,-13],[-18,-18],[-15,-17],[-12,-13],[-7,-12]],coat);
+  artOval(ctx,-1,-7,12,6,fur);artOval(ctx,8,-13,7,6.5,fur);artOval(ctx,13,-11,5,3,"#dfbe94");
+  artOval(ctx,5,-14,3,5,coat);artOval(ctx,16,-12,1.8,1.4,"#383331");artOval(ctx,11,-15,1.2,1.4,"#312f31");
+  rect(5,-9,6,2,"#35877e");rect(9,-8,2,2,"#f3c767");ctx.restore();
 }
