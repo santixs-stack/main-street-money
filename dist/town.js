@@ -7,7 +7,7 @@ const townPlaces = [
   { id:"bank", name:"Bank", label:"BANK", icon:"🏦", x:703, y:215, box:[636,85,134,103], color:"#a2b7c0", roof:"#577382" },
   { id:"stand", name:"Lemonade", label:"LEMONADE", icon:"🍋", x:125, y:350, box:[63,367,124,62], color:"#e4bf58", roof:"#a47b27" },
   { id:"garden", name:"Garden", label:"GARDEN", icon:"🌱", x:371, y:350, box:[298,367,145,65], color:"#956144", roof:"#715138" },
-  { id:"workshop", name:"Workshop", label:"WORKSHOP", icon:"🔧", x:655, y:350, box:[579,367,152,65], color:"#78a292", roof:"#436f66" },
+  { id:"workshop", name:"Town shuttle", label:"SHUTTLE", icon:"🔧", x:655, y:350, box:[579,367,152,65], color:"#78a292", roof:"#436f66" },
 ];
 
 const shiftTasks = {
@@ -27,25 +27,19 @@ const shiftTasks = {
 const SEED_COST = 800;
 const HERB_SALE = 1800;
 const SNACK_COST = 400;
-const avatar = { x:104, y:235, target:null, place:null, facing:1, step:0 };
+const avatar = { x:640, y:257, target:null, place:null, facing:1, step:0 };
 const townKeys = new Map([["arrowleft",[-1,0]],["a",[-1,0]],["arrowright",[1,0]],["d",[1,0]],["arrowup",[0,-1]],["w",[0,-1]],["arrowdown",[0,1]],["s",[0,1]]]);
 const heldKeys = new Set();
 let townFrame;
 let jobsite = null;
-const stationNames = {
- cookies:["Mixing table","Oven","Customer counter"], lemonade:["Pitcher","Cup station","Stand counter"],
- bike:["Water pump","Wash stand","Pickup"], crafts:["Bead shelf","Craft table","Customer counter"],
- dogs:["Leash rack","Park path","Meet the owner"], plants:["Potting bench","Herb bench","Plant counter"],
- yard:["Tool shed","Leaf pile","Bagging area"], car:["Hose","Soap station","Drying area"],
- shoes:["Brush rack","Lace table","Pickup"], web:["Briefing desk","Code desk","Phone testing"],
- design:["Briefing desk","Design desk","Client desk"], devices:["Intake","Setup bench","Test bench"]
-};
+let insideHome=true;
 function places() {
-  if (!jobsite) return townPlaces;
-  return [...stationNames[jobsite].map((name,i)=>({id:"station"+i,name,x:148+268*i,y:224,box:[53+268*i,95,190,150]})),
-    {id:"exit",name:"Town door",x:415,y:355,box:[350,342,130,90]}];
+  if(insideHome) return homeSpots;
+  if(!jobsite) return townPlaces;
+  return [...venueStations(jobsite), {id:"exit",name:["park","trail","lawn","orchard"].includes(venues[jobsite].kind)?"Town path":"Town door",x:415,y:355,box:[350,342,130,90]}];
 }
 function enterJob(id) {
+  insideHome=false;
   jobsite = id;
   Object.assign(avatar,{x:415,y:320,target:null,place:null});
   heldKeys.clear();
@@ -61,27 +55,31 @@ function stationAction(place) {
     npc(businesses[id].name,"Shift planner","Choose your price and book today’s shift before starting.",`<button class="primary" data-town-business="${id}">Plan this shift</button>`);return;
   }
   if(state.plans[id].staff==="worker" || step>=3){announce("This shift is covered. Visit home to finish the day.");return;}
-  if(place.id!=="station"+step){announce("First, visit the "+stationNames[id][step]+".");return;}
+  if(place.id!=="station"+step){announce("First, visit the "+venueStations(id)[step].name+".");return;}
   if(id==="cookies" && step===1) {
     if(!state.ovenReady){state.ovenReady=Date.now()+3500;save();announce("Dough in the oven. Collect the tray when the timer rings.");return;}
     if(Date.now()<state.ovenReady){announce("The cookies are still baking.");return;}
     delete state.ovenReady;
   }
+  if(id==="dogs" && step===1 && !state.plans.dogs.parkStop){
+    state.plans.dogs.parkStop=1;save();render();announce("Pip crossed the bridge. Walk to the water bowl.");return;
+  }
   state.work[id]=step+1;save();
-  announce(step===2 ? "Order delivered! Sleep at home to count today’s sales." : id==="cookies" ? (step===0?"Dough mixed. Carry it to the oven.":"Tray ready. Take the cookies to the customer.") : "Task complete. Head to the "+stationNames[id][step+1]+".");
+  if(id==="dogs"){render();announce(["Leash clipped. Take Pip across the creek bridge.","Pip had a drink. Walk back to the owner’s porch.","Pip is home. This walk will be paid at closing."][step]);return;}
+  announce(step===2 ? "Order delivered! Sleep at home to count today’s sales." : id==="cookies" ? (step===0?"Dough mixed. Carry it to the oven.":"Tray ready. Take the cookies to the customer.") : "Task complete. Head to the "+venueStations(id)[step+1].name+".");
 }
 
 function resetAvatar() {
-  jobsite=null;
-  Object.assign(avatar, { x:104, y:235, target:null, place:null, facing:1, step:0 });
+  jobsite=null; insideHome=true;
+  Object.assign(avatar, { x:640, y:257, target:null, place:null, facing:1, step:0 });
   heldKeys.clear();
 }
 
 function renderTown() {
-  return `<span class="scene-badge">${jobsite ? (jobsite==="cookies"?"Fern & Flour Bakery":businesses[jobsite].name) : "Main Street"}</span>
+  return `<span class="scene-badge">${insideHome ? "Home · Day "+state.day : jobsite ? venues[jobsite].name : "Main Street"}</span>
   <canvas id="town-map" width="832" height="480" tabindex="0" aria-label="Walk with arrow keys. Press E at a station or choose a destination."></canvas>
   <p class="scene-tip" id="map-tip"></p>
-  <details class="places-menu"><summary>${jobsite?"Stations":"Places"}</summary>${places().map(p=>`<button class="secondary" data-travel="${p.id}">${p.name}</button>`).join("")}</details>`;
+  <details class="places-menu"><summary>${insideHome?"At home":jobsite?"Stations":"Places"}</summary>${places().map(p=>`<button class="secondary" data-travel="${p.id}">${p.name}</button>`).join("")}</details>`;
 }
 
 function openTown() {
@@ -137,13 +135,13 @@ function workDialogue(id) {
 }
 
 function visit(place) {
+  if(insideHome){homeVisit(place);return;}
   if(jobsite){stationAction(place);return;}
   if (place.id === "house") {
-    npc("Home", "Sam · family", payday() ? "It’s payday and bill day. Sleep when you’re ready to see your results." : "When you’re done for the day, get some sleep. Your sales will be counted and tomorrow will begin.",
-      '<button class="primary" id="town-bed">Sleep until tomorrow</button><button class="secondary" data-town-tab="home">Check household budget</button>');
+    resetAvatar();openTown();
   } else if (place.id === "grocer") {
-    npc("The Grocer", "Jo · shopkeeper", state.snackToday ? "You already bought a snack today. You can still set your grocery budget." : "Today’s snack costs $4. You can also plan a whole week of groceries.",
-      actionButton("Buy a snack · $4", "town-snack", state.snackToday || spendable() < SNACK_COST) + '<button class="secondary" data-town-tab="home">Choose a meal plan</button>');
+    npc("The Grocer", "Jo · shopkeeper", state.snackToday ? "You already bought a snack today. You can still check your grocery budget." : "Today’s snack costs $4. Your family also buys groceries for the week.",
+      actionButton("Buy a snack · $4", "town-snack", state.snackToday || spendable() < SNACK_COST) + '<button class="secondary" data-town-tab="home">Check household budget</button>');
   } else if (place.id === "bakery") {
     enterJob("cookies");
   } else if (place.id === "bank") {
@@ -162,10 +160,8 @@ function visit(place) {
   } else if (place.id === "stand") {
     workDialogue("lemonade");
   } else {
-    const job = Object.keys(state.plans).find(id => id !== "lemonade" && state.plans[id].staff === "owner");
-    if (job) workDialogue(job);
-    else npc("The Workshop", "Eli · workshop host", "This is where you take care of the jobs you book. Complete three shifts yourself and keep $100 in cash before you can hire.",
-      '<button class="primary" data-town-tab="business">See businesses</button>');
+    npc("Where are you headed?","Town shuttle","Choose a stop to visit the business.",Object.keys(venues).map(id=>`<button class="secondary" data-venue="${id}">${venues[id].name}</button>`).join(""));
+
   }
 }
 
@@ -179,6 +175,11 @@ function recordTownAction(label, amount) {
 document.addEventListener("click", event => {
   const button = event.target.closest("button");
   if (!button || button.disabled) return;
+  if(button.dataset.venue){enterJob(button.dataset.venue);return;}
+  if(button.id==="get-food" && insideHome && !state.foodToday){state.foodToday="ingredients";save();openTown();announce(mealMessage());return;}
+  if(button.id==="order-food" && insideHome && [undefined,null,"ingredients"].includes(state.foodToday) && spendable()>=deliveryCost){
+    state.foodToday="ordered";recordTownAction("Lunch delivery",-deliveryCost);openTown();announce(mealMessage());return;
+  }
   if (button.dataset.travel) {
     const place = places().find(item => item.id === button.dataset.travel);
     button.closest("details")?.removeAttribute("open");
@@ -261,7 +262,7 @@ function mountTown() {
   const scenery = document.createElement("canvas");
   scenery.width = canvas.width;
   scenery.height = canvas.height;
-  if(jobsite) paintJob(scenery.getContext("2d")); else paintTown(scenery.getContext("2d"));
+  if(insideHome) paintHome(scenery.getContext("2d")); else if(jobsite && jobsite!=="cookies") paintVenue(scenery.getContext("2d"),jobsite); else if(jobsite) paintJob(scenery.getContext("2d")); else paintTown(scenery.getContext("2d"));
   let previous;
   let hover;
 
@@ -270,11 +271,13 @@ function mountTown() {
     const elapsed = Math.min(40, now - (previous ?? now));
     previous = now;
     if (tab==="town" && !byId("modal").open) stepAvatar(elapsed);
+    if(!canvas.isConnected)return;
     const near = nearbyPlace();
     const progress = state.work[jobsite] ?? 0;
-    const tip = jobsite ? (!state.plans[jobsite] ? "Visit a station to plan your shift." :
+    const tip = insideHome ? mealMessage()+(ownerLimit()?" "+shiftStatus():"") : jobsite ? (!state.plans[jobsite] ? "Visit a station to plan your shift." :
       state.plans[jobsite].staff==="worker" ? "Your employee is working today." : progress>=3 ? "Shift complete · Go home to settle sales." :
       jobsite==="cookies" && state.ovenReady ? (Date.now()>=state.ovenReady ? "Cookies ready! Collect the tray at the oven." : "Baking · "+Math.ceil((state.ovenReady-Date.now())/1000)+" seconds") :
+      jobsite==="dogs" ? ["Clip Pip’s leash at the gate.","Walk Pip to the "+venueStations("dogs")[1].name+".","Bring Pip back to the owner’s porch."][progress] :
       (progress+1)+"/3 · "+(jobsite==="cookies"?["Mix dough at the table","Put the dough in the oven","Hand the tray to the customer"][progress]:shiftTasks[jobsite][progress])) :
       near ? near.name+" · Press E to visit" : "Tap a place to walk there · Arrow keys to walk · E to interact";
     if (tip!==hover){byId("map-tip").textContent=tip;hover=tip;}
@@ -286,11 +289,10 @@ function mountTown() {
     } else canvas.style.left="";
     ctx.drawImage(scenery, 0, 0);
     if(jobsite && progress<3 && state.plans[jobsite]?.staff==="owner"){
-      const spot=places()[progress];ctx.fillStyle="#fff0a0";ctx.font="bold 20px monospace";ctx.textAlign="center";ctx.fillText("▼",spot.x,85+Math.sin(now/280)*3);ctx.textAlign="start";
+      const spot=places()[progress];ctx.fillStyle="#fff0a0";ctx.font="bold 20px monospace";ctx.textAlign="center";ctx.fillText("▼",spot.x,spot.box[1]-8+Math.sin(now/280)*3);ctx.textAlign="start";
     }
-    if(!jobsite) townPlaces.forEach((place, index) => {
-      if(jobsite){stationAction(place);return;}
-  if (place.id === "house") return;
+    if(!jobsite && !insideHome) townPlaces.forEach((place, index) => {
+      if (place.id === "house") return;
       const colors = ["#855048","#476857","#a74760","#3e6b86","#b36b35","#646390","#4e7764"];
       sprite(ctx, place.x + 24, place.y + (index < 4 ? -6 : 2), colors[index], "#614333", 0, 1);
     });
@@ -300,6 +302,8 @@ function mountTown() {
       ctx.fillText("E", near.x + 16, near.y - 25);
     }
     sprite(ctx, avatar.x, avatar.y, "#d75540", "#3a262b", avatar.step, avatar.facing);
+    if(jobsite==="dogs") paintPip(ctx,progress);
+    if(insideHome && state.foodToday==="ingredients"){ctx.fillStyle="#7a9b52";ctx.fillRect(avatar.x+6,avatar.y-14,12,9);}
     if(jobsite==="cookies" && progress>0 && progress<3 && !state.ovenReady){
       ctx.fillStyle=progress===1?"#edcf93":"#705143";ctx.fillRect(avatar.x+6,avatar.y-14,16,7);
       if(progress===2){ctx.fillStyle="#eab778";for(let i=0;i<3;i++)ctx.fillRect(avatar.x+8+i*4,avatar.y-16,3,4);}
@@ -332,6 +336,9 @@ function stepAvatar(elapsed) {
   const move = avatar.target ? Math.min(distance, elapsed * .30) : elapsed * .22;
   avatar.x = Math.max(24, Math.min(808, avatar.x + dx / distance * move));
   avatar.y = Math.max(200, Math.min(360, avatar.y + dy / distance * move));
+  if(insideHome && heldKeys.size && Math.hypot(avatar.x-697,avatar.y-239)<15){
+    heldKeys.clear();avatar.x=665;confirmSleep();return;
+  }
   if (dx) avatar.facing = Math.sign(dx);
   avatar.step += elapsed;
 }
@@ -413,7 +420,7 @@ function paintJob(ctx) {
       rect(x-46,81,92,50,"#625b56");rect(x-39,90,78,32,"#473832");rect(x-31,96,62,21,"#e19b55");rect(x-24,109,48,4,"#68483b");
     } else if(i===2){sprite(ctx,x+37,130,"#796cb0","#513e32",0,-1);rect(x-40,111,21,16,"#476064");rect(x-38,113,16,8,"#b5d3ad");}
     else {rect(x-28,94,50,31,"#405a58");rect(x-24,97,42,22,"#a8cbb1");rect(x-12,125,23,3,"#4e6159");}
-    sign(stationNames[jobsite][i],x,174,157);
+    sign(venues.cookies.stations[i][0],x,174,157);
   }
   rect(339,333,153,67,"#79554b");rect(345,340,141,53,"#ae7665");sign("Town door",415,371,110);
 }
