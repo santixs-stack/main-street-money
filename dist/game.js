@@ -1,0 +1,650 @@
+"use strict";
+
+const businesses = {
+  lemonade: { name: "Lemonade stand", icon: "🍋", unit: "cups", model: "batch", setup: 2400, fixed: 600, cost: 45, batch: 30, demand: 25, prices: [150, 200, 250, 300], standard: 200, sensitivity: 8, description: "Mix, cups and ice. Leftovers spoil at closing." },
+  bike: { name: "Bike wash", icon: "🚲", unit: "washes", model: "service", setup: 3800, fixed: 800, cost: 100, batch: 12, demand: 9, prices: [500, 600, 700, 800], standard: 600, sensitivity: 2, description: "Soap and water used per wash. You pay for supplies as you use them." },
+  crafts: { name: "Craft booth", icon: "🧵", unit: "bracelets", model: "inventory", setup: 3000, fixed: 1000, cost: 150, batch: 18, demand: 14, prices: [350, 450, 550, 650], standard: 450, sensitivity: 3, description: "Cord and beads. Unsold bracelets carry over." },
+  cookies: { name: "Cookie stall", icon: "🍪", unit: "cookies", model: "batch", setup: 2200, fixed: 700, cost: 64, batch: 28, demand: 21, prices: [150, 200, 250, 300], standard: 200, sensitivity: 7, description: "Baking trays, ingredients and bags. Unsold cookies are written off at closing." },
+  dogs: { name: "Dog walking", icon: "🐕", unit: "walks", model: "service", setup: 1800, fixed: 400, cost: 120, batch: 4, demand: 3, prices: [1200, 1600, 2000, 2400], standard: 1600, sensitivity: .27, timeDivisor: 4, description: "Book 30-minute dog walks. Use waste bags and treats on each walk." },
+  plants: { name: "Plant stall", icon: "🪴", unit: "plants", model: "inventory", setup: 3500, fixed: 800, cost: 255, batch: 12, demand: 8, prices: [500, 650, 800, 950], standard: 650, sensitivity: 1.3, description: "Buy small herb plants, pots and soil. Keep unsold plants for next time." },
+  yard: { name: "Yard cleanup", icon: "🍂", unit: "jobs", model: "service", setup: 5500, fixed: 600, cost: 275, batch: 3, demand: 3, prices: [1800, 2400, 3000, 3600], standard: 2400, sensitivity: .17, timeDivisor: 4, description: "Rake or sweep small yards in 40-minute jobs. Buy gloves and tools once, then pay for yard bags as you go." },
+  car: { name: "Car wash", icon: "🚗", unit: "washes", model: "service", setup: 4800, fixed: 950, cost: 160, batch: 6, demand: 5, prices: [900, 1200, 1500, 1800], standard: 1200, sensitivity: .35, timeDivisor: 2, description: "Offer 20-minute exterior washes. Pay for soap and water for each wash you finish." },
+  shoes: { name: "Sneaker cleaning", icon: "👟", unit: "pairs", model: "service", setup: 2900, fixed: 550, cost: 130, batch: 8, demand: 6, prices: [700, 900, 1100, 1300], standard: 900, sensitivity: .55, timeDivisor: 2, description: "Clean sneakers indoors. Buy a brush kit once and pay for cleaner as you use it." },
+  web: { name: "Website studio", icon: "💻", unit: "site updates", model: "service", tech: true, setup: 4500, fixed: 750, cost: 200, batch: 4, demand: 3, prices: [1200, 1600, 2000, 2400], standard: 1600, sensitivity: .25, timeDivisor: 4, description: "Use a computer you already have. Pay for web tools, then update photos, menus and pages for local shops." },
+  design: { name: "Graphic design", icon: "🎨", unit: "designs", model: "service", tech: true, setup: 3200, fixed: 650, cost: 175, batch: 4, demand: 3, prices: [1000, 1400, 1800, 2200], standard: 1400, sensitivity: .25, timeDivisor: 4, description: "Buy starter templates and create flyers, signs and social posts. Pay for design assets as you use them." },
+  devices: { name: "Device setup", icon: "📱", unit: "device setups", model: "service", tech: true, setup: 2800, fixed: 450, cost: 250, batch: 4, demand: 3, prices: [1200, 1600, 2000, 2400], standard: 1600, sensitivity: .25, timeDivisor: 4, description: "Set up devices, printers and apps for customers. Buy a basic toolkit and pay for supplies per job." },
+};
+
+const clientProjects = {
+  web: [
+    { name: "Fern & Flour Bakery", task: "Update the menu, hours and photo gallery on the bakery’s website.", units: 3, budget: 6000 },
+    { name: "Cedar Lane Books", task: "Add a book club page and an events page to the store’s website.", units: 2, budget: 3800 },
+    { name: "Main Street Bikes", task: "Update the home page, repair prices, photos and contact information.", units: 4, budget: 8500 },
+  ],
+  design: [
+    { name: "Main Street Bikes", task: "Make a window sign, a flyer and two social graphics for a helmet sale.", units: 4, budget: 7400 },
+    { name: "Fern & Flour Bakery", task: "Design a new menu board and a matching promo graphic.", units: 2, budget: 3800 },
+    { name: "Cedar Lane Books", task: "Design a poster and two social graphics for a weekend book fair.", units: 3, budget: 5500 },
+  ],
+  devices: [
+    { name: "Cedar Lane Books", task: "Set up a checkout tablet and connect a label printer.", units: 2, budget: 3900 },
+    { name: "Main Street Bikes", task: "Set up four shop tablets for repair intake at the counter.", units: 4, budget: 8300 },
+    { name: "Fern & Flour Bakery", task: "Set up a timer tablet, a label printer and a display for order pickup.", units: 3, budget: 6300 },
+  ],
+};
+
+const stocks = {
+  PIX: { name: "Pixel Pets", price: 2480, description: "Video games · Moves with launches and reviews." },
+  TRL: { name: "Trail Bikes", price: 3650, description: "Outdoor gear · Moves with demand for bikes." },
+  SUN: { name: "SunGrid Energy", price: 1835, description: "Solar equipment · Moves with orders and costs." },
+  MKT: { name: "Market Basket Fund", price: 5240, description: "Tracks a basket of companies across several industries." },
+};
+
+const events = [
+  { title: "Sunny days bring a crowd", detail: "More people go outside. Bike shops also report strong orders.", demand: { lemonade: 10, bike: 3, crafts: 2, cookies: 2, dogs: 1, plants: 3, yard: 1, car: 2 }, market: [-.01, .06, .02, .012] },
+  { title: "A storm cuts foot traffic", detail: "Outdoor jobs slow down, but muddy shoes need cleaning. Pixel Pets reports higher digital sales.", demand: { lemonade: -12, bike: -4, crafts: -5, cookies: -7, dogs: -2, plants: -4, yard: -2, car: -4, shoes: 3, web: 1 }, market: [.05, -.045, -.025, -.012] },
+  { title: "School fair packs Main Street", detail: "Families buy snacks and crafts, and local shops order posters for the fair.", demand: { lemonade: 9, crafts: 7, cookies: 12, plants: 2, car: -1, shoes: 2, design: 2 }, market: [.012, .008, .003, .006] },
+  { title: "Rising costs squeeze budgets", detail: "Shoppers cut back and companies report higher costs.", demand: { lemonade: -6, bike: -2, crafts: -4, cookies: -5, dogs: -1, plants: -3, yard: -1, car: -2, shoes: -2, web: -1, design: -1, devices: -1 }, market: [-.04, -.05, -.085, -.038] },
+  { title: "A big game gets bad reviews", detail: "Pixel Pets drops after its new release disappoints players.", demand: { lemonade: 2, crafts: -1, cookies: 1 }, market: [-.10, .011, .022, -.008] },
+  { title: "The city opens a new bike trail", detail: "The trail brings more bikes to wash and more dogs out for walks.", demand: { lemonade: 2, bike: 5, cookies: 2, dogs: 2, shoes: 2 }, market: [-.023, .082, .015, .016] },
+  { title: "Solar orders grow", detail: "SunGrid wins a large order. Local shopping stays steady.", demand: { crafts: 1, plants: 1 }, market: [.023, -.006, .076, .018] },
+  { title: "Neighborhood market draws families", detail: "Local spending picks up. Some vendors need help setting up checkout devices.", demand: { lemonade: 5, bike: 2, crafts: 4, cookies: 7, dogs: 1, plants: 5, yard: 1, car: 1, shoes: 2, devices: 2 }, market: [.045, .029, .031, .025] },
+];
+const START = 25000;
+const FIRST_GOAL = 40000;
+const GOAL_STEP = 20000;
+const LOG_DAYS = 52;
+const RESERVE = 5000;
+const PAYCHECK = 10500;
+const HOUSING = 3000;
+const UTILITIES = 900;
+const DESK = 4500;
+const HIRE_SHIFTS = 3;
+const HIRE_CASH = 10000;
+const HOURLY_WAGE = 1800;
+const SHIFT_HOURS = 2;
+const WORKER_PAY = HOURLY_WAGE * SHIFT_HOURS;
+const meals = {
+  cook: { name: "Cook at home", cost: 5600, extra: 0, detail: "Oats, fruit, rice, beans, chicken and vegetables." },
+  quick: { name: "Quick groceries", cost: 6400, extra: 2, detail: "Groceries plus shortcuts like frozen vegetables and a rotisserie chicken." },
+  takeout: { name: "Groceries + takeout", cost: 7400, extra: 4, detail: "Groceries for most meals and one takeout dinner." },
+};
+const homeEvents = {
+  1: { name: "Replace a broken window latch after the storm", cost: 2800 },
+  3: { name: "Higher heating bill", cost: 1100 },
+};
+const KEY = "main-street-money-v7";
+const money = cents => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(cents / 100);
+const signed = cents => cents > 0 ? "+" + money(cents) : money(cents);
+const byId = id => document.getElementById(id);
+const emptyStocks = () => Object.fromEntries(Object.keys(stocks).map(symbol => [symbol, 0]));
+
+function shuffledEvents(previousId) {
+  const deck = events.map((_, index) => index);
+  for (let index = deck.length - 1; index > 0; index--) {
+    const other = Math.floor(Math.random() * (index + 1));
+    [deck[index], deck[other]] = [deck[other], deck[index]];
+  }
+  if (deck[0] === previousId) {
+    const other = 1 + Math.floor(Math.random() * (deck.length - 1));
+    [deck[0], deck[other]] = [deck[other], deck[0]];
+  }
+  return deck;
+}
+
+function emptyTotals() {
+  return { profit: 0, wages: 0, market: 0, household: 0 };
+}
+
+function addDayToTotals(totals, entry) {
+  entry.businesses.forEach(business => {
+    totals.profit += business.profit;
+    totals.wages += business.wages;
+  });
+  totals.market += entry.portfolioMove;
+  totals.household += entry.home.net;
+  return totals;
+}
+
+function newRun() {
+  const deck = shuffledEvents();
+  const sunny = deck.indexOf(0);
+  [deck[0], deck[sunny]] = [deck[sunny], deck[0]];
+  return {
+    day: 1, cash: START, prices: Object.fromEntries(Object.entries(stocks).map(([symbol, stock]) => [symbol, stock.price])),
+    shares: emptyStocks(), changes: emptyStocks(), opened: {}, inventory: {}, plans: {}, deck, log: [], trades: [],
+    meal: "cook", desk: false, deskToday: 0, billsOwed: 0,
+    goal: FIRST_GOAL, goalsReached: 0, totals: emptyTotals(), clientsServed: {},
+    work: {}, ownerShifts: 0, garden: null, townActions: [], snackToday: false,
+  };
+}
+
+function load() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(KEY) ?? localStorage.getItem("main-street-money-v6") ?? localStorage.getItem("main-street-money-v5") ?? localStorage.getItem("main-street-money-v4") ?? localStorage.getItem("main-street-money-v3") ?? localStorage.getItem("main-street-money-v2"));
+    if (saved?.deck?.length !== events.length) return newRun();
+    if (Number.isSafeInteger(saved.day) && saved.day > 0) return saved;
+    if (!Number.isSafeInteger(saved.week) || saved.week < 1) return newRun();
+    const history = saved.log.map(entry => ({
+      ...entry, day: entry.week, legacy: true,
+      businesses: entry.businesses ?? (entry.business ? [{ ...entry.business, wages: 0 }] : []),
+    }));
+    return {
+      ...newRun(),
+      cash: saved.cash, prices: saved.prices, shares: saved.shares, changes: saved.changes,
+      opened: saved.opened, inventory: saved.inventory ?? { crafts: saved.carry ?? 0 },
+      meal: saved.meal, desk: saved.desk, billsOwed: saved.billsOwed,
+      log: history, goal: saved.goal ?? FIRST_GOAL, goalsReached: saved.goalsReached ?? 0,
+      totals: saved.totals ?? history.reduce(addDayToTotals, emptyTotals()),
+      clientsServed: saved.clientsServed ?? {},
+    };
+  } catch {}
+  return newRun();
+}
+
+let state = load();
+let tab = "town";
+let selected = Object.keys(state.plans)[0] || "lemonade";
+let price = state.plans[selected]?.price ?? businesses[selected].standard;
+let staff = state.plans[selected]?.staff ?? "owner";
+let useClient = state.plans[selected]?.client ?? false;
+let shopFilter = "all";
+let toastTimer;
+
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {}
+}
+
+function clientFor(id) {
+  const offers = clientProjects[id];
+  return offers?.[(state.day - 1) % offers.length];
+}
+
+function estimate(id, unitPrice, staffing, meal = state.meal, client = false) {
+  const business = businesses[id];
+  const setup = state.opened[id] ? 0 : business.setup;
+  const existing = state.inventory[id] ?? 0;
+  const extra = Math.floor(meals[meal].extra / (business.timeDivisor ?? 1));
+  const capacity = business.batch + (staffing === "owner" ? extra : 0);
+  const newUnits = client ? clientFor(id).units : Math.max(0, capacity - existing);
+  const supplies = newUnits * business.cost;
+  const demand = Math.round(business.demand - (unitPrice - business.standard) / 100 * business.sensitivity);
+  const wages = staffing === "worker" ? WORKER_PAY : 0;
+  return { setup, existing, newUnits, supplies, demand, capacity, wages, total: setup + business.fixed + supplies + wages };
+}
+
+function businessOutcome(business, plan, unitPrice, sold) {
+  const sales = unitPrice * sold;
+  const unitCosts = sold * business.cost;
+  const supplySpend = business.model === "service" ? unitCosts : plan.supplies;
+  const fixedSpend = plan.setup + business.fixed + plan.wages;
+  const spend = fixedSpend + supplySpend;
+  const leftover = business.model === "service" ? 0 : plan.existing + plan.newUnits - sold;
+  const profit = sales - fixedSpend - (business.model === "batch" ? supplySpend : unitCosts);
+  return { sold, sales, spend, profit, cashChange: sales - spend, wages: plan.wages, leftover };
+}
+
+function holdings() {
+  return Object.keys(stocks).reduce((total, symbol) => total + state.shares[symbol] * state.prices[symbol], 0);
+}
+
+const basics = (meal = state.meal) => HOUSING + UTILITIES + meals[meal].cost;
+const homeReserve = (meal = state.meal) => Math.max(0, basics(meal) + state.billsOwed - PAYCHECK);
+const reserved = (meal = state.meal, except) => Object.entries(state.plans).reduce((total, [id, plan]) => id === except ? total : total + estimate(id, plan.price, plan.staff, meal, plan.client).total, 0);
+const ownerBusy = id => Object.entries(state.plans).some(([other, plan]) => id !== other && plan.staff === "owner");
+const spendable = () => Math.max(0, state.cash - reserved() - homeReserve());
+const worth = () => state.cash + holdings() - state.billsOwed;
+const payday = () => state.day % 7 === 0;
+const canHire = () => state.ownerShifts >= HIRE_SHIFTS && state.cash >= HIRE_CASH;
+const shiftReady = (id, plan) => plan.staff === "worker" || (state.work[id] ?? 0) >= 3;
+
+function closeDay() {
+  if (reserved() > state.cash) return;
+  const slot = (state.day - 1) % events.length;
+  if (slot === 0 && state.day > 1) state.deck = shuffledEvents(state.deck.at(-1));
+  const eventId = state.deck[slot];
+  const event = events[eventId];
+  const surprise = homeEvents[eventId];
+  const cashBeforeClose = state.cash;
+  const income = payday() ? PAYCHECK : 0;
+  const weeklyCosts = payday() ? basics() : 0;
+  const townChange = state.townActions.reduce((sum, action) => sum + action.amount, 0);
+  const home = { meal: state.meal, surprise, desk: state.deskToday, income, weeklyCosts, net: income - weeklyCosts - (surprise?.cost ?? 0) - state.deskToday + townChange };
+  const shifts = Object.entries(state.plans);
+  const missed = shifts.filter(([id, plan]) => !shiftReady(id, plan)).map(([id]) => businesses[id].name);
+  const businessResults = shifts.filter(([id, plan]) => shiftReady(id, plan)).map(([id, { price: unitPrice, staff: staffing, client }]) => {
+    const business = businesses[id];
+    const project = client ? clientFor(id) : null;
+    const plan = estimate(id, unitPrice, staffing, state.meal, client);
+    const sold = project ? project.units : Math.max(0, Math.min(plan.capacity, plan.demand + (event.demand[id] ?? 0)));
+    const result = businessOutcome(business, plan, unitPrice, sold);
+    if (business.model === "inventory") state.inventory[id] = result.leftover;
+    state.cash += result.cashChange;
+    state.opened[id] = true;
+    if (staffing === "owner") state.ownerShifts += 1;
+    if (project) state.clientsServed[project.name] = (state.clientsServed[project.name] ?? 0) + 1;
+    return { id, ...result, client: project?.name };
+  });
+  const afterBills = state.cash + home.net + home.desk - townChange - state.billsOwed;
+  state.cash = Math.max(0, afterBills);
+  state.billsOwed = Math.max(0, -afterBills);
+  let portfolioMove = 0;
+  Object.keys(stocks).forEach((symbol, index) => {
+    const old = state.prices[symbol];
+    const relativePrice = old / stocks[symbol].price;
+    const longRunAdjustment = relativePrice > 3 ? -.018 : relativePrice < .5 ? .012 : 0;
+    const rate = event.market[index] + (Math.random() - .5) * .008 + longRunAdjustment;
+    state.prices[symbol] = Math.max(100, Math.round(old * (1 + rate)));
+    state.changes[symbol] = (state.prices[symbol] - old) / old;
+    portfolioMove += (state.prices[symbol] - old) * state.shares[symbol];
+  });
+  const completedGoal = worth() >= state.goal && state.cash >= RESERVE && state.billsOwed === 0 ? state.goal : null;
+  if (completedGoal) {
+    const reached = 1 + Math.floor((worth() - state.goal) / GOAL_STEP);
+    state.goal += reached * GOAL_STEP;
+    state.goalsReached += reached;
+  }
+  const entry = { day: state.day, title: event.title, detail: event.detail, businesses: businessResults, portfolioMove, home, billsOwed: state.billsOwed, trades: state.trades, cashBeforeClose, missed, townActions: state.townActions, cash: state.cash, worth: worth(), completedGoal };
+  addDayToTotals(state.totals, entry);
+  state.log.unshift(entry);
+  if (state.log.length > LOG_DAYS) state.log.pop();
+  state.day += 1;
+  state.plans = {};
+  staff = "owner";
+  useClient = false;
+  state.trades = [];
+  state.deskToday = 0;
+  state.work = {};
+  state.townActions = [];
+  state.snackToday = false;
+  if (state.garden) state.garden.watered = false;
+  save();
+  tab = "ledger";
+  render();
+  byId("tab-ledger").focus();
+  announce(completedGoal ? money(completedGoal) + " goal reached! Next target: " + money(state.goal) + "." : "Day " + entry.day + " closed. Your results are in the money log.");
+}
+
+function trade(symbol, direction) {
+  if (!Object.hasOwn(stocks, symbol)) return;
+  const quote = state.prices[symbol];
+  if (direction === 1 && spendable() < quote) return;
+  if (direction === -1 && state.shares[symbol] < 1) return;
+  state.cash -= quote * direction;
+  state.shares[symbol] += direction;
+  const message = (direction === 1 ? "Bought" : "Sold") + " 1 share of " + symbol + " at " + money(quote);
+  state.trades.push(message);
+  save();
+  render();
+  announce(message + ".");
+}
+
+function renderScore() {
+  byId("score").innerHTML = [
+    ["DAY", String(state.day)],
+    ["CASH", money(state.cash)], ["INVESTMENTS", money(holdings())], ["TOTAL VALUE", money(worth())],
+  ].map(([label, value]) => '<div class="score-card"><div class="label">' + label + '</div><strong>' + value + '</strong></div>').join("");
+}
+
+function renderSidebar() {
+  const latest = state.log[0];
+  const scheduled = Object.entries(state.plans);
+  byId("sidebar").innerHTML = `
+    <section class="side-card goal"><h2>Your next money goal</h2><p class="muted">Reach ${money(state.goal)} in total value with at least ${money(RESERVE)} in cash and every bill paid.</p>
+    <progress aria-label="Progress toward total value goal" max="${state.goal}" value="${Math.max(0, Math.min(state.goal, worth()))}"></progress>
+    <div class="goal-meta"><span>${money(worth())}</span><span>${money(state.goal)}</span></div>
+    ${state.goalsReached ? `<p class="milestone">${state.goalsReached} ${state.goalsReached === 1 ? "goal" : "goals"} reached</p>` : ""}</section>
+    <section class="side-card"><span class="label">DAY ${state.day}</span><h2>Today’s bookings</h2>
+    <p class="muted">${scheduled.length ? `${scheduled.length} ${scheduled.length === 1 ? "business" : "businesses"} booked. ${money(reserved())} set aside.` : "No business booked yet."}</p>
+    ${scheduled.length ? `<ul class="schedule">${scheduled.map(([id, plan]) => `<li><span>${businesses[id].name}</span><strong>${plan.staff === "worker" ? "Employee" : shiftReady(id, plan) ? "Ready" : (state.work[id] ?? 0) + " of 3 tasks"}</strong></li>`).join("")}</ul>` : ""}
+    <button class="primary" id="close-day">End day ${state.day}</button></section>
+    <section class="side-card"><span class="label">TOWN NEWS</span><h2>${latest?.title || "The market is open"}</h2>
+    <p class="muted">${latest?.detail || "Set your plan, then close the day to see what customers and the stock market do."}</p></section>`;
+}
+
+function renderHome() {
+  const selectedMeal = meals[state.meal];
+  return `
+    <h2 class="section-title">Home &amp; food</h2>
+    <p class="muted">You live with family and chip in for housing and utilities. Payday and regular bills happen every seventh day. ${payday() ? "That’s today." : "Next payday is day " + Math.ceil(state.day / 7) * 7 + "."}</p>
+    <div class="plan home-budget"><h3>Weekly household budget</h3>
+    <dl><div><dt>Paycheck · take-home pay</dt><dd>${signed(PAYCHECK)}</dd></div><div><dt>Housing contribution</dt><dd>${money(HOUSING)}</dd></div><div><dt>Your share of utilities</dt><dd>${money(UTILITIES)}</dd></div><div><dt>Food for the week</dt><dd>${money(selectedMeal.cost)}</dd></div>
+    ${state.billsOwed ? `<div><dt>Unpaid bills carried over</dt><dd>${money(state.billsOwed)}</dd></div>` : ""}
+    <div><dt>Paycheck left after planned bills</dt><dd>${signed(PAYCHECK - basics() - state.billsOwed)}</dd></div></dl>
+    <p class="hint">Unexpected costs can come up. Money left after expenses stays in your cash balance.</p></div>
+    <h3 class="home-heading">Pick this week's meal plan</h3>
+    <div class="meal-options">${Object.entries(meals).map(([id, meal]) => {
+      const available = homeReserve(id) + reserved(id) <= state.cash || !Object.keys(state.plans).length;
+      return `<button class="meal-option" id="meal-${id}" data-meal="${id}" aria-pressed="${id === state.meal}" ${!available && id !== state.meal ? "disabled" : ""}>
+      <span><strong>${meal.name}</strong><strong>${money(meal.cost)}</strong></span><small>${meal.detail}</small>
+      <small>${meal.extra ? `Saves cooking time. Fit up to ${meal.extra} extra sales or jobs at the business you work yourself.` : "Takes more prep time. Keeps your food bill lower."}</small></button>`;
+    }).join("")}</div>
+    <div class="plan home-budget upgrade"><div><h3>Secondhand desk</h3><p class="hint">A one-time purchase for your room. It comes out of the cash you could save or invest.</p></div>
+    <button class="secondary" id="buy-desk" ${state.desk || spendable() < DESK ? "disabled" : ""}>${state.desk ? "Bought" : "Buy for " + money(DESK)}</button></div>`;
+}
+
+function renderBusiness() {
+  const business = businesses[selected];
+  const booking = state.plans[selected];
+  const project = useClient ? clientFor(selected) : null;
+  const plan = estimate(selected, price, staff, state.meal, useClient);
+  const busy = ownerBusy(selected);
+  const workerAllowed = canHire() || booking?.staff === "worker";
+  const available = state.cash - reserved(state.meal, selected) - homeReserve();
+  const count = project?.units ?? Math.max(0, Math.min(plan.capacity, plan.demand));
+  const forecast = businessOutcome(business, plan, price, count);
+  const overBudget = project && forecast.sales > project.budget;
+  const service = business.model === "service";
+  const breakEven = Math.ceil(service ? (plan.total - plan.supplies) / (price - business.cost) : plan.total / price);
+  const isBooked = booking?.price === price && booking.staff === staff && Boolean(booking.client) === useClient;
+  const shops = Object.entries(businesses).filter(([, item]) => shopFilter === "all" || Boolean(item.tech) === (shopFilter === "tech"));
+  return `
+    <h2 class="section-title">Run your businesses</h2><p class="muted">Choose a business to see its costs. Book a shift and finish the work in town. Once you can hire, employees can run shifts for you.</p>
+    <div class="shop-filters" aria-label="Filter businesses">${[["all", "Show all"], ["local", "Local"], ["tech", "Tech"]].map(([id, label]) => `<button class="secondary" id="filter-${id}" data-shop-filter="${id}" aria-pressed="${id === shopFilter}">${label}</button>`).join("")}</div>
+    <div class="business-grid">${shops.map(([id, item]) => {
+      const shift = state.plans[id];
+      return `<button class="business" id="biz-${id}" data-business="${id}" data-model="${item.model}" aria-pressed="${id === selected}"><span class="icon" aria-hidden="true">${item.icon}</span><strong>${item.name}</strong><small class="booking-state${shift ? " booked" : ""}">${shift ? (shift.staff === "owner" ? "Booked · You" : "Booked · Worker") : "Unbooked"}</small>${!shift && !state.opened[id] ? `<small>${money(item.setup)} to start</small>` : ""}</button>`;
+    }).join("")}</div>
+    <div class="plan">
+      <div class="plan-top"><h3>${business.name}</h3><label for="price">Price each <select id="price">${business.prices.map(value => '<option value="' + value + '"' + (value === price ? " selected" : "") + '>' + money(value) + '</option>').join("")}</select></label></div>
+      <p class="hint">${business.description}</p>
+      ${business.tech ? `<div class="staff-picker project-box">${project ? `<h3>${project.name}</h3><p class="hint">${project.task}</p><p class="hint">${project.units} ${business.unit} at ${money(price)} each. Budget ${money(project.budget)}.</p><button class="secondary" id="walk-ins">Switch to regular orders</button>` : '<p class="hint">Take regular orders or quote a project for a client.</p><button class="secondary" id="open-clients">See client projects</button>'}</div>` : ""}
+      <div class="staff-picker"><label for="staff">Who works the shift? <select id="staff"><option value="owner" ${staff === "owner" ? "selected" : ""} ${busy ? "disabled" : ""}>${busy ? "You · already booked" : "You · no wage"}</option><option value="worker" ${staff === "worker" ? "selected" : ""} ${workerAllowed ? "" : "disabled"}>Hire a worker · ${money(WORKER_PAY)}</option></select></label><p class="hint">Workers earn ${money(HOURLY_WAGE)} an hour for ${SHIFT_HOURS} hours, even on a slow day.</p>${workerAllowed ? "" : `<p class="hint">Hiring opens after ${HIRE_SHIFTS} owner shifts and ${money(HIRE_CASH)} cash. Shifts finished: ${state.ownerShifts}.</p>`}</div>
+      <dl><div><dt>Equipment · one time</dt><dd>${money(plan.setup)}</dd></div><div><dt>Daily operating fee</dt><dd>${money(business.fixed)}</dd></div><div><dt>${service ? "Supplies budget for up to " : "Supplies for "}${plan.newUnits} ${business.unit}${plan.existing ? " · " + plan.existing + " carried over" : ""}</dt><dd>${money(plan.supplies)}</dd></div><div><dt>Worker wages</dt><dd>${money(plan.wages)}</dd></div><div><dt>Cash to set aside</dt><dd>${money(plan.total)}</dd></div></dl>
+      <div class="forecast"><h3>${project ? "Quote breakdown" : "Typical day at this price"}</h3><p class="hint">${count} ${business.unit} · ${money(forecast.sales)} in sales · ${money(forecast.spend)} in cash costs</p><p class="hint">Business profit after costs <strong class="${forecast.profit < 0 ? "is-bad" : "is-good"}">${signed(forecast.profit)}</strong>${forecast.cashChange !== forecast.profit ? ` · Cash change ${signed(forecast.cashChange)}` : ""}</p>
+      ${forecast.profit < 0 && plan.wages ? '<p class="hint">Try working the shift yourself to save on wages.</p>' : ""}
+      ${plan.setup ? `<p class="hint">At the same sales, profit after this one-time equipment purchase would be ${signed(forecast.profit + plan.setup)} on a later day.</p>` : ""}</div>
+      ${project ? (overBudget ? '<p class="hint is-bad">This quote is above the client’s budget. Try a lower price per item.</p>' : "") : `<p class="hint">Sell <strong>${breakEven} ${business.unit}</strong> to earn back today’s cash costs${breakEven > plan.capacity ? " (above today’s capacity)" : ""}. Town news changes actual sales.</p>`}
+      ${plan.total > available && !isBooked ? `<p class="hint is-bad">You have ${money(Math.max(0, available))} available for this business after your other set-asides.</p>` : ""}
+      <footer>${isBooked ? `<span class="booked-label" role="status">${business.name} booked</span>` : `<button class="primary" id="book" data-book="${selected}" ${overBudget || plan.total > available || (staff === "owner" && busy) || (staff === "worker" && !workerAllowed) ? "disabled" : ""}>${project ? `Send quote &amp; book ${business.name}` : booking ? `Update ${business.name} booking` : `Book ${business.name}`}</button>`}
+      ${booking ? `<button class="secondary" id="cancel-booking" data-cancel="${selected}">Cancel ${business.name} booking</button>` : ""}</footer>
+      ${booking ? (booking.staff === "owner" ? `<p class="hint">Complete your shift at the ${selected === "lemonade" ? "lemonade stand" : "workshop"} in town to get paid.</p><button class="secondary" id="go-work">Go to town</button>` : '<p class="hint">Your employee will finish the shift when the day ends.</p>') : ""}
+    </div>`;
+}
+
+function renderClients() {
+  return `<h2 class="section-title">Client projects</h2><p class="muted">Local shops post tech jobs each day. Quote a price within the client’s budget and get paid when the day closes. A project takes that business’s shift.</p>
+  <div class="market">${Object.keys(clientProjects).map(id => {
+    const project = clientFor(id);
+    const booked = state.plans[id]?.client;
+    const returning = state.clientsServed[project.name] > 0;
+    return `<article class="stock client-card"><div><span class="symbol">${businesses[id].name}</span><h3>${project.name}</h3><p>${project.task}</p></div><div class="quote"><strong>${money(project.budget)}</strong><span class="trade-info">Budget</span></div>
+    <div class="trade"><span class="trade-info">${booked ? "Booked" : returning ? "Returning client" : "Due today"}</span><button class="secondary" id="project-${id}" data-project="${id}">${booked ? "View booking" : "Plan a quote"}</button></div></article>`;
+  }).join("")}</div>`;
+}
+
+function renderMarket() {
+  return `
+    <h2 class="section-title">Trade in the stock market</h2><p class="muted">A share is a piece of a company. A fund spreads your money across companies. Both can lose value.</p>
+    <p class="muted">Cash available to trade after set-asides: <strong>${money(spendable())}</strong></p>
+    <div class="market">${Object.entries(stocks).map(([symbol, stock]) => {
+      const change = state.changes[symbol];
+      const changeLabel = state.log.length ? (change > 0 ? "+" : "") + (change * 100).toFixed(1) + "%" : "Opening price";
+      return `<article class="stock"><div><span class="symbol">${symbol}</span><h3>${stock.name}</h3><p>${stock.description}</p></div><div class="quote"><strong>${money(state.prices[symbol])}</strong><span class="${change < 0 ? "down" : "up"}">${changeLabel}</span></div>
+        <div class="trade"><span class="trade-info">You own ${state.shares[symbol]} · ${money(state.shares[symbol] * state.prices[symbol])}</span><div class="trade-actions">
+        <button class="secondary" id="buy-${symbol}" data-trade="1" data-symbol="${symbol}" aria-label="Buy one share of ${stock.name}" ${spendable() < state.prices[symbol] ? "disabled" : ""}>Buy 1</button>
+        <button class="secondary" id="sell-${symbol}" data-trade="-1" data-symbol="${symbol}" aria-label="Sell one share of ${stock.name}" ${state.shares[symbol] === 0 ? "disabled" : ""}>Sell 1</button>
+        </div></div></article>`;
+    }).join("")}</div>`;
+}
+
+function tradeList(trades) {
+  return trades.length ? '<ul class="history">' + trades.map(trade => '<li>' + trade + '</li>').join("") + '</ul>' : "";
+}
+
+function renderLedger() {
+  return `<div class="ledger-heading"><h2 class="section-title">Your money log</h2><button class="secondary" id="results">All-time summary</button></div><p class="muted">See what you sold, what you spent, and how your investments changed. The log keeps your latest ${LOG_DAYS} days.</p>
+  ${state.trades.length ? '<article class="ledger"><h3>Today’s trades</h3>' + tradeList(state.trades) + '</article>' : ""}
+  ${state.log.length ? state.log.map(entry => `<article class="ledger"><h3>${entry.legacy ? "Week" : "Day"} ${entry.day} · ${entry.title}</h3><p class="muted">${entry.detail}</p>
+    ${entry.completedGoal ? `<p class="is-good">You reached your ${money(entry.completedGoal)} money goal.</p>` : ""}
+    ${entry.businesses.length ? entry.businesses.map(result => `<details class="business-result" ${entry === state.log[0] ? "open" : ""}><summary>${businesses[result.id].name} · ${result.wages ? "Worker" : "You"}</summary>
+    <p>${result.client ? `Completed <strong>${result.sold} ${businesses[result.id].unit}</strong> for ${result.client}.` : `Sold <strong>${result.sold} ${businesses[result.id].unit}</strong>.`}${result.leftover ? ` ${result.leftover} ${businesses[result.id].unit} ${businesses[result.id].model === "inventory" ? "carried over" : "went unsold and were written off"}.` : ""}</p>
+    <dl><div><dt>Sales</dt><dd>${money(result.sales)}</dd></div><div><dt>Worker wages</dt><dd>${money(result.wages)}</dd></div><div><dt>Total cash spent · includes wages</dt><dd>${money(result.spend)}</dd></div><div><dt>Business profit</dt><dd class="${result.profit < 0 ? "is-bad" : "is-good"}">${signed(result.profit)}</dd></div>${result.profit !== result.cashChange ? `<div><dt>Cash change · includes inventory purchases</dt><dd>${signed(result.cashChange)}</dd></div>` : ""}</dl></details>`).join("") : "<p>No business was open.</p>"}
+    <dl>${entry.cashBeforeClose !== undefined ? `<div><dt>Cash change from closing the day</dt><dd>${signed(entry.cash - entry.cashBeforeClose)}</dd></div>` : ""}<div><dt>Change in investments you held</dt><dd>${signed(entry.portfolioMove)}</dd></div><div><dt>Closing cash / total value</dt><dd>${money(entry.cash)} / ${money(entry.worth)}</dd></div></dl>
+    ${entry.missed?.length ? `<p class="muted">Unfinished shifts: ${entry.missed.join(", ")}.</p>` : ""}
+    <details ${entry === state.log[0] ? "open" : ""}><summary>Home and town spending</summary><dl>${entry.home.weeklyCosts || entry.legacy ? `<div><dt>Paycheck</dt><dd>${signed(PAYCHECK)}</dd></div><div><dt>Housing and utilities</dt><dd>${signed(-HOUSING - UTILITIES)}</dd></div><div><dt>Food · ${meals[entry.home.meal].name}</dt><dd>${signed(-meals[entry.home.meal].cost)}</dd></div>` : ""}
+    ${(entry.townActions ?? []).map(action => `<div><dt>${action.label}</dt><dd>${signed(action.amount)}</dd></div>`).join("")}
+    ${entry.home.surprise ? `<div><dt>${entry.home.surprise.name}</dt><dd>${signed(-entry.home.surprise.cost)}</dd></div>` : ""}
+    ${entry.home.desk ? `<div><dt>Secondhand desk</dt><dd>${signed(-entry.home.desk)}</dd></div>` : ""}
+    <div><dt>Home and town cash change</dt><dd>${signed(entry.home.net)}</dd></div></dl>
+    ${entry.billsOwed ? `<p class="is-bad">Unpaid bills: ${money(entry.billsOwed)}. They carry into tomorrow.</p>` : ""}</details>
+    ${entry.trades.length ? "<details><summary>Trades made that day</summary>" + tradeList(entry.trades) + "</details>" : ""}</article>`).join("") : '<p class="ledger">Finish day 1 to see your first report.</p>'}`;
+}
+
+const renderers = { town: () => renderTown(), home: renderHome, business: renderBusiness, clients: renderClients, market: renderMarket, ledger: renderLedger };
+
+function render() {
+  const activeId = document.activeElement?.id;
+  document.querySelector("main").dataset.view = tab;
+  renderScore();
+  renderSidebar();
+  document.querySelectorAll("[data-tab]").forEach(button => {
+    const active = button.dataset.tab === tab;
+    button.setAttribute("aria-selected", active);
+    button.tabIndex = active ? 0 : -1;
+  });
+  byId("panel").setAttribute("aria-labelledby", "tab-" + tab);
+  byId("panel").innerHTML = renderers[tab]();
+  if (tab === "town") mountTown();
+  if (activeId && !byId("modal").open) {
+    const next = byId(activeId);
+    if (next && !next.disabled) next.focus({ preventScroll: true });
+    else if (activeId === "book") byId("biz-" + selected)?.focus({ preventScroll: true });
+    else if (activeId === "buy-desk") byId("tab-home").focus({ preventScroll: true });
+    else if (/^(buy|sell)-/.test(activeId)) {
+      const alternative = byId(activeId.replace(/^(buy|sell)/, word => word === "buy" ? "sell" : "buy"));
+      if (alternative && !alternative.disabled) alternative.focus({ preventScroll: true });
+      else byId("tab-market").focus({ preventScroll: true });
+    }
+  }
+}
+
+function announce(message) {
+  clearTimeout(toastTimer);
+  byId("notice").textContent = message;
+  toastTimer = setTimeout(() => { byId("notice").textContent = ""; }, 3200);
+}
+
+function showModal(html) {
+  byId("modal-content").innerHTML = html;
+  byId("modal").setAttribute("aria-labelledby", "dialog-title");
+  if (!byId("modal").open) byId("modal").showModal();
+}
+
+function showHelp() {
+  showModal(`<h2 id="dialog-title">How to play</h2><p>You start with ${money(START)}. Play as many days as you like. Your first money goal is ${money(FIRST_GOAL)} and the next target rises as you grow.</p>
+    <ol><li><strong>Town.</strong> Tap a place to walk there, or use WASD or the arrows and press E to talk. Visit the grocer, garden, bakery, and bank.</li><li><strong>Home &amp; food.</strong> Choose a meal plan. Your paycheck and regular household bills settle every seventh day.</li>
+    <li><strong>Storefront.</strong> Book a shift and do its three tasks at the lemonade stand or workshop. Finish three owner shifts and keep $100 cash to hire employees. They earn wages even if sales are slow.</li>
+    <li><strong>Clients.</strong> Quote tech projects for local shops. A quote within budget books the shift, and your client pays when you close the day.</li>
+    <li><strong>Stock market.</strong> Buy a share, sell one you own, or hold cash. Your total value includes cash and investments and subtracts unpaid bills.</li>
+    <li><strong>Finish the day.</strong> Go home and sleep to see your results in the money log. Sales are what customers pay. Profit is what remains after costs.</li></ol>
+    <p>Prices and events are simulated in U.S. dollars. The game skips taxes and trading fees.</p>
+    <div class="actions"><button class="primary" id="dismiss">Back to game</button><button class="secondary" id="confirm-reset">Start over</button></div>`);
+}
+
+function showResults() {
+  const { wages, profit, market, household } = state.totals;
+  const projects = Object.values(state.clientsServed).reduce((total, count) => total + count, 0);
+  showModal(`<h2 id="dialog-title">All-time summary</h2>
+    <p>Days played: <strong>${state.day - 1}</strong>. Money goals reached: <strong>${state.goalsReached}</strong>. Client projects completed: <strong>${projects}</strong>.</p>
+    <p>Current total value: <strong>${money(worth())}</strong>. Cash: <strong>${money(state.cash)}</strong>. Unpaid bills: <strong>${money(state.billsOwed)}</strong>.</p>
+    <p>Business profit after ${money(wages)} in wages: <strong>${signed(profit)}</strong>. Investment gain or loss: <strong>${signed(market)}</strong>.</p>
+    <p>Paychecks minus household spending: <strong>${signed(household)}</strong>.</p>
+    <div class="actions"><button class="primary" id="dismiss">Keep playing</button></div>`);
+}
+
+function selectBusiness(id, client = state.plans[id]?.client ?? false) {
+  selected = id;
+  useClient = client;
+  price = state.plans[id]?.price ?? businesses[id].standard;
+  staff = state.plans[id]?.staff ?? (ownerBusy(id) && canHire() ? "worker" : "owner");
+}
+
+document.addEventListener("click", event => {
+  const button = event.target.closest("button");
+  if (!button || button.disabled) return;
+  if (button.dataset.tab) {
+    tab = button.dataset.tab;
+    render();
+  } else if (button.dataset.meal) {
+    const meal = button.dataset.meal;
+    if (Object.keys(state.plans).length && homeReserve(meal) + reserved(meal) > state.cash) return;
+    state.meal = meal;
+    save();
+    render();
+    announce(meals[meal].name + " selected.");
+  } else if (button.id === "buy-desk") {
+    if (state.desk || spendable() < DESK) return;
+    state.desk = true;
+    state.deskToday = DESK;
+    state.cash -= DESK;
+    save();
+    render();
+    announce("You bought the secondhand desk for " + money(DESK) + ".");
+  } else if (button.dataset.shopFilter) {
+    shopFilter = button.dataset.shopFilter;
+    if (shopFilter === "tech" && !businesses[selected].tech) selectBusiness("web");
+    if (shopFilter === "local" && businesses[selected].tech) selectBusiness("lemonade");
+    render();
+  } else if (button.dataset.business) {
+    selectBusiness(button.dataset.business);
+    render();
+  } else if (button.dataset.project) {
+    shopFilter = "tech";
+    selectBusiness(button.dataset.project, true);
+    tab = "business";
+    render();
+    byId("price").focus();
+  } else if (button.id === "open-clients") {
+    tab = "clients";
+    render();
+    byId("project-" + selected).focus();
+  } else if (button.id === "walk-ins") {
+    useClient = false;
+    render();
+    byId("open-clients").focus();
+  } else if (button.dataset.trade) {
+    trade(button.dataset.symbol, Number(button.dataset.trade));
+  } else if (button.dataset.book) {
+    const id = button.dataset.book;
+    if (id !== selected || (staff === "owner" && ownerBusy(id)) || (staff === "worker" && !canHire() && state.plans[id]?.staff !== "worker")) return;
+    const project = useClient ? clientFor(id) : null;
+    if (project && price * project.units > project.budget) return;
+    if (estimate(id, price, staff, state.meal, useClient).total + reserved(state.meal, id) + homeReserve() > state.cash) return;
+    const prior = state.plans[id];
+    if (prior && (prior.staff !== staff || Boolean(prior.client) !== useClient)) delete state.work[id];
+    state.plans[id] = { price, staff, client: useClient };
+    save();
+    render();
+    announce(project ? project.name + " accepted your quote for " + businesses[id].name + "." : businesses[id].name + " booked for day " + state.day + ".");
+  } else if (button.dataset.cancel) {
+    const id = button.dataset.cancel;
+    if (id !== selected || !state.plans[id]) return;
+    delete state.plans[id];
+    delete state.work[id];
+    save();
+    render();
+    byId("book")?.focus();
+    announce(businesses[id].name + " booking canceled.");
+  } else if (button.id === "go-work") openTown();
+  else if (button.id === "close-day") confirmSleep();
+  else if (button.id === "help") showHelp();
+  else if (button.id === "results") showResults();
+  else if (button.id === "dismiss") byId("modal").close();
+  else if (button.id === "confirm-reset") {
+    showModal('<h2 id="dialog-title">Start a new game?</h2><p>Your current progress will be replaced.</p><div class="actions"><button class="secondary" id="dismiss">Keep playing</button><button class="primary" id="reset">Start new game</button></div>');
+  } else if (button.id === "reset") resetRun();
+});
+
+function resetRun() {
+  state = newRun();
+  resetAvatar();
+  selected = "lemonade";
+  price = businesses.lemonade.standard;
+  staff = "owner";
+  useClient = false;
+  shopFilter = "all";
+  tab = "town";
+  save();
+  byId("modal").close();
+  render();
+  byId("tab-town").focus();
+}
+
+byId("panel").addEventListener("change", event => {
+  if (event.target.id === "price") price = Number(event.target.value);
+  else if (event.target.id === "staff") staff = event.target.value;
+  else return;
+  render();
+});
+
+document.querySelector(".tabs").addEventListener("keydown", event => {
+  const keys = ["ArrowLeft", "ArrowRight", "Home", "End"];
+  if (!keys.includes(event.key)) return;
+  event.preventDefault();
+  const items = Object.keys(renderers);
+  const index = items.indexOf(tab);
+  const count = items.length;
+  const next = { ArrowLeft: (index + count - 1) % count, ArrowRight: (index + 1) % count, Home: 0, End: count - 1 };
+  tab = items[next[event.key]];
+  render();
+  byId("tab-" + tab).focus();
+});
+
+function drawTown() {
+  const ctx = byId("town").getContext("2d");
+  if (!ctx) return;
+  function box(x, y, width, height, color) {
+    ctx.fillStyle = color;
+    ctx.fillRect(x, y, width, height);
+  }
+  const grid = "#234335";
+  for (let x = 103; x < 430; x += 24) box(x, 0, 1, 217, grid);
+  for (let y = 10; y < 220; y += 24) box(103, y, 327, 1, grid);
+  ctx.fillStyle = "#d8fb82";
+  ctx.beginPath();
+  ctx.arc(339, 58, 28, 0, Math.PI * 2);
+  ctx.fill();
+  box(326, 70, 37, 2, "#9abb62");
+  box(320, 76, 42, 2, "#9abb62");
+  [[125,132,32,61],[153,108,33,83],[181,120,32,73],[209,93,37,98],[285,115,38,78],[317,106,27,87],[355,121,40,70],[391,95,32,98]].forEach(([x,y,w,h], i) => {
+    box(x,y,w,h,i % 2 ? "#2c503b" : "#264735");
+    for (let j = y + 8; j < y + h - 8; j += 12) box(x + 6,j,4,5,"#416546");
+  });
+  box(87,189,343,31,"#233e31");
+  box(87,189,343,3,"#69834e");
+  for (let x = 100; x < 433; x += 24) box(x,208,12,2,"#7e9661");
+  function shop(x, y, width, wall, roof, shade) {
+    box(x + 4,y + 4,width,189 - y,"#15291f");
+    box(x,y,width,189-y,wall);
+    box(x - 3,y,width + 6,6,roof);
+    box(x + 8,y + 11,width - 16,13,shade);
+    box(x + 12,y + 15,width - 24,4,"#f0e4bc");
+    box(x - 4,y + 28,width + 8,9,roof);
+    for (let stripe = x - 3; stripe < x + width + 4; stripe += 10) box(stripe,y + 28,5,9,"#e2eac3");
+    box(x + 7,y + 42,width - 26,16,"#263f37");
+    box(x + 10,y + 44,width - 32,10,"#9fc3a7");
+    box(x + width - 15,y + 41,10,189-y-41,shade);
+    box(x + width - 12,y + 47,4,8,"#f2d694");
+  }
+  shop(167,122,59,"#b2bf73","#729344","#4c683b");
+  shop(226,103,70,"#d8ae70","#d9895b","#865745");
+  shop(296,126,54,"#83b39a","#75a98e","#416d58");
+  shop(350,119,53,"#b1ba83","#9cb76d","#546949");
+  [[149,175], [414,174]].forEach(([x,y]) => {
+    box(x,y,3,14,"#9a7d55"); box(x-5,y-6,13,9,"#698850"); box(x-3,y-10,9,5,"#83a45e");
+  });
+  ctx.strokeStyle = "#d6fb78";
+  ctx.lineWidth = 2;
+  const points = [[132,96],[166,87],[185,91],[218,68],[244,77],[272,51],[299,61],[328,40],[349,44],[382,25],[407,30]];
+  ctx.beginPath();
+  points.forEach(([x,y], index) => index ? ctx.lineTo(x,y) : ctx.moveTo(x,y));
+  ctx.stroke();
+  points.forEach(([x,y]) => box(x-2,y-2,4,4,"#e8ffab"));
+}
+
+function startGame() {
+  save();
+  drawTown();
+  render();
+}
