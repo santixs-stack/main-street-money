@@ -83,6 +83,17 @@ function stationAction(place) {
   announce(id==="cookies" ? (step===0?"Dough mixed. Carry it to the oven.":"Tray ready. Take the cookies to the customer.") : "Task complete. Head to the "+venueStations(id)[step+1].name+".");
 }
 
+function daylightProgress(){
+  let progress=0;
+  for(const [id,plan] of Object.entries(state.plans)){
+    if(plan.staff!=="owner" || !plan.till)continue;
+    const till=plan.till;
+    const fraction=businesses[id].model==="service" && till.sold<till.target ? (state.work[id]??0)/3 : 0;
+    progress+=(till.sold+fraction)/Math.max(1,till.target);
+  }
+  return Math.min(1,progress/Math.max(1,ownerLimit()));
+}
+
 function resetAvatar() {
   jobsite=null; insideHome=true;
   Object.assign(avatar, { x:640, y:257, target:null, place:null, facing:1, step:0 });
@@ -283,6 +294,11 @@ function mountTown() {
   if(insideHome) paintHome(scenery.getContext("2d")); else if(jobsite && jobsite!=="cookies") paintVenue(scenery.getContext("2d"),jobsite); else if(jobsite) paintJob(scenery.getContext("2d")); else paintTown(scenery.getContext("2d"));
   if(insideHome || jobsite==="cookies")roomDetails(scenery.getContext("2d"),!insideHome);
   finishScenery(scenery.getContext("2d"),!insideHome && (!jobsite || ["park","orchard","trail","lawn"].includes(venues[jobsite].kind)));
+  if(!insideHome && !jobsite){
+    const light=scenery.getContext("2d");
+    light.fillStyle="rgba(107,72,114,"+daylightProgress()*.23+")";
+    light.fillRect(0,0,scenery.width,scenery.height);
+  }
   let previous;
   let hover;
 
@@ -315,8 +331,8 @@ function mountTown() {
     }
     if(!jobsite && !insideHome) townPlaces.forEach((place, index) => {
       if (place.id === "house") return;
-      const colors = ["#855048","#476857","#a74760","#3e6b86","#b36b35","#646390","#4e7764"];
-      sprite(ctx, place.x + 24, place.y + (index < 4 ? -6 : 2), colors[index], "#614333", 0, 1);
+      const locals = ["", "Eli", "Fern", "Lee", "Maya", "Ada", "Sam"];
+      drawResident(ctx, place.x + 24, place.y + (index < 4 ? -6 : 2), locals[index], 0, 1);
     });
     if (near) {
       ctx.fillStyle = "#f8f1d1";
@@ -327,6 +343,7 @@ function mountTown() {
     if(jobsite==="dogs") paintPip(ctx,progress);
     else if(jobsite) drawCustomers(ctx,jobsite,progress);
     if(jobsite) drawPayment(ctx,jobsite);
+    drawBookingCost(ctx);
     if(insideHome && state.foodToday==="ingredients"){ctx.fillStyle="#7a9b52";ctx.fillRect(avatar.x+6,avatar.y-14,12,9);}
     if(jobsite==="cookies" && progress>0 && progress<3 && !state.ovenReady){
       ctx.fillStyle=progress===1?"#edcf93":"#705143";ctx.fillRect(avatar.x+6,avatar.y-14,16,7);
@@ -439,7 +456,7 @@ function paintJob(ctx) {
       rect(x-48,97,23,29,"#eee0b8");rect(x-46,104,19,9,"#b4735b");rect(x-9,114,42,8,"#68989a");rect(x-5,122,34,5,"#467777");rect(x+15,104,4,12,"#8a624a");rect(x+18,99,4,7,"#8a624a");
     } else if(bakery && i===1){
       rect(x-46,81,92,50,"#625b56");rect(x-39,90,78,32,"#473832");rect(x-31,96,62,21,"#e19b55");rect(x-24,109,48,4,"#68483b");
-    } else if(i===2){sprite(ctx,x+37,130,"#796cb0","#513e32",0,-1);rect(x-40,111,21,16,"#476064");rect(x-38,113,16,8,"#b5d3ad");}
+    } else if(i===2){drawResident(ctx,x+37,130,"Fern",0,-1);rect(x-40,111,21,16,"#476064");rect(x-38,113,16,8,"#b5d3ad");}
     else {rect(x-28,94,50,31,"#405a58");rect(x-24,97,42,22,"#a8cbb1");rect(x-12,125,23,3,"#4e6159");}
     sign(venues.cookies.stations[i][0],x,174,157);
   }

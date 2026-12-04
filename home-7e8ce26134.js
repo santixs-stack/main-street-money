@@ -10,6 +10,7 @@ const homeSpots=[
  {id:"exit",name:"Front door",x:409,y:354,box:[358,340,100,80]}
 ];
 function mealMessage(){
+  if(daylightProgress()>=1)return "Work is done. Walk to your bed to sleep and see today’s profit.";
   return ({ingredients:"Carry your ingredients to the stove.",ordered:"Your food is here. Pick it up on the delivery mat.",cooked:"Lunch cooked. Follow the front door to town.",delivered:"Lunch delivered. Follow the front door to town."})[state.foodToday] || "Fridge + stove · $0 extra, 1 shift   |   Phone delivery · $7, 2 shifts";
 }
 function homeVisit(place){
@@ -37,7 +38,7 @@ function paintHome(ctx){
   box(0,0,832,480,"#e8d3ab");for(let x=5;x<832;x+=24)box(x,0,2,154,"#dbc49e");
   box(0,157,832,323,"#ccaa80");for(let j=0;j<13;j++)for(let x=-95+(j%2)*55;x<832;x+=108){box(x,157+j*28,106,26,j%3?"#dec299":"#d9b88d");}
   box(0,151,832,10,wood);box(569,0,12,165,wood);
-  for(let x of [157,460,748]){box(x,39,65,52,wood);box(x+5,44,55,41,"#9fcac5");box(x+31,43,4,44,cream);box(x+4,62,55,4,cream);}
+  for(let x of [157,460,748]){box(x,39,65,52,wood);box(x+5,44,55,41,daylightProgress()>=.75?"#e6a293":"#9fcac5");box(x+31,43,4,44,cream);box(x+4,62,55,4,cream);}
   box(63,77,81,102,ink);box(66,80,75,96,"#c5dad0");box(67,110,74,4,ink);box(128,119,4,15,wood);
   box(147,137,151,45,teal);box(144,130,156,10,cream);box(202,129,90,47,ink);box(208,146,76,23,"#727e73");for(let x of [214,264]){box(x,121,18,6,ink);box(x+2,114,14,8,rust);}
   box(363,160,106,12,wood);for(let x of [369,455])box(x,170,6,36,wood);box(396,143,29,17,ink);box(400,145,21,9,"#c1deda");
