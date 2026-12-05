@@ -55,7 +55,7 @@ const shiftTasks = {
   lemonade:["Mix a pitcher","Pour a cup for Maya","Serve the next customer"],
   bike:["Fill the wash bucket","Scrub the bike frame","Rinse and hand it back"],
   crafts:["Sort the beads","String a bracelet","Help a customer pick a color"],
-  cookies:["Mix the dough","Pack the cookies","Hand an order to a customer"],
+  cookies:["Mix the dough","Bake the cookies at the oven","Carry the baked tray to the customer counter"],
   dogs:["Collect the leash","Walk around the park","Return the dog to its owner"],
   plants:["Fill the pots","Label the herbs","Help a customer choose a plant"],
   yard:["Gather the tools","Rake the leaves","Bag the yard waste"],
@@ -105,7 +105,7 @@ function stationAction(place) {
   if(step>=3 && state.plans[id].till){shiftSummary(id);return;}
   if(state.plans[id].staff==="worker"){announce("This shift is covered. Visit home to finish the day.");return;}
   if(id==="dogs" && state.plans.dogs.till?.betweenWalks){walkReceipt();return;}
-  if(state.plans[id].helperReady){announce("Lee is working. Meet the customer at the last station.");return;}
+  if(state.plans[id].helperReady){announce(id==="cookies"?"Lee is baking. Wait at the oven.":"Lee is working. Meet the customer at the last station.");return;}
   if(place.id!=="station"+step){announce("First, visit the "+venueStations(id)[step].name+".");return;}
   if(id!=="dogs"){handleWorkStation(id,step);return;}
   const till=beginCustomers(id);
@@ -382,7 +382,7 @@ function mountTown() {
     }
     if(outdoors)drawWeather(ctx,weather,reducedMotion?0:now);
     if(jobsite && progress<3 && state.plans[jobsite]?.staff==="owner"){
-      const spot=places()[state.plans[jobsite].helperReady?2:progress];ctx.fillStyle="#fff0a0";ctx.font="bold 20px monospace";ctx.textAlign="center";ctx.fillText("▼",spot.x,spot.box[1]-8+Math.sin(now/280)*3);ctx.textAlign="start";
+      const spot=places()[state.plans[jobsite].helperReady && jobsite!=="cookies"?2:progress];ctx.fillStyle="#fff0a0";ctx.font="bold 20px monospace";ctx.textAlign="center";ctx.fillText("▼",spot.x,spot.box[1]-8+Math.sin(now/280)*3);ctx.textAlign="start";
     }
     if (near) {
       ctx.fillStyle = "#f8f1d1";
@@ -396,7 +396,7 @@ function mountTown() {
     if(jobsite) drawPayment(ctx,jobsite);
     drawBookingCost(ctx);
     if(insideHome && state.foodToday==="ingredients"){ctx.fillStyle="#7a9b52";ctx.fillRect(avatar.x+6,avatar.y-14,12,9);}
-    if(jobsite==="cookies" && progress>0 && progress<3 && !state.ovenReady){
+    if(jobsite==="cookies" && progress>0 && progress<3 && !state.ovenReady && !state.plans.cookies?.helperReady && !cookieTrayOnCounter(state.plans.cookies)){
       ctx.fillStyle=progress===1?"#edcf93":"#705143";ctx.fillRect(avatar.x+6,avatar.y-14,16,7);
       if(progress===2){ctx.fillStyle="#eab778";for(let i=0;i<3;i++)ctx.fillRect(avatar.x+8+i*4,avatar.y-16,3,4);}
     }

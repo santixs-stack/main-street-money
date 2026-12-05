@@ -71,6 +71,9 @@ function shiftSummary(id){
   const more=next?'<button class="primary" data-venue="'+next[0]+'">Start '+businesses[next[0]].name+'</button>':ownerCount()<ownerLimit()?'<button class="primary" data-town-tab="business">Choose another shift</button>':"";
   npc("Shift complete!",b.name,message,more+'<button class="secondary" id="evening-home">Go home</button><button class="secondary" data-town-tab="market">Check stocks</button>');
 }
+function cookieTrayOnCounter(plan){
+  return Boolean(plan?.trayPlaced || plan?.till?.sold>0);
+}
 function advanceTask(id,step){
   const p=state.plans[id];
   if(step===2){finishOrder(id);return;}
@@ -80,12 +83,14 @@ function advanceTask(id,step){
   if(step===0 && p.helper)p.helperReady=Date.now()+3500;
   if(step===1)p.till.arrival=Date.now()-850;
   save();openTown();
-  announce(p.helperReady?"Lee will "+helperJobs[id]+". Head to the last station.":shiftTasks[id][step+1]);
+  announce(p.helperReady?"Lee will "+helperJobs[id]+(id==="cookies"?". Collect it at the oven.":". Head to the last station."):shiftTasks[id][step+1]);
 }
 function finishHelper(id){
   const p=state.plans[id];
   if(!p?.helperReady || Date.now()<p.helperReady)return false;
-  delete p.helperReady;state.work[id]=2;p.till.arrival=Date.now()-850;save();
+  delete p.helperReady;
+  if(id==="cookies"){state.ovenReady=Date.now();save();announce("The tray is ready. Pick it up at the oven.");return true;}
+  state.work[id]=2;p.till.arrival=Date.now()-850;save();
   return true;
 }
 function taskWindow(id,step){
@@ -124,6 +129,10 @@ function handleWorkStation(id,step){
     if(!state.ovenReady){state.ovenReady=Date.now()+3500;save();announce("Tray in the oven. Collect it when the timer rings.");return;}
     if(Date.now()<state.ovenReady){announce("The cookies are still baking.");return;}
     delete state.ovenReady;
+  }
+  if(id==="cookies" && step===2 && !cookieTrayOnCounter(p)){
+    p.trayPlaced=true;t.arrival=Date.now();save();render();
+    announce("Tray on the counter. Serve the first customer when they arrive.");return;
   }
   advanceTask(id,step);
 }
@@ -230,7 +239,7 @@ function drawShiftScene(ctx,id,step){
       workItem(ctx,id,order-1,2,7);drawResident(ctx,52,0,customerLook(id,p,order-1),Date.now(),1);ctx.restore();
     }
   }
-  if(b.model==="service")return;
+  if(b.model==="service" || (id==="cookies" && !cookieTrayOnCounter(p)))return;
   const remaining=t?Math.max(0,(p.batch??b.batch)-t.sold):(state.inventory[id]??0);
   const [,x,y]=stations[2];ctx.save();ctx.translate(x-43,y-78);
   if(id==="lemonade"){
