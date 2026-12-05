@@ -332,7 +332,7 @@ function closeDay() {
 }
 
 function receiptRow(label, amount, style=""){
-  return `<div class="receipt-row ${style}"><dt>${label}</dt><dd>${money(amount)}</dd></div>`;
+  return `<div class="receipt-row ${style}"><dt>${label}</dt><dd>${money(amount || 0)}</dd></div>`;
 }
 
 function showDailyReceipt(entry, waking=false){
@@ -340,13 +340,28 @@ function showDailyReceipt(entry, waking=false){
   const sales=shifts.reduce((sum,r)=>sum+r.sales,0);
   const profit=shifts.reduce((sum,r)=>sum+r.profit,0);
   const resultLabel=profit<0?"Net loss":profit>0?"Net profit":"Break even";
+  const totals={startup:0,daily:0,unspecified:0};
+  for(const shift of shifts){
+    const cost=shift.sales-shift.profit;
+    if(shift.equipment==null)totals.unspecified+=cost;
+    else{
+      totals.startup+=shift.equipment;
+      totals.daily+=cost-shift.equipment;
+    }
+  }
   const shiftDetails=shifts.map(r=>{
     const b=businesses[r.id];
     const costs=r.sales-r.profit;
-    const items=r.operatingFee==null?receiptRow("Business costs",-costs):
-      receiptRow(b.model==="inventory"?"Cost of items sold":"Supplies used",-(costs-r.operatingFee-r.wages-r.equipment))+
-      receiptRow("Operating fee",-r.operatingFee)+(r.equipment?receiptRow("New equipment",-r.equipment):"")+
-      (r.wages?receiptRow("Worker pay",-r.wages):"");
+    const daily=costs-(r.equipment??0);
+    let items=receiptRow("Costs · older receipt",-costs);
+    if(r.equipment!=null){
+      items=receiptRow("Startup · equipment",-r.equipment)+receiptRow("Daily running costs",-daily);
+      if(r.operatingFee!=null){
+        items+=receiptRow(b.model==="inventory"?"Cost of items sold":"Supplies used",-(daily-r.operatingFee-r.wages),"receipt-item")+
+          receiptRow("Operating fee",-r.operatingFee,"receipt-item")+
+          (r.wages?receiptRow("Worker pay",-r.wages,"receipt-item"):"");
+      }
+    }
     return `<details class="receipt-shift"><summary>${b.name}<span>${signed(r.profit)}</span></summary>
       <dl>${receiptRow(r.sold+" "+b.unit+" sold",r.sales)}${items}</dl>
       ${r.id==="cookies"?"<p>"+cookieFeedback(r)+"</p>":""}
@@ -359,7 +374,9 @@ function showDailyReceipt(entry, waking=false){
     (h.desk?receiptRow("Secondhand desk",-h.desk):"")+
     (h.surprise?receiptRow(h.surprise.name+(h.surprise.paid?" · paid from "+h.surprise.paid:""),-h.surprise.cost):"");
   showModal(`<article class="daily-receipt"><header><strong>Main Street Money</strong><h2 id="dialog-title">Day ${entry.day} receipt</h2></header>
-    <h3>Business profit &amp; loss</h3><dl>${receiptRow("Sales",sales)}${receiptRow("Business costs",profit-sales)}
+    <h3>Business profit &amp; loss</h3><dl>${receiptRow("Sales",sales)}${receiptRow("Startup costs (one time)",-totals.startup)}
+    ${receiptRow("Daily running costs",-totals.daily)}
+    ${totals.unspecified?receiptRow("Costs without a saved breakdown",-totals.unspecified):""}
     ${receiptRow(resultLabel,profit,"receipt-total "+(profit<0?"is-bad":profit>0?"is-good":""))}</dl>
     ${shifts.length?shiftDetails:"<p>No business shifts today.</p>"}
     ${personal?"<h3>Home &amp; town</h3><dl>"+personal+"</dl>":""}
