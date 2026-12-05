@@ -50,7 +50,7 @@ function productionWindow(id){
   const b=businesses[id],existing=state.inventory[id]??0;
   const sizes=[...new Set([existing,Math.max(existing,(id==="cookies"?16:Math.ceil(b.batch*.55))),b.batch])].filter(n=>n>0);
   const msg=b.model==="inventory"?"You have "+existing+" on the shelf. How many do you want ready to sell?":"How much will you make today? Leftovers spoil when you close.";
-  npc(b.name,b.model==="inventory"?"Stockroom":"Ingredients",msg,sizes.map(size=>'<button class="primary" data-stock-size="'+size+'">'+size+' '+b.unit+' · Pay '+money((size-existing)*b.cost)+'</button>').join(""));
+  npc(b.name,b.model==="inventory"?"Stockroom":"Ingredients",msg+" "+weatherFor(state.day).icon+" "+weatherFor(state.day).name+" today. At your price, plan for about "+expectedRange(requestedUnits(id,state.plans[id].price,false),2)+" "+b.unit+".",sizes.map(size=>'<button class="primary" data-stock-size="'+size+'">'+size+' '+b.unit+' · Pay '+money((size-existing)*b.cost)+'</button>').join(""));
 }
 function shiftSummary(id){
   const p=state.plans[id],b=businesses[id],t=p.till;

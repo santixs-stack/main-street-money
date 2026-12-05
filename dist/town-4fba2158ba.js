@@ -141,6 +141,7 @@ function resetAvatar() {
 
 function renderTown() {
   return `<span class="scene-badge">${insideHome ? (extraRoom?(state.homeTier===3?"Sunroom":"Study"):currentHome().name)+" · Day "+state.day : jobsite ? venues[jobsite].name : districts[district].name}</span>
+  ${insideHome?'<button class="secondary forecast-button" data-forecast="home">'+weatherFor(state.day).icon+' Forecast</button>':""}
   <canvas id="town-map" width="832" height="480" tabindex="0" aria-label="Walk with arrow keys. Press E at a station or choose a destination."></canvas>
   ${jobsite && helperJobs[jobsite] && state.plans[jobsite]?.siteStage==null && state.plans[jobsite]?.staff==="owner" && state.plans[jobsite].till && !state.plans[jobsite].helper && (state.work[jobsite]??0)<2 && canHire() && spendable()>=WORKER_PAY ? '<button class="secondary hire-assistant" id="hire-assistant">Hire Lee to '+helperJobs[jobsite]+' · '+money(WORKER_PAY)+'</button>' : ""}
   <p class="scene-tip" id="map-tip"></p>
@@ -338,6 +339,9 @@ function mountTown() {
     light.fillStyle="rgba(107,72,114,"+daylightProgress()*.23+")";
     light.fillRect(0,0,scenery.width,scenery.height);
   }
+  const outdoors=!insideHome && (!jobsite || ["park","orchard","trail","lawn","bay"].includes(venues[jobsite].kind));
+  const weather=weatherFor(state.day);
+  const reducedMotion=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   let previous;
   let hover;
 
@@ -376,6 +380,7 @@ function mountTown() {
       }
       ctx.restore();
     }
+    if(outdoors)drawWeather(ctx,weather,reducedMotion?0:now);
     if(jobsite && progress<3 && state.plans[jobsite]?.staff==="owner"){
       const spot=places()[state.plans[jobsite].helperReady?2:progress];ctx.fillStyle="#fff0a0";ctx.font="bold 20px monospace";ctx.textAlign="center";ctx.fillText("▼",spot.x,spot.box[1]-8+Math.sin(now/280)*3);ctx.textAlign="start";
     }

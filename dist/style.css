@@ -42,3 +42,5 @@ dialog:has(.daily-receipt){width:min(420px,calc(100% - 24px));padding:14px;backg
 .daily-receipt .receipt-item{padding:2px 0 2px 16px;color:var(--soft)}.daily-receipt .receipt-item dt,.daily-receipt .receipt-item dd{font-size:.875rem}
 
 .receipt-quiz{border-top:1px dashed #869481;margin-top:14px}.receipt-quiz p{margin:6px 0}.quiz-answers{display:flex;flex-wrap:wrap;gap:6px}.quiz-answers[hidden]{display:none}.quiz-feedback:empty{display:none}
+
+.forecast-button{position:absolute;top:42px;left:10px;z-index:2;padding:5px 10px}.forecast-day{padding:10px 0;border-top:1px solid var(--line)}.forecast-day summary{cursor:pointer;font-weight:700}.forecast-demand{display:grid;grid-template-columns:1fr auto;gap:4px 18px}.forecast-day p{margin:6px 0}
