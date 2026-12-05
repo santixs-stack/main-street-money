@@ -309,6 +309,7 @@ function closeDay() {
     state.goalsReached += reached;
   }
   const entry = { savingsInterest,savings:state.savings??0,day: state.day, title: event.title, detail: event.detail, businesses: businessResults, portfolioMove, home, billsOwed: state.billsOwed, trades: state.trades, cashBeforeClose, missed, townActions: state.townActions, cash: state.cash, worth: worth(), completedGoal };
+  entry.review=makeMoneyReview(entry);
   addDayToTotals(state.totals, entry);
   state.log.unshift(entry);
   if (state.log.length > LOG_DAYS) state.log.pop();
@@ -338,11 +339,83 @@ function receiptRow(label, amount, style=""){
   return `<div class="receipt-row ${style}"><dt>${label}</dt><dd>${money(amount || 0)}</dd></div>`;
 }
 
+function makeMoneyReview(entry){
+  // Keep the last shift for each shop even after the old receipt leaves the log.
+  if(!state.lastShopShift){
+    state.lastShopShift={};
+    for(const old of [...state.log].reverse()){
+      for(const shift of old.businesses??[])state.lastShopShift[shift.id]={...shift,day:old.day};
+    }
+  }
+  for(const shift of entry.businesses)state.lastShopShift[shift.id]={...shift,day:entry.day};
+  const recent=Object.values(state.lastShopShift).sort((a,b)=>b.day-a.day);
+  const questions=[];
+  if(recent.length>=2){
+    const a=recent[0],b=recent[1];
+    const name=r=>businesses[r.id].name+" (day "+r.day+")";
+    const cost=r=>r.sales-r.profit;
+    const facts=r=>name(r)+" had "+money(r.sales)+" in sales and "+money(cost(r))+" in costs.";
+    const winner=a.profit>=b.profit?a:b,other=winner===a?b:a;
+    const tied=a.profit===b.profit;
+    questions.push({topic:"Compare your businesses",prompt:"Compare these shops’ latest shifts. "+facts(a)+" "+facts(b)+" Which shift finished ahead?",
+      options:[name(a),name(b),"They tied"],correct:tied?2:winner===a?0:1,
+      hint:"Subtract each shop’s costs from its sales.",
+      why:name(a)+" finished at "+signed(a.profit)+" and "+name(b)+" at "+signed(b.profit)+"."});
+    const salesDiff=winner.sales-other.sales,costDiff=cost(winner)-cost(other);
+    const reason=tied?"Both had the same amount left after costs.":salesDiff<=0?"It spent enough less to come out ahead.":costDiff>=0?"Its extra sales outweighed any extra costs.":"It earned more in sales and spent less.";
+    questions.push({topic:"Explain the result",prompt:tied?"How could you check why these shifts tied?":"Why did "+name(winner)+" finish ahead of "+name(other)+"?",
+      options:[reason,"Only the amount sold matters.","The money in your personal wallet decides."],correct:0,
+      hint:facts(winner)+" "+facts(other),
+      why:facts(winner)+" "+facts(other)+" The difference in profit was "+money(winner.profit-other.profit)+"."});
+  }
+  const held=Object.keys(stocks).filter(k=>state.shares[k]>0);
+  if(held.length){
+    const known=held.filter(k=>state.averageCost[k]>0);
+    const gain=k=>Math.round(state.shares[k]*(state.prices[k]-state.averageCost[k]));
+    const describe=k=>k+": "+state.shares[k]+" shares, average cost "+money(state.averageCost[k])+", price now "+money(state.prices[k])+".";
+    if(known.length>=2){
+      const [a,b]=known.slice().sort((a,b)=>gain(b)-gain(a)).filter((_,i)=>i===0 || i===known.length-1);
+      questions.push({topic:"Compare your stocks",prompt:describe(a)+" "+describe(b)+" Which holding is doing better in total dollars since you bought it?",
+        options:[a,b,"They tied"],correct:gain(a)===gain(b)?2:0,hint:"For each stock, subtract the average cost from today’s price. Multiply by shares owned.",
+        why:a+" is at "+signed(gain(a))+" and "+b+" is at "+signed(gain(b))+". Both the price change and number of shares count."});
+    }else if(known.length){
+      const k=known[0],g=gain(k);
+      questions.push({topic:"Your stock",prompt:describe(k)+" If you sold those shares now, how would you do?",
+        options:["Gain money","Lose money","Break even"],correct:g>0?0:g<0?1:2,
+        hint:"Compare today’s price with what you paid per share.",why:"Across "+state.shares[k]+" shares, the difference from what you paid is "+signed(g)+"."});
+    }else{
+      const k=held[entry.day%held.length];
+      questions.push({topic:"Your stock",prompt:"Your "+state.shares[k]+" shares of "+k+" are priced at "+money(state.prices[k])+" each. What would tell you if you are ahead?",
+        options:["What I paid per share","My savings balance","My last shop’s sales"],correct:0,hint:"Think about the price you bought at.",why:"Compare the current share price with your average purchase price."});
+    }
+  }
+  if(entry.savings>0){
+    const interest=entry.savingsInterest,before=entry.savings-interest;
+    questions.push({topic:"Your savings",prompt:"Your savings went from "+money(before)+" before interest to "+money(entry.savings)+" after interest. How much did the bank add tonight?",
+      options:[...new Set([interest,interest+1,interest+10])].map(money),correct:0,
+      hint:"Subtract the first balance from the second.",why:interest?"The bank added "+money(interest)+" to savings. That money can earn interest too.":"No whole cent was added tonight. The bank carries fractions of a cent forward."});
+  }
+  return questions;
+}
+
+function moneyReviewHtml(entry){
+  if(!entry.review?.length)return "";
+  return entry.review.map((q,i)=>{
+    const done=entry.reviewDone?.includes(i);
+    const buttons=q.options.map((_,j)=>{
+      const choice=(j+entry.day+i)%q.options.length;
+      return '<button class="secondary" data-review-pick="'+choice+'">'+q.options[choice]+'</button>';
+    }).join("");
+    return `<details class="receipt-quiz" ${i===0 && !done?"open":""} data-money-review="${i}" data-day="${entry.day}"><summary>${q.topic}</summary><p>${q.prompt}</p>
+      <div class="quiz-answers" ${done?"hidden":""}>${buttons}</div><p class="quiz-feedback" aria-live="polite">${done?"Correct! "+q.why:""}</p></details>`;
+  }).join("");
+}
+
 function receiptQuestion(entry){
   const shifts=entry.businesses;
   if(!shifts.length)return null;
   const choices=[];
-  if(shifts.length>=2){
+  if(shifts.length>=2 && !entry.review?.some(q=>q.topic==="Compare your businesses")){
     const ranked=[...shifts].sort((a,b)=>b.profit-a.profit);
     const first=ranked[0],last=ranked[ranked.length-1];
     const firstName=businesses[first.id].name,lastName=businesses[last.id].name;
@@ -437,7 +510,7 @@ function showDailyReceipt(entry, waking=false){
     <h3>End of day</h3><dl>${entry.savingsInterest?receiptRow("Interest earned in savings",entry.savingsInterest):""}
     ${entry.savings?receiptRow("Savings balance",entry.savings):""}${entry.billsOwed?receiptRow("Bills still owed",entry.billsOwed):""}
     ${receiptRow("Cash in your wallet",entry.cash,"receipt-total")}</dl>
-    ${receiptQuiz(entry)}</article><button class="primary receipt-next" id="${waking?"wake-note":"dismiss"}">${waking?"Start day "+state.day:"Back to money log"}</button>`);
+    ${entry.review?.some(q=>q.topic==="Compare your businesses") && !entry.businesses.some(r=>Number.isInteger(r.demand))?"":receiptQuiz(entry)}${moneyReviewHtml(entry)}</article><button class="primary receipt-next" id="${waking?"wake-note":"dismiss"}">${waking?"Start day "+state.day:"Back to money log"}</button>`);
 }
 
 function trade(symbol, direction) {
@@ -674,6 +747,20 @@ function selectBusiness(id, client = state.plans[id]?.client ?? false) {
 document.addEventListener("click", event => {
   const button = event.target.closest("button");
   if (!button || button.disabled) return;
+  if(button.dataset.reviewPick!==undefined){
+    const panel=button.closest("[data-money-review]");
+    const entry=state.log.find(item=>item.day===Number(panel.dataset.day));
+    const index=Number(panel.dataset.moneyReview),q=entry?.review?.[index];
+    if(!q || entry.reviewDone?.includes(index))return;
+    const correct=Number(button.dataset.reviewPick)===q.correct;
+    panel.querySelector(".quiz-feedback").textContent=correct?"Correct! "+q.why:"Try again. "+q.hint;
+    if(correct){
+      (entry.reviewDone??=[]).push(index);
+      panel.querySelector(".quiz-answers").hidden=true;
+      save();
+    }
+    return;
+  }
   if(button.dataset.quizChoice!==undefined){
     const panel=button.closest("[data-quiz-day]");
     const entry=state.log.find(item=>item.day===Number(panel?.dataset.quizDay));
