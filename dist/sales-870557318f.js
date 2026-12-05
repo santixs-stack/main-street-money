@@ -144,9 +144,13 @@ function quickOffer(id){
     (canBook?`<button class="primary" data-accept="${id}">Take this shift</button>`:"")+`<button class="secondary" data-town-business="${id}">Change price or staffing</button>`+(id==="web"?'<button class="secondary" data-town-tab="clients">Website client projects · $100</button>':""));
 }
 function openingNote(){
+  if(state.day>=3 && state.noteDay!==state.day && !state.foodToday){
+    state.noteDay=state.day;save();morningAgenda();return;
+  }
   if(state.day>1 && !ownerLimit()){lunchPlanner();return;}
   if(state.noteDay===state.day)return;
   state.noteDay=state.day;save();
+  if(state.day>=3){morningAgenda();return;}
   if(state.expense && !state.expense.paid){expenseWindow();return;}
   const last=state.log[0]?.businesses?.find(b=>b.id==="cookies");
   const msg=state.day===1?"Welcome to your starter apartment! You packed lunch for your first shift. Pip is waiting at the park gate. Can you walk him?":

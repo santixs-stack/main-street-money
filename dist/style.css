@@ -24,3 +24,7 @@ body{margin:0;background:#233d34}
 .game-stage{padding:0}
 @media(max-width:650px) and (orientation:portrait){#town-map{height:100%;width:auto;aspect-ratio:832/480;max-width:none}.scene-tip{pointer-events:none}.game-hud .score-card strong{font-size:1rem}}
 .price-chart.candles{background:#090c0c;color:#e8f1ea;padding:12px}.candles svg{font:11px monospace;fill:#c6d3cb;max-height:215px}.candles figcaption{font-weight:bold}.candles output{display:block;font:13px/1.5 monospace;color:#e6efe9}.candles label{display:flex;gap:8px;align-items:center;font-size:14px}.candles input{flex:1;min-width:50px;accent-color:#77d9a5}.hire-assistant{position:absolute;right:12px;top:12px;z-index:2}
+
+.holding{grid-column:1/-1;padding:12px;background:var(--light);border-radius:8px}
+.holding dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin:8px 0 0}
+.holding dl div{display:block}.holding dt{font-size:.88rem}.holding dd{margin:2px 0 0;font-weight:700}
