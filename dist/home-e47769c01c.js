@@ -1,6 +1,7 @@
 "use strict";
 const deliveryCost=700;
 const homeSpots=[
+ {id:"paper",name:"Newspaper",x:524,y:231,box:[490,132,73,65]},
  {id:"wish",name:"Wish list",x:310,y:306,box:[266,270,90,49]},
  {id:"fridge",name:"Fridge",x:102,y:210,box:[65,86,78,130]},
  {id:"stove",name:"Stove",x:246,y:211,box:[191,120,108,94]},
@@ -66,6 +67,7 @@ function mealMessage(){
   return ({ingredients:"Carry your ingredients to the stove.",ordered:"Your food is here. Pick it up on the delivery mat.",cooked:"Lunch cooked. Follow the front door to town.",delivered:"Lunch delivered. Follow the front door to town."})[state.foodToday] || "Fridge + stove · $0 extra, 1 shift   |   Phone delivery · $7, 2 shifts";
 }
 function homeVisit(place){
+  if(place.id==="paper"){newspaperWindow();return;}
   if(place.id==="room" || place.id==="return-room"){
     extraRoom=place.id==="room";Object.assign(avatar,{x:extraRoom?410:735,y:extraRoom?303:270,target:null,place:null});
     openTown();return;
@@ -100,6 +102,7 @@ function paintHome(ctx){
   box(63,77,81,102,ink);box(66,80,75,96,"#c5dad0");box(67,110,74,4,ink);box(128,119,4,15,wood);
   box(147,137,151,45,teal);box(144,130,156,10,cream);box(202,129,90,47,ink);box(208,146,76,23,"#727e73");for(let x of [214,264]){box(x,121,18,6,ink);box(x+2,114,14,8,rust);}
   box(363,160,106,12,wood);for(let x of [369,455])box(x,170,6,36,wood);box(396,143,29,17,ink);box(400,145,21,9,"#c1deda");
+  box(486,163,81,9,wood);box(489,172,5,30,wood);box(558,172,5,30,wood);box(502,148,46,15,"#fff4ca");box(506,150,36,3,ink);box(506,155,17,4,teal);box(526,155,15,2,wood);
   box(624,89,134,123,wood);box(630,97,122,107,cream);box(640,99,96,22,"#e3d6b9");box(630,133,122,68,teal);for(let y=142;y<199;y+=16)box(632,y,117,4,"#91b6a8");
   box(273,261,290,63,rust);box(279,267,278,51,"#d9a277");for(let x=289;x<550;x+=17)box(x,290,7,5,cream);
   box(350,360,120,57,wood);box(356,364,108,47,"#bc936b");box(502,341,91,43,"#a08059");

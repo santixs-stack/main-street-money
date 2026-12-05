@@ -147,14 +147,14 @@ function recoverAverageCosts(saved){
   for(const symbol of Object.keys(stocks)){
     const history=[];
     for(const line of trades){
-      const match=/^(Bought|Sold) 1 share of (\w+) at \$([\d,.]+)$/.exec(line);
-      if(match && match[2]===symbol)history.push({buy:match[1]==="Bought",cost:Math.round(Number(match[3].replaceAll(",",""))*100)});
+      const match=/^(Bought|Sold) (\d+) shares? of (\w+) at \$([\d,.]+)$/.exec(line);
+      if(match && match[3]===symbol)history.push({buy:match[1]==="Bought",quantity:Number(match[2]),cost:Math.round(Number(match[4].replaceAll(",",""))*100)});
     }
-    let qty=saved.shares[symbol]-history.reduce((n,t)=>n+(t.buy?1:-1),0);
+    let qty=saved.shares[symbol]-history.reduce((n,t)=>n+(t.buy?t.quantity:-t.quantity),0);
     let avg=qty===0?0:null;
     for(const trade of history){
-      if(trade.buy && avg!==null)avg=(avg*qty+trade.cost)/(qty+1);
-      qty+=trade.buy?1:-1;
+      if(trade.buy && avg!==null)avg=(avg*qty+trade.cost*trade.quantity)/(qty+trade.quantity);
+      qty+=trade.buy?trade.quantity:-trade.quantity;
       if(qty===0)avg=0;
     }
     averages[symbol]=avg;
@@ -302,13 +302,13 @@ function closeDay() {
   const afterBills = state.cash + (surprise?.paid ? surprise.cost : 0) + home.net + home.desk - townChange - state.billsOwed;
   state.cash = Math.max(0, afterBills);
   state.billsOwed = Math.max(0, -afterBills);
+  const marketClose=[];
   let portfolioMove = 0;
   Object.keys(stocks).forEach((symbol, index) => {
     const old = state.prices[symbol];
-    const relativePrice = old / stocks[symbol].price;
-    const longRunAdjustment = relativePrice > 3 ? -.018 : relativePrice < .5 ? .012 : 0;
-    const rate = event.market[index] + (Math.random() - .5) * .008 + longRunAdjustment;
-    state.prices[symbol] = Math.max(100, Math.round(old * (1 + rate)));
+    const result=settleMarket(event,index,old,symbol);
+    state.prices[symbol]=result.close;
+    if(state.shares[symbol])marketClose.push({symbol,qty:state.shares[symbol],open:old,...result});
     state.changes[symbol] = (state.prices[symbol] - old) / old;
     portfolioMove += (state.prices[symbol] - old) * state.shares[symbol];
   });
@@ -319,7 +319,7 @@ function closeDay() {
     state.goal += reached * GOAL_STEP;
     state.goalsReached += reached;
   }
-  const entry = { savingsInterest,savings:state.savings??0,day: state.day, title: event.title, detail: event.detail, businesses: businessResults, portfolioMove, home, billsOwed: state.billsOwed, trades: state.trades, cashBeforeClose, missed, townActions: state.townActions, cash: state.cash, worth: worth(), completedGoal };
+  const entry = { marketClose,newsId:eventId,savingsInterest,savings:state.savings??0,day: state.day, title: event.title, detail: event.detail, businesses: businessResults, portfolioMove, home, billsOwed: state.billsOwed, trades: state.trades, cashBeforeClose, missed, townActions: state.townActions, cash: state.cash, worth: worth(), completedGoal };
   entry.review=makeMoneyReview(entry);
   addDayToTotals(state.totals, entry);
   state.log.unshift(entry);
@@ -378,6 +378,10 @@ function makeMoneyReview(entry){
       options:[reason,"Only the amount sold matters.","The money in your personal wallet decides."],correct:0,
       hint:facts(winner)+" "+facts(other),
       why:facts(winner)+" "+facts(other)+" The difference in profit was "+money(winner.profit-other.profit)+"."});
+  }
+  if(entry.marketClose?.length){
+    const r=entry.marketClose[entry.day%entry.marketClose.length],move=(r.close-r.open)*r.qty;
+    questions.push({topic:"Yesterday’s headline and your shares",prompt:r.symbol+" went from "+money(r.open)+" to "+money(r.close)+". You held "+r.qty+" shares. How did their total value change?",options:["Gained "+money(Math.abs(move)),"Lost "+money(Math.abs(move)),"Stayed the same"],correct:move>0?0:move<0?1:2,hint:"Compare the two prices and multiply the difference by your shares.",why:"The value changed by "+signed(move)+". You still own the shares."});
   }
   const held=Object.keys(stocks).filter(k=>state.shares[k]>0);
   if(held.length){
@@ -525,17 +529,18 @@ function showDailyReceipt(entry, waking=false){
     ${entry.review?.some(q=>q.topic==="Compare your businesses") && !entry.businesses.some(r=>Number.isInteger(r.demand))?"":receiptQuiz(entry)}${moneyReviewHtml(entry)}</article><button class="primary receipt-next" id="${waking?"wake-note":"dismiss"}">${waking?"Start day "+state.day:"Back to money log"}</button>`);
 }
 
-function trade(symbol, direction) {
+function trade(symbol, direction, quantity=1) {
+  if(![1,-1].includes(direction) || !Number.isSafeInteger(quantity) || quantity<1)return;
   if (!Object.hasOwn(stocks, symbol)) return;
   const quote = state.prices[symbol];
-  if (direction === 1 && spendable() < quote) return;
-  if (direction === -1 && state.shares[symbol] < 1) return;
+  if (direction === 1 && spendable() < quote*quantity) return;
+  if (direction === -1 && state.shares[symbol] < quantity) return;
   const qty=state.shares[symbol],avg=state.averageCost[symbol];
-  if(direction===1 && (!qty || avg!=null))state.averageCost[symbol]=((avg??0)*qty+quote)/(qty+1);
-  if(direction===-1 && qty===1)state.averageCost[symbol]=0;
-  state.cash -= quote * direction;
-  state.shares[symbol] += direction;
-  const message = (direction === 1 ? "Bought" : "Sold") + " 1 share of " + symbol + " at " + money(quote);
+  if(direction===1 && (!qty || avg!=null))state.averageCost[symbol]=((avg??0)*qty+quote*quantity)/(qty+quantity);
+  if(direction===-1 && qty===quantity)state.averageCost[symbol]=0;
+  state.cash -= quote * direction * quantity;
+  state.shares[symbol] += direction*quantity;
+  const message = (direction === 1 ? "Bought" : "Sold") + " "+quantity+(quantity===1?" share":" shares")+" of " + symbol + " at " + money(quote);
   state.trades.push(message);
   save();
   render();
@@ -649,19 +654,18 @@ function holdingStats(symbol){
     ${known?"":"<small>Your saved trade history is missing a purchase price.</small>"}</section>`;
 
 }
-function renderMarket() {
-  return `
-    <h2 class="section-title">Trade in the stock market</h2><p class="muted">A share is a piece of a company. A fund spreads your money across companies. Both can lose value.</p><p>Each candle shows one simulated hour. Green closed higher or flat. Red closed lower. The thin line shows the highest and lowest prices. Quotes update after sleep. Early history marked * comes from before your first day.</p>
-    <p class="muted">Cash available to trade after set-asides: <strong>${money(spendable())}</strong></p>
-    <div class="market">${Object.entries(stocks).map(([symbol, stock]) => {
-      const change = state.changes[symbol];
-      const changeLabel = state.log.length ? (change > 0 ? "+" : "") + (change * 100).toFixed(1) + "%" : "Opening price";
-      return `<article class="stock"><div><span class="symbol">${symbol}</span><h3>${stock.name}</h3><p>${stock.description}</p></div><div class="quote"><strong>${money(state.prices[symbol])}</strong><span class="${change < 0 ? "down" : "up"}">${changeLabel}</span></div>
-        ${stockChart(symbol)}${holdingStats(symbol)}<div class="trade"><span class="trade-info">${state.shares[symbol]?"Trade shares":"You own 0 shares"}</span><div class="trade-actions">
-        <button class="secondary" id="buy-${symbol}" data-trade="1" data-symbol="${symbol}" aria-label="Buy one share of ${stock.name}" ${spendable() < state.prices[symbol] ? "disabled" : ""}>Buy 1</button>
-        <button class="secondary" id="sell-${symbol}" data-trade="-1" data-symbol="${symbol}" aria-label="Sell one share of ${stock.name}" ${state.shares[symbol] === 0 ? "disabled" : ""}>Sell 1</button>
-        </div></div></article>`;
-    }).join("")}</div>`;
+function renderMarket(){
+  const symbols=Object.keys(stocks),owned=symbols.filter(k=>state.shares[k]);
+  function card(k){
+    const stock=stocks[k],quote=state.prices[k];
+    return `<article class="stock"><div><span class="symbol">${k}</span><h3>${stock.name}</h3></div><div class="quote"><strong>${money(quote)}</strong><small>per share</small><small>${state.log.length?(state.changes[k]>0?"+":"")+(state.changes[k]*100).toFixed(1)+"% last close":"Opening price"}</small></div>
+      ${holdingStats(k)}<details class="investment-chart"><summary>${stock.name} · View chart</summary><p>${stock.description} Each candle is one simulated hour. The dotted gold line marks your average cost when known. * marks days before your game started.</p>${stockChart(k)}</details>
+      <div class="trade"><span class="trade-info">Next price tomorrow morning</span><div class="trade-actions"><button class="secondary" data-trade="1" data-symbol="${k}" ${spendable()<quote?"disabled":""}>Buy</button><button class="secondary" data-trade="-1" data-symbol="${k}" ${!state.shares[k]?"disabled":""}>Sell</button></div></div></article>`;
+  }
+  const others=symbols.filter(k=>!state.shares[k]);
+  return `<h2 class="section-title">Your investments</h2><p>Available to invest: <strong>${money(spendable())}</strong></p>
+    ${owned.length?'<div class="market">'+owned.map(card).join("")+'</div>':'<p>You don’t own shares yet. Open a company’s chart or preview your first purchase below.</p>'}
+    ${others.length?'<h3>Market listings</h3><div class="market">'+others.map(card).join("")+'</div>':""}`;
 }
 
 function tradeList(trades) {
@@ -831,7 +835,7 @@ document.addEventListener("click", event => {
     render();
     byId("open-clients").focus();
   } else if (button.dataset.trade) {
-    trade(button.dataset.symbol, Number(button.dataset.trade));
+    tradeTicket(button.dataset.symbol, Number(button.dataset.trade));
   } else if (button.dataset.book) {
     const id = button.dataset.book;
     if (state.plans[id]?.till || id !== selected || (staff === "owner" && ownerBusy(id)) || (staff === "worker" && !canHire() && state.plans[id]?.staff !== "worker")) return;
@@ -902,58 +906,6 @@ document.querySelector(".tabs").addEventListener("keydown", event => {
   render();
   byId("tab-" + tab).focus();
 });
-
-function drawTown() {
-  const ctx = byId("town").getContext("2d");
-  if (!ctx) return;
-  function box(x, y, width, height, color) {
-    ctx.fillStyle = color;
-    ctx.fillRect(x, y, width, height);
-  }
-  const grid = "#234335";
-  for (let x = 103; x < 430; x += 24) box(x, 0, 1, 217, grid);
-  for (let y = 10; y < 220; y += 24) box(103, y, 327, 1, grid);
-  ctx.fillStyle = "#d8fb82";
-  ctx.beginPath();
-  ctx.arc(339, 58, 28, 0, Math.PI * 2);
-  ctx.fill();
-  box(326, 70, 37, 2, "#9abb62");
-  box(320, 76, 42, 2, "#9abb62");
-  [[125,132,32,61],[153,108,33,83],[181,120,32,73],[209,93,37,98],[285,115,38,78],[317,106,27,87],[355,121,40,70],[391,95,32,98]].forEach(([x,y,w,h], i) => {
-    box(x,y,w,h,i % 2 ? "#2c503b" : "#264735");
-    for (let j = y + 8; j < y + h - 8; j += 12) box(x + 6,j,4,5,"#416546");
-  });
-  box(87,189,343,31,"#233e31");
-  box(87,189,343,3,"#69834e");
-  for (let x = 100; x < 433; x += 24) box(x,208,12,2,"#7e9661");
-  function shop(x, y, width, wall, roof, shade) {
-    box(x + 4,y + 4,width,189 - y,"#15291f");
-    box(x,y,width,189-y,wall);
-    box(x - 3,y,width + 6,6,roof);
-    box(x + 8,y + 11,width - 16,13,shade);
-    box(x + 12,y + 15,width - 24,4,"#f0e4bc");
-    box(x - 4,y + 28,width + 8,9,roof);
-    for (let stripe = x - 3; stripe < x + width + 4; stripe += 10) box(stripe,y + 28,5,9,"#e2eac3");
-    box(x + 7,y + 42,width - 26,16,"#263f37");
-    box(x + 10,y + 44,width - 32,10,"#9fc3a7");
-    box(x + width - 15,y + 41,10,189-y-41,shade);
-    box(x + width - 12,y + 47,4,8,"#f2d694");
-  }
-  shop(167,122,59,"#b2bf73","#729344","#4c683b");
-  shop(226,103,70,"#d8ae70","#d9895b","#865745");
-  shop(296,126,54,"#83b39a","#75a98e","#416d58");
-  shop(350,119,53,"#b1ba83","#9cb76d","#546949");
-  [[149,175], [414,174]].forEach(([x,y]) => {
-    box(x,y,3,14,"#9a7d55"); box(x-5,y-6,13,9,"#698850"); box(x-3,y-10,9,5,"#83a45e");
-  });
-  ctx.strokeStyle = "#d6fb78";
-  ctx.lineWidth = 2;
-  const points = [[132,96],[166,87],[185,91],[218,68],[244,77],[272,51],[299,61],[328,40],[349,44],[382,25],[407,30]];
-  ctx.beginPath();
-  points.forEach(([x,y], index) => index ? ctx.lineTo(x,y) : ctx.moveTo(x,y));
-  ctx.stroke();
-  points.forEach(([x,y]) => box(x-2,y-2,4,4,"#e8ffab"));
-}
 
 function startGame() {
   save();

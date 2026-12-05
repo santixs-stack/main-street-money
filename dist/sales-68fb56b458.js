@@ -14,10 +14,6 @@ function dayDemand(id,price,client){
   const requested=requestedUnits(id,price,client);
   return client ? requested : Math.min(estimate(id,price,"owner").capacity,requested);
 }
-function cookieShortage(plan){
-  const baked=plan.batch??businesses.cookies.batch;
-  return Math.max(0,requestedUnits("cookies",plan.price,false)-baked);
-}
 function waitingAfterSellout(id){
   if(id!=="cookies" && id!=="lemonade")return false;
   const plan=state.plans[id],capacity=plan?.batch??businesses[id].batch;
