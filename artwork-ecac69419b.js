@@ -66,7 +66,6 @@ function roomDetails(ctx,bakery){
   }
   if(bakery){
     for(const x of [271,551]){ctx.fillStyle="#796858";ctx.fillRect(x,0,2,31);artPoly(ctx,[[x-12,43],[x-5,31],[x+6,31],[x+13,43]],"#557b72");artOval(ctx,x,44,11,2,"#ffdaa0");}
-    for(let i=0;i<5;i++){const x=565+i*13;artOval(ctx,x,125,6,3,"#bc8150");ctx.fillStyle="#644535";ctx.fillRect(x-2,124,2,1);}
   }
   ctx.restore();
 }

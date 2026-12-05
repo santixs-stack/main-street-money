@@ -92,7 +92,7 @@ function drawCustomers(ctx,id,step){
   const arrival=Math.min(1,Math.max(0,(now-t.arrival)/850));
   ctx.save();
   const lastShopper=waitingAfterSellout(id);
-  if(step===2 || lastShopper){
+  if((step===2 && (id!=="cookies" || cookieTrayOnCounter(plan))) || lastShopper){
     const px=x+(1-arrival)*(820-x),py=y+(1-arrival)*(336-y);
     drawResident(ctx,px,py,customerLook(id,plan,t.orders),arrival<1?now:0,-1);
     if(id==="car"){
@@ -124,6 +124,12 @@ function shiftCaption(id,step){
   const p=state.plans[id],t=p?.till;if(!t)return "";
   if(p.siteStage!=null)return "Website shift "+(p.siteStage+1)+" of 3 · "+(step===3?(p.siteStage===2?"Launched · $100 paid":"Saved · Return another day"):"$100 due at launch");
   const tally=t.sold+" / "+t.target+" "+businesses[id].unit+" · "+money(id==="web" && p.client && t.sold ? t.last.amount : t.sold*p.price)+" in sales";
+  if(id==="cookies"){
+    if(step===1 && p.helperReady)return "Lee is baking. Collect the tray at the oven when it is ready.";
+    if(step===1 && state.ovenReady)return Date.now()<state.ovenReady?"Baking · "+Math.ceil((state.ovenReady-Date.now())/1000)+" seconds":"Pick up the baked tray at the oven.";
+    if(step===1)return "Carry the dough to the oven to bake it.";
+    if(step===2 && !cookieTrayOnCounter(p))return "Carry the baked tray to the customer counter and set it down.";
+  }
   if(id==="dogs" && t.betweenWalks)return tally+" · Visit the leash gate when you want another walk.";
   if(waitingAfterSellout(id))return "Sold out · Talk to the last shopper at the counter.";
   if(step===3)return tally+" · Done for today";
