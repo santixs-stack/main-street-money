@@ -36,7 +36,8 @@ function candleReadout(bar){
   return sessionName(bar.d)+" · "+hour+" · Open "+money(bar.open)+" · High "+money(bar.high)+" · Low "+money(bar.low)+" · Close "+money(bar.close);
 }
 function stockChart(symbol){
-  const bars=hourlyCandles(symbol),lo=Math.min(...bars.map(b=>b.low)),hi=Math.max(...bars.map(b=>b.high));
+  const bars=hourlyCandles(symbol),avg=state.shares[symbol]?state.averageCost[symbol]:0;
+  const lo=Math.min(avg>0?avg:Infinity,...bars.map(b=>b.low)),hi=Math.max(avg||0,...bars.map(b=>b.high));
   const y=v=>10+100*(hi-v)/Math.max(1,hi-lo);
   const grid=[hi,Math.round((hi+lo)/2),lo].map(n=>'<path d="M49 '+y(n)+'H469" stroke="#37413f"/><text x="0" y="'+(y(n)+4)+'">'+money(n)+'</text>').join("");
   const marks=bars.map((bar,i)=>{
@@ -44,7 +45,7 @@ function stockChart(symbol){
     return '<g><path d="M'+x+' '+y(bar.high)+'V'+y(bar.low)+'" stroke="'+c+'"/><rect x="'+(x-4)+'" y="'+Math.min(y(bar.open),y(bar.close))+'" width="8" height="'+Math.max(1.5,Math.abs(y(bar.open)-y(bar.close)))+'" fill="'+c+'"/><rect data-bar="'+i+'" x="'+(x-7)+'" y="2" width="14" height="112" fill="transparent"><title>'+candleReadout(bar)+'</title></rect></g>';
   }).join("");
   const labels=bars.filter(b=>!b.h).map((b,i)=>'<path d="M'+(49+i*84)+' 8v105" stroke="#46514e" stroke-dasharray="2 4"/><text x="'+(90+i*84)+'" y="134" text-anchor="middle">'+(b.d<=0?'Pre '+(1-b.d)+'*':'Day '+b.d)+'</text>').join("");
-  return '<figure class="price-chart candles" data-chart="'+symbol+'"><figcaption>5 trading days · Hourly candles</figcaption><svg viewBox="0 0 475 141" role="img" aria-label="'+stocks[symbol].name+' hourly simulated prices">'+grid+labels+marks+'</svg><label>Inspect an hour <input type="range" min="0" max="29" value="29" data-hour="'+symbol+'"></label><output>'+candleReadout(bars[29])+'</output></figure>';
+  return '<figure class="price-chart candles" data-chart="'+symbol+'"><figcaption>5 trading days · Hourly candles</figcaption><svg viewBox="0 0 475 141" role="img" aria-label="'+stocks[symbol].name+' hourly simulated prices">'+grid+labels+marks+(avg>0?'<path d="M49 '+y(avg)+'H469" stroke="#ffda7b" stroke-width="2" stroke-dasharray="3 4"><title>Average paid '+money(avg)+'</title></path>':'')+'</svg><label>Inspect an hour <input type="range" min="0" max="29" value="29" data-hour="'+symbol+'"></label><output>'+candleReadout(bars[29])+'</output></figure>';
 }
 function inspectHour(figure,index){
   const bars=hourlyCandles(figure.dataset.chart);

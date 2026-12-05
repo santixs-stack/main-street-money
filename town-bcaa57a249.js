@@ -115,10 +115,8 @@ function stationAction(place) {
     state.plans.dogs.parkStop=1;save();render();announce(dogName()+" crossed the bridge. Walk to the water bowl.");return;
   }
   state.work[id]=step+1;
-  if(step===1 && businesses[id].model!=="service") till.arrival=Date.now();
-  save();
-  if(id==="dogs"){render();announce(["Leash clipped. Take "+dogName()+" across the creek bridge.",dogName()+" had a drink. Return to the owner."][step]);return;}
-  announce(id==="cookies" ? (step===0?"Dough mixed. Carry it to the oven.":"Tray ready. Take the cookies to the customer.") : "Task complete. Head to the "+venueStations(id)[step+1].name+".");
+  save();render();
+  announce(["Leash clipped. Take "+dogName()+" across the creek bridge.",dogName()+" had a drink. Return to the owner’s porch."][step]);
 }
 
 function daylightProgress(){
