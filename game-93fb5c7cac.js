@@ -314,7 +314,7 @@ function closeDay() {
   if (state.log.length > LOG_DAYS) state.log.pop();
   state.day += 1;
   deliverExpense();
-  if ((state.day-1)%events.length===0) state.deck=shuffledEvents(state.deck.at(-1));
+  if ((state.day-1)%events.length===0) {state.deck=state.nextDeck??shuffledEvents(state.deck.at(-1));delete state.nextDeck;}
   recordPrices();
   delete state.foodToday;
   if (weeklyCosts) state.meal="cook";
@@ -507,7 +507,7 @@ function renderBusiness() {
   const available = state.cash + (booking?.paid ?? 0) - reserved(state.meal, selected) - homeReserve();
   const buildingSite=project && selected==="web";
   const stage=state.siteJob?.stage??0;
-  const count = buildingSite && stage<2 ? 0 : project?.units ?? Math.max(0, Math.min(plan.capacity, plan.demand));
+  const count = buildingSite && stage<2 ? 0 : project?.units ?? dayDemand(selected,price,false);
   const forecast = businessOutcome(business, plan, price, count,buildingSite?plan.supplies:0);
   const overBudget = project && forecast.sales > project.budget;
   const service = business.model === "service";

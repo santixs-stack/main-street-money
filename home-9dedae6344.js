@@ -40,9 +40,9 @@ function morningAgenda(){
     (state.siteJob && !state.siteJob.delivered?'<button class="secondary" data-town-tab="clients">See client project</button>':"")+
     (state.expense && !state.expense.paid?'<button class="secondary" id="read-bill">Read bill</button>':"");
   npc("Your day "+state.day+" plan","Morning at home",
-    "<strong>Your businesses</strong><br>"+(labels.join(" · ")||"Visit a shop to start your first business.")+
+    weatherFor(state.day).icon+" "+weatherFor(state.day).name+" today.<br><br><strong>Your businesses</strong><br>"+(labels.join(" · ")||"Visit a shop to start your first business.")+
     "<br><br><strong>Things to do</strong><br>"+(tasks.length?tasks.join("<br>"):"Choose where you want to work today.")+
-    (ready?"<br>Lunch is ready. You have "+ownerLimit()+" personal shift"+(ownerLimit()===1?"":"s")+" today.":""),buttons);
+    (ready?"<br>Lunch is ready. You have "+ownerLimit()+" personal shift"+(ownerLimit()===1?"":"s")+" today.":""),buttons+'<button class="secondary" data-forecast="home">Town forecast</button>');
 }
 document.addEventListener("click",event=>{
   if(event.target.closest("button")?.id==="agenda-lunch")lunchPlanner();

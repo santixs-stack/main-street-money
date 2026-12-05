@@ -6,9 +6,8 @@ const shirts=["#527f99","#c66652","#748755","#967494","#bc9045","#50887d"];
 const wishes={bike:{name:"Town bike",price:32000},tank:{name:"Bedroom fish tank",price:28000}};
 const fairDay=()=>state.day%7===3;
 function requestedUnits(id,price,client){
-  const e=events[state.deck[(state.day-1)%events.length]];
   const p=estimate(id,price,"owner",state.meal,client);
-  return client?clientFor(id).units:Math.max(0,p.demand+(e.demand[id]??0)+(fairDay()&&id==="cookies"?8:0));
+  return client?clientFor(id).units:Math.max(0,p.demand+localDemandChange(id,state.day));
 }
 function dayDemand(id,price,client){
   if (state.day===1 && id==="dogs" && !client && price===businesses.dogs.standard) return dogNames.length;
