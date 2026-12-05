@@ -275,7 +275,10 @@ function closeDay() {
     const plan = estimate(id, unitPrice, staffing, state.meal, client);
     const sold = till?.sold ?? dayDemand(id,unitPrice,client);
     const result = businessOutcome(business, plan, unitPrice, sold,state.plans[id].materialSpend);
-    if(id==="cookies" && result.leftover===0)result.extraWanted=cookieShortage(state.plans.cookies);
+    if(id==="cookies" || id==="lemonade"){
+      result.demand=requestedUnits(id,unitPrice,client);
+      if(result.leftover===0)result.extraWanted=Math.max(0,result.demand-sold);
+    }
     if (business.model === "inventory") state.inventory[id] = result.leftover;
     state.cash += (state.plans[id].paid ?? 0) + result.cashChange - (till ? result.sales : 0);
     state.opened[id] = true;
@@ -335,6 +338,57 @@ function receiptRow(label, amount, style=""){
   return `<div class="receipt-row ${style}"><dt>${label}</dt><dd>${money(amount || 0)}</dd></div>`;
 }
 
+function receiptQuestion(entry){
+  const shifts=entry.businesses;
+  if(!shifts.length)return null;
+  const choices=[];
+  if(shifts.length>=2){
+    const ranked=[...shifts].sort((a,b)=>b.profit-a.profit);
+    const first=ranked[0],last=ranked[ranked.length-1];
+    const firstName=businesses[first.id].name,lastName=businesses[last.id].name;
+    const math=r=>businesses[r.id].name+" took in "+money(r.sales)+" and had "+money(r.sales-r.profit)+" in costs, leaving "+signed(r.profit)+".";
+    choices.push({
+      prompt:"Which of these two businesses finished ahead after costs?",
+      options:[firstName,lastName,"They tied"],correct:first.profit===last.profit?2:0,
+      hint:"Take costs away from sales for each business. Even a smaller loss finishes ahead of a bigger loss.",
+      why:math(first)+" "+math(last)
+    });
+  }
+  const batches=shifts.filter(r=>(r.id==="cookies" || r.id==="lemonade") && Number.isInteger(r.demand));
+  if(batches.length){
+    const r=batches[entry.day%batches.length],unit=businesses[r.id].unit;
+    const made=r.sold+r.leftover,wanted=r.demand;
+    const options=[...new Set([made,wanted,Math.max(0,wanted-4),wanted+4, wanted+8])].slice(0,3);
+    choices.push({
+      prompt:"You made "+made+" "+unit+". Shoppers wanted "+wanted+". If demand stays the same, how many would cover every order with none left over?",
+      options:options.map(n=>n+" "+unit),correct:options.indexOf(wanted),
+      hint:"Count what shoppers wanted, including any orders you could not fill.",
+      why:wanted<made?"A batch of "+wanted+" would cover every order and use fewer supplies. Leftovers spoil at closing.":wanted>made?"Shoppers wanted "+(wanted-made)+" beyond your batch. That is how many extra you could sell if you had room to make them.":"Your batch matched demand exactly. Check tomorrow’s town news before choosing again."
+    });
+  }
+  if(!choices.length){
+    const r=shifts[entry.day%shifts.length],cost=r.sales-r.profit;
+    choices.push({
+      prompt:businesses[r.id].name+" earned "+money(r.sales)+" in sales and had "+money(cost)+" in costs. How did it do?",
+      options:["Made a profit","Took a loss","Broke even"],correct:r.profit>0?0:r.profit<0?1:2,
+      hint:"Compare sales with costs. Which number is bigger?",
+      why:r.profit>0?"Sales covered every cost and left "+money(r.profit)+" in profit.":r.profit<0?"Costs were "+money(-r.profit)+" higher than sales. That difference is your loss.":"Sales exactly covered the costs."
+    });
+  }
+  return choices[entry.day%choices.length];
+}
+
+function receiptQuiz(entry){
+  const q=receiptQuestion(entry);
+  if(!q)return "";
+  const options=q.options.map((_,i)=>{
+    const index=(i+entry.day)%q.options.length;
+    return '<button type="button" class="secondary" data-quiz-choice="'+index+'">'+q.options[index]+'</button>';
+  }).join("");
+  return `<section class="receipt-quiz" data-quiz-day="${entry.day}"><h3>Try a receipt challenge</h3><p>${q.prompt}</p>
+    ${entry.quizSolved?"":'<div class="quiz-answers">'+options+'</div>'}<p class="quiz-feedback" aria-live="polite">${entry.quizSolved?"Correct! "+q.why:""}</p></section>`;
+}
+
 function showDailyReceipt(entry, waking=false){
   const shifts=entry.businesses;
   const sales=shifts.reduce((sum,r)=>sum+r.sales,0);
@@ -383,7 +437,7 @@ function showDailyReceipt(entry, waking=false){
     <h3>End of day</h3><dl>${entry.savingsInterest?receiptRow("Interest earned in savings",entry.savingsInterest):""}
     ${entry.savings?receiptRow("Savings balance",entry.savings):""}${entry.billsOwed?receiptRow("Bills still owed",entry.billsOwed):""}
     ${receiptRow("Cash in your wallet",entry.cash,"receipt-total")}</dl>
-    </article><button class="primary receipt-next" id="${waking?"wake-note":"dismiss"}">${waking?"Start day "+state.day:"Back to money log"}</button>`);
+    ${receiptQuiz(entry)}</article><button class="primary receipt-next" id="${waking?"wake-note":"dismiss"}">${waking?"Start day "+state.day:"Back to money log"}</button>`);
 }
 
 function trade(symbol, direction) {
@@ -533,7 +587,7 @@ function renderLedger() {
   ${state.log.length ? state.log.map(entry => `<article class="ledger"><h3>${entry.legacy ? "Week" : "Day"} ${entry.day} · ${entry.title}</h3><p class="muted">${entry.detail}</p>${entry.legacy?"":'<button class="secondary" data-receipt-day="'+entry.day+'">View receipt</button>'}
     ${entry.completedGoal ? `<p class="is-good">You reached your ${money(entry.completedGoal)} money goal.</p>` : ""}
     ${entry.businesses.length ? entry.businesses.map(result => `<details class="business-result" ${entry === state.log[0] ? "open" : ""}><summary>${businesses[result.id].name} · ${result.helper ? "You + Lee" : result.wages ? "Worker" : "You"}</summary>
-    <p>${result.client ? `Completed <strong>${result.sold} ${businesses[result.id].unit}</strong> for ${result.client}.` : `Sold <strong>${result.sold} ${businesses[result.id].unit}</strong>.`}${result.extraWanted ? " Customers wanted "+result.extraWanted+" more cookies after you sold out." : ""}${result.leftover ? ` ${result.leftover} ${businesses[result.id].unit} ${businesses[result.id].model === "inventory" ? "carried over" : "went unsold and were written off"}.` : ""}</p>
+    <p>${result.client ? `Completed <strong>${result.sold} ${businesses[result.id].unit}</strong> for ${result.client}.` : `Sold <strong>${result.sold} ${businesses[result.id].unit}</strong>.`}${result.extraWanted ? " Customers wanted "+result.extraWanted+" more "+businesses[result.id].unit+" after you sold out." : ""}${result.leftover ? ` ${result.leftover} ${businesses[result.id].unit} ${businesses[result.id].model === "inventory" ? "carried over" : "went unsold and were written off"}.` : ""}</p>
     <dl><div><dt>Sales</dt><dd>${money(result.sales)}</dd></div><div><dt>Worker wages</dt><dd>${money(result.wages)}</dd></div><div><dt>Total cash spent · includes wages</dt><dd>${money(result.spend)}</dd></div><div><dt>Business profit</dt><dd class="${result.profit < 0 ? "is-bad" : "is-good"}">${signed(result.profit)}</dd></div>${result.profit !== result.cashChange ? `<div><dt>Cash change · includes inventory purchases</dt><dd>${signed(result.cashChange)}</dd></div>` : ""}</dl></details>`).join("") : "<p>No business was open.</p>"}
     <dl>${entry.cashBeforeClose !== undefined ? `<div><dt>Cash change from closing the day</dt><dd>${signed(entry.cash - entry.cashBeforeClose)}</dd></div>` : ""}<div><dt>Change in investments you held</dt><dd>${signed(entry.portfolioMove)}</dd></div><div><dt>Interest added to savings</dt><dd>${money(entry.savingsInterest??0)}</dd></div><div><dt>Closing cash / total value</dt><dd>${money(entry.cash)} / ${money(entry.worth)}</dd></div></dl>
     ${entry.missed?.length ? `<p class="muted">Unfinished shifts: ${entry.missed.join(", ")}.</p>` : ""}
@@ -620,6 +674,20 @@ function selectBusiness(id, client = state.plans[id]?.client ?? false) {
 document.addEventListener("click", event => {
   const button = event.target.closest("button");
   if (!button || button.disabled) return;
+  if(button.dataset.quizChoice!==undefined){
+    const panel=button.closest("[data-quiz-day]");
+    const entry=state.log.find(item=>item.day===Number(panel?.dataset.quizDay));
+    if(!entry || entry.quizSolved)return;
+    const q=receiptQuestion(entry);
+    const correct=Number(button.dataset.quizChoice)===q.correct;
+    panel.querySelector(".quiz-feedback").textContent=correct?"Correct! "+q.why:"Try again. "+q.hint;
+    if(correct){
+      entry.quizSolved=true;
+      panel.querySelector(".quiz-answers").hidden=true;
+      save();
+    }
+    return;
+  }
   if(button.dataset.receiptDay){
     const entry=state.log.find(item=>item.day===Number(button.dataset.receiptDay));
     if(entry)showDailyReceipt(entry);
