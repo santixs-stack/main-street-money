@@ -54,6 +54,9 @@ function productionWindow(id){
 }
 function shiftSummary(id){
   const p=state.plans[id],b=businesses[id],t=p.till;
+  if(p.siteStage!=null && p.siteStage<2 && state.work.web===3){
+    npc(["Plan approved","Links approved"][p.siteStage],clientFor("web").name,"Shift "+(p.siteStage+1)+" of 3 is done. Your work is saved. Come back another day and book the next website shift. The client pays $100 at launch.",'<button class="primary" id="evening-home">Go home</button>');return;
+  }
   const terms=estimate(id,p.price,p.staff,state.meal,p.client);
   const r=businessOutcome(b,terms,p.price,t.sold);
   const cost=r.sales-r.profit;
@@ -73,6 +76,7 @@ function advanceTask(id,step){
   if(step===2){finishOrder(id);return;}
   if(step===0 && businesses[id].model==="service")buySupplies(id,p);
   state.work[id]=step+1;
+  if(step===0 && p.siteStage!=null && state.siteJob.solved===websiteQuestions(state.siteJob).length)state.work[id]=2;
   if(step===0 && p.helper)p.helperReady=Date.now()+3500;
   if(step===1)p.till.arrival=Date.now()-850;
   save();openTown();
@@ -86,6 +90,7 @@ function finishHelper(id){
 }
 function taskWindow(id,step){
   const p=state.plans[id],t=p.till,who=customerLook(id,p,t.orders);
+  if(p.siteStage!=null){siteWorkshop(p,step);return;}
   if(serviceWork[id]){
     const [action,...spots]=serviceWork[id][step];
     const done=p.spots??0;
@@ -126,7 +131,7 @@ document.addEventListener("click",event=>{
   const btn=event.target.closest("button");if(!btn || btn.disabled || !jobsite)return;
   const id=jobsite,p=state.plans[id],step=state.work[id]??0;
   if(p?.staff!=="owner" || step>=3)return;
-  if(btn.id==="hire-assistant" && p.till && step<2 && !p.helper && canHire() && spendable()>=WORKER_PAY){
+  if(p.siteStage==null && btn.id==="hire-assistant" && p.till && step<2 && !p.helper && canHire() && spendable()>=WORKER_PAY){
     if(id==="cookies")delete state.ovenReady;
     p.helper=true;payForWork(p,WORKER_PAY);
     if(step===1)p.helperReady=Date.now()+3500;
@@ -138,6 +143,22 @@ document.addEventListener("click",event=>{
     p.batch=size;handleWorkStation(id,step);return;
   }
   if(!p.till)return;
+  if(p.siteStage!=null){
+    if(btn.dataset.siteBrief && step===0){advanceTask(id,step);return;}
+    if(step===1 && btn.dataset.sitePick!==undefined){
+      const job=state.siteJob,question=websiteQuestions(job)[job.solved];
+      if(!question)return;
+      if(Number(btn.dataset.sitePick)!==question[1]){siteWorkshop(p,step,question[2]);return;}
+      job.solved++;save();
+      if(job.solved===websiteQuestions(job).length)advanceTask(id,step);else siteWorkshop(p,step);
+      return;
+    }
+    if(step===2 && btn.dataset.siteSubmit && state.siteJob.solved===websiteQuestions(state.siteJob).length){
+      if(p.siteStage===2){if(Date.now()<p.till.arrival+850)return;state.siteJob.delivered=true;openTown();finishOrder(id);}
+      else{state.siteJob.stage++;state.siteJob.solved=0;state.work.web=3;save();render();shiftSummary(id);}
+    }
+    return;
+  }
   if(btn.dataset.spot!==undefined && serviceWork[id]){
     const bit=1<<Number(btn.dataset.spot);
     p.spots=(p.spots??0)|bit;
@@ -225,4 +246,39 @@ function drawShiftScene(ctx,id,step){
     }
   }
   ctx.fillStyle="#293e38";ctx.fillRect(-5,6,102,17);ctx.fillStyle="#fff3d1";ctx.textAlign="left";ctx.font="bold 11px monospace";ctx.fillText(remaining+" "+b.unit,-1,19);ctx.restore();
+}
+
+const websiteBriefs=[
+  {item:"cookie box", section:"Menu", action:"Reserve a box", price:6, stock:8, hold:3, opens:8, slug:"cookies"},
+  {item:"book club ticket", section:"Events", action:"Book a seat", price:4, stock:12, hold:5, opens:9, slug:"book-club"},
+  {item:"bike tune-up", section:"Repairs", action:"Book a repair", price:12, stock:6, hold:2, opens:10, slug:"tune-ups"}
+];
+const siteStages=["Plan the page","Connect the buttons","Test and launch"];
+function websiteQuestions(job){
+  const d=websiteBriefs[job.client],left=d.stock-d.hold;
+  const pages=[
+    [["Which page belongs in the main menu?",1,"Choose the page where a shopper would look for this offer.","Staff birthdays",d.section,"Photo archive"],
+     ["A visitor has room for one line before the order button. Which line helps them decide?",2,"Think about what the visitor is buying and its cost.","Welcome to our website","Our logo",d.item+" · $"+d.price],
+     ["Which button tells the visitor what happens next?",0,"Choose an action that fits this shop.",d.action,"See photos","Read our story"]],
+    [["The menu opens /team. Which destination fixes it?",2,"Match the link to the offer in the client brief.","/team","/about","/"+d.slug],
+     ["A customer presses “"+d.action+"” but lands back on the menu. Where should the button lead?",0,"The visitor already picked an item. What information comes next?","Reservation form","Home page","Opening hours"],
+     ["The form always says “Booked,” even when the last spot is gone. Which rule fixes both cases?",1,"Test the rule once with a spot left and once with zero spots.","Always confirm, then check stock","If a spot is free, reserve and confirm. Otherwise, show sold out.","If sold out, confirm. Otherwise, show the menu."]],
+    [["Order two at $"+d.price+" each. What should checkout show?",2,"Add the price of the two items.","$"+(d.price+2),"$"+(3*d.price),"$"+(2*d.price)],
+     ["There were "+d.stock+" spots. Someone booked "+d.hold+". What should the availability counter show?",0,"Take the bookings away from the original number.",String(left),String(d.stock),String(d.stock+d.hold)],
+     ["Now try booking "+(left+1)+" spots. What should the site do?",1,"Compare the request with the number still available.","Confirm the whole order","Show only "+left+" available and let me change it","Charge for the extra spot"]]
+  ];
+  return pages[job.stage];
+}
+function siteWorkshop(p,step,hint=""){
+  const job=state.siteJob,d=websiteBriefs[job.client],name=clientFor("web").name;
+  const brief="Our "+d.section.toLowerCase()+" page needs a "+d.item+" offer at $"+d.price+". Visitors should be able to reserve one and see confirmation.";
+  const title="Shift "+(p.siteStage+1)+" of 3 · "+siteStages[p.siteStage];
+  if(step===0){npc(title,name,brief+" "+["Sketch what a customer needs to see.","Follow the path a visitor takes to reserve.","Test an order and try to break the stock counter."][p.siteStage],'<button class="primary" data-site-brief="1">Take the brief</button>');return;}
+  if(step===2){npc(title,name,["Your plan is ready for my review.","The booking path works from start to finish.","Your checkout passed every test. Ready to launch?"][p.siteStage],'<button class="primary" data-site-submit="1">'+["Show the plan","Demo the links","Launch and collect $100"][p.siteStage]+'</button>');return;}
+  const q=websiteQuestions(job)[job.solved];
+  const offset=(job.client+job.solved+p.siteStage)%3;
+  const choices=[offset,(offset+1)%3,(offset+2)%3].map(i=>'<button class="secondary" data-site-pick="'+i+'">'+q[i+3]+'</button>').join("");
+  const completed=websiteQuestions(job).slice(0,job.solved).map(q=>q[q[1]+3]);
+  const preview=p.siteStage===0?'<div class="plan"><small>Phone preview</small><h3>'+name+'</h3>'+[0,1,2].map((n)=>'<p>'+(completed[n]??["[ Page title ]","[ Offer ]","[ Button ]"][n])+'</p>').join("")+'</div>':p.siteStage===1?'<div class="plan"><small>Visitor path</small><p>'+["Home",...completed,"?"].join(" → ")+'</p></div>':'<div class="plan"><small>Test checkout</small><h3>'+d.item+' · $'+d.price+'</h3><p>'+completed.length+' of 3 tests passed</p></div>';
+  npc(title,name,brief,preview+'<p><strong>Check '+(job.solved+1)+' of 3</strong> · '+q[0]+'</p>'+(hint?'<p role="status">Try again. '+hint+'</p>':'')+choices);
 }

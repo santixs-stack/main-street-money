@@ -15,11 +15,12 @@ const businesses = {
   devices: { name: "Device setup", icon: "📱", unit: "device setups", model: "service", tech: true, setup: 2800, fixed: 450, cost: 250, batch: 4, demand: 3, prices: [1200, 1600, 2000, 2400], standard: 1600, sensitivity: .25, timeDivisor: 4, description: "Set up devices, printers and apps for customers. Buy a basic toolkit and pay for supplies per job." },
 };
 
+const websiteFee=10000;
 const clientProjects = {
   web: [
-    { name: "Fern & Flour Bakery", task: "Update the menu, hours and photo gallery on the bakery’s website.", units: 3, budget: 6000 },
-    { name: "Cedar Lane Books", task: "Add a book club page and an events page to the store’s website.", units: 2, budget: 3800 },
-    { name: "Main Street Bikes", task: "Update the home page, repair prices, photos and contact information.", units: 4, budget: 8500 },
+    { name: "Fern & Flour Bakery", task: "Build a cookie box reservation page, connect the order form and test checkout.", units: 3, budget: websiteFee },
+    { name: "Cedar Lane Books", task: "Build a book club ticket page, connect the booking form and test the seat limit.", units: 2, budget: websiteFee },
+    { name: "Main Street Bikes", task: "Build a tune-up booking page, connect the repair form and test appointment limits.", units: 4, budget: websiteFee },
   ],
   design: [
     { name: "Main Street Bikes", task: "Make a window sign, a flyer and two social graphics for a helmet sale.", units: 4, budget: 7400 },
@@ -109,7 +110,7 @@ function newRun() {
   [deck[0], deck[sunny]] = [deck[sunny], deck[0]];
   return {
     foodToday:"cooked", day: 1, cash: START, prices: Object.fromEntries(Object.entries(stocks).map(([symbol, stock]) => [symbol, stock.price])),
-    shares: emptyStocks(), changes: emptyStocks(), opened: {}, inventory: {}, plans: {}, deck, log: [], trades: [],
+    shares: emptyStocks(), averageCost: emptyStocks(), changes: emptyStocks(), opened: {}, inventory: {}, plans: {}, deck, log: [], trades: [],
     meal: "cook", desk: false, deskToday: 0, billsOwed: 0,
     goal: FIRST_GOAL, goalsReached: 0, totals: emptyTotals(), clientsServed: {},
     work: {}, ownerShifts: 0, garden: null, townActions: [], snackToday: false,
@@ -128,7 +129,7 @@ function load() {
     }));
     return {
       ...newRun(),
-      cash: saved.cash, prices: saved.prices, shares: saved.shares, changes: saved.changes,
+      cash: saved.cash, prices: saved.prices, shares: saved.shares, averageCost:saved.averageCost, changes: saved.changes,
       opened: saved.opened, inventory: saved.inventory ?? { crafts: saved.carry ?? 0 },
       meal: saved.meal, desk: saved.desk, billsOwed: saved.billsOwed,
       log: history, goal: saved.goal ?? FIRST_GOAL, goalsReached: saved.goalsReached ?? 0,
@@ -139,7 +140,28 @@ function load() {
   return newRun();
 }
 
+function recoverAverageCosts(saved){
+  const trades=[...(saved.log??[])].reverse().flatMap(entry=>entry.trades??[]).concat(saved.trades??[]);
+  const averages={};
+  for(const symbol of Object.keys(stocks)){
+    const history=[];
+    for(const line of trades){
+      const match=/^(Bought|Sold) 1 share of (\w+) at \$([\d,.]+)$/.exec(line);
+      if(match && match[2]===symbol)history.push({buy:match[1]==="Bought",cost:Math.round(Number(match[3].replaceAll(",",""))*100)});
+    }
+    let qty=saved.shares[symbol]-history.reduce((n,t)=>n+(t.buy?1:-1),0);
+    let avg=qty===0?0:null;
+    for(const trade of history){
+      if(trade.buy && avg!==null)avg=(avg*qty+trade.cost)/(qty+1);
+      qty+=trade.buy?1:-1;
+      if(qty===0)avg=0;
+    }
+    averages[symbol]=avg;
+  }
+  return averages;
+}
 let state = load();
+state.averageCost??=recoverAverageCosts(state);
 // Keep owner shifts that were already booked in older saves.
 if (!state.foodToday && Object.values(state.plans).some(plan=>plan.staff==="owner")) state.foodToday="cooked";
 function recordPrices() {
@@ -164,7 +186,7 @@ function save() {
 
 function clientFor(id) {
   const offers = clientProjects[id];
-  return offers?.[(state.day - 1) % offers.length];
+  return offers?.[id==="web" && state.siteJob ? state.siteJob.client : (state.day - 1) % offers.length];
 }
 
 function estimate(id, unitPrice, staffing, meal = state.meal, client = false) {
@@ -176,7 +198,8 @@ function estimate(id, unitPrice, staffing, meal = state.meal, client = false) {
   const supplies = newUnits * business.cost;
   const demand = Math.round(business.demand - (unitPrice - business.standard) / 100 * business.sensitivity);
   const wages = staffing === "worker" || state.plans[id]?.helper ? WORKER_PAY : 0;
-  return { setup, existing, newUnits, supplies, demand, capacity, wages, total: setup + business.fixed + supplies + wages };
+  const projectFee=id==="web" && client ? (state.plans.web?.client && state.plans.web.till?.sold ? state.plans.web.till.last?.amount??websiteFee : websiteFee) : 0;
+  return { projectFee, setup, existing, newUnits, supplies, demand, capacity, wages, total: setup + business.fixed + supplies + wages };
 }
 
 function bookingFee(id) {
@@ -186,6 +209,11 @@ function bookingFee(id) {
 let bookingEffect;
 function bookShift(id, choices) {
   const previous = state.plans[id];
+  if(id==="web" && choices.client){
+    if(choices.staff!=="owner")return;
+    state.siteJob??={client:(state.day-1)%clientProjects.web.length,stage:0,solved:0};
+    choices={...choices,siteStage:state.siteJob.stage};
+  }
   const paid = bookingFee(id);
   const charge = paid - (previous?.paid ?? 0);
   state.cash -= charge;
@@ -195,7 +223,7 @@ function bookShift(id, choices) {
 }
 
 function businessOutcome(business, plan, unitPrice, sold, usedSupplies=0) {
-  const sales = unitPrice * sold;
+  const sales = sold && plan.projectFee ? plan.projectFee : unitPrice * sold;
   const unitCosts = sold * business.cost;
   const supplySpend = business.model === "service" ? Math.max(unitCosts,usedSupplies) : plan.supplies;
   const fixedSpend = plan.setup + business.fixed + plan.wages;
@@ -255,6 +283,7 @@ function closeDay() {
     if (project && sold===project.units) state.clientsServed[project.name] = (state.clientsServed[project.name] ?? 0) + 1;
     return { id, ...result, prepaid:state.plans[id].paid??0, helper:!!state.plans[id].helper, client: project?.name, equipment:plan.setup };
   });
+  if(state.siteJob?.delivered)delete state.siteJob;
   delete state.expense;
   const afterBills = state.cash + (surprise?.paid ? surprise.cost : 0) + home.net + home.desk - townChange - state.billsOwed;
   state.cash = Math.max(0, afterBills);
@@ -309,6 +338,9 @@ function trade(symbol, direction) {
   const quote = state.prices[symbol];
   if (direction === 1 && spendable() < quote) return;
   if (direction === -1 && state.shares[symbol] < 1) return;
+  const qty=state.shares[symbol],avg=state.averageCost[symbol];
+  if(direction===1 && (!qty || avg!=null))state.averageCost[symbol]=((avg??0)*qty+quote)/(qty+1);
+  if(direction===-1 && qty===1)state.averageCost[symbol]=0;
   state.cash -= quote * direction;
   state.shares[symbol] += direction;
   const message = (direction === 1 ? "Bought" : "Sold") + " 1 share of " + symbol + " at " + money(quote);
@@ -364,10 +396,12 @@ function renderBusiness() {
   const project = useClient ? clientFor(selected) : null;
   const plan = estimate(selected, price, staff, state.meal, useClient);
   const busy = ownerBusy(selected);
-  const workerAllowed = canHire() || booking?.staff === "worker";
+  const workerAllowed = !(project && selected==="web") && (canHire() || booking?.staff === "worker");
   const available = state.cash + (booking?.paid ?? 0) - reserved(state.meal, selected) - homeReserve();
-  const count = project?.units ?? Math.max(0, Math.min(plan.capacity, plan.demand));
-  const forecast = businessOutcome(business, plan, price, count);
+  const buildingSite=project && selected==="web";
+  const stage=state.siteJob?.stage??0;
+  const count = buildingSite && stage<2 ? 0 : project?.units ?? Math.max(0, Math.min(plan.capacity, plan.demand));
+  const forecast = businessOutcome(business, plan, price, count,buildingSite?plan.supplies:0);
   const overBudget = project && forecast.sales > project.budget;
   const service = business.model === "service";
   const breakEven = Math.ceil(service ? (plan.total - plan.supplies) / (price - business.cost) : plan.total / price);
@@ -381,17 +415,17 @@ function renderBusiness() {
       return `<button class="business" id="biz-${id}" data-business="${id}" data-model="${item.model}" aria-pressed="${id === selected}"><span class="icon" aria-hidden="true">${item.icon}</span><strong>${item.name}</strong><small class="booking-state${shift ? " booked" : ""}">${shift ? (shift.staff === "owner" ? "Booked · You" : "Booked · Worker") : "Unbooked"}</small>${!shift && !state.opened[id] ? `<small>${money(item.setup)} to start</small>` : ""}</button>`;
     }).join("")}</div>
     ${booking?.till ? `<div class="plan"><h3>${business.name}</h3><p>${shiftCaption(selected,state.work[selected]??0)}</p><p>Prices are set for this shift. Return to the jobsite to serve customers.</p><button class="secondary" id="go-work">Enter jobsite</button></div>` : `<div class="plan">
-      <div class="plan-top"><h3>${business.name}</h3><label for="price">Price each <select id="price">${business.prices.map(value => '<option value="' + value + '"' + (value === price ? " selected" : "") + '>' + money(value) + '</option>').join("")}</select></label></div>
+      <div class="plan-top"><h3>${business.name}</h3>${project && selected==="web" ? "<strong>$100 website project</strong>" : `<label for="price">Price each <select id="price">${business.prices.map(value => '<option value="' + value + '"' + (value === price ? " selected" : "") + '>' + money(value) + '</option>').join("")}</select></label>`}</div>
       <p class="hint">${business.description}</p>
-      ${business.tech ? `<div class="staff-picker project-box">${project ? `<h3>${project.name}</h3><p class="hint">${project.task}</p><p class="hint">${project.units} ${business.unit} at ${money(price)} each. Budget ${money(project.budget)}.</p><button class="secondary" id="walk-ins">Switch to regular orders</button>` : '<p class="hint">Take regular orders or quote a project for a client.</p><button class="secondary" id="open-clients">See client projects</button>'}</div>` : ""}
-      <div class="staff-picker"><label for="staff">Who works the shift? <select id="staff"><option value="owner" ${staff === "owner" ? "selected" : ""} ${busy ? "disabled" : ""}>${busy ? (ownerLimit() ? "You · schedule full" : "You · eat lunch first") : "You · no wage"}</option><option value="worker" ${staff === "worker" ? "selected" : ""} ${workerAllowed ? "" : "disabled"}>Hire a worker · ${money(WORKER_PAY)}</option></select></label><p class="hint">Workers earn ${money(HOURLY_WAGE)} an hour for ${SHIFT_HOURS} hours, even on a slow day.</p>${workerAllowed ? "" : `<p class="hint">Hiring opens after ${HIRE_SHIFTS} owner shifts and ${money(HIRE_CASH)} cash. Shifts finished: ${state.ownerShifts}.</p>`}</div>
+      ${business.tech ? `<div class="staff-picker project-box">${project ? `<h3>${project.name}</h3><p class="hint">${project.task}</p><p class="hint">${project.units} ${business.unit} ${selected==="web"?"across three personal shifts. Plan the site, connect the pages, then test and launch. Collect $100 at launch.":"at "+money(price)+" each. Budget "+money(project.budget)+"."}</p><button class="secondary" id="walk-ins">Switch to regular orders</button>` : '<p class="hint">Take regular orders or quote a project for a client.</p><button class="secondary" id="open-clients">See client projects</button>'}</div>` : ""}
+      <div class="staff-picker"><label for="staff">Who works the shift? <select id="staff"><option value="owner" ${staff === "owner" ? "selected" : ""} ${busy ? "disabled" : ""}>${busy ? (ownerLimit() ? "You · schedule full" : "You · eat lunch first") : "You · no wage"}</option><option value="worker" ${staff === "worker" ? "selected" : ""} ${workerAllowed ? "" : "disabled"}>Hire a worker · ${money(WORKER_PAY)}</option></select></label><p class="hint">Workers earn ${money(HOURLY_WAGE)} an hour for ${SHIFT_HOURS} hours, even on a slow day.</p>${buildingSite ? "<p class='hint'>The client needs you for each review.</p>" : workerAllowed ? "" : `<p class="hint">Hiring opens after ${HIRE_SHIFTS} owner shifts and ${money(HIRE_CASH)} cash. Shifts finished: ${state.ownerShifts}.</p>`}</div>
       <dl><div><dt>Equipment · one time</dt><dd>${money(plan.setup)}</dd></div><div><dt>Daily operating fee</dt><dd>${money(business.fixed)}</dd></div><div><dt>${service ? "Supplies budget for up to " : "Supplies for "}${plan.newUnits} ${business.unit}${plan.existing ? " · " + plan.existing + " carried over" : ""}</dt><dd>${money(plan.supplies)}</dd></div><div><dt>Worker wages</dt><dd>${money(plan.wages)}</dd></div><div><dt>Total shift budget</dt><dd>${money(plan.total)}</dd></div></dl>
-      <p class="hint">Pay ${money(bookingFee(selected) - (booking?.paid ?? 0))} when you book. This covers equipment and the daily fee.</p><div class="forecast"><h3>${project ? "Quote breakdown" : "Typical day at this price"}</h3><p class="hint">${count} ${business.unit} · ${money(forecast.sales)} in sales · ${money(forecast.spend)} in cash costs</p><p class="hint">Business profit after costs <strong class="${forecast.profit < 0 ? "is-bad" : "is-good"}">${signed(forecast.profit)}</strong>${forecast.cashChange !== forecast.profit ? ` · Cash change ${signed(forecast.cashChange)}` : ""}</p>
+      <p class="hint">Pay ${money(bookingFee(selected) - (booking?.paid ?? 0))} when you book. This covers equipment and the daily fee.</p><div class="forecast"><h3>${buildingSite ? "This shift’s budget" : project ? "Quote breakdown" : "Typical day at this price"}</h3><p class="hint">${count} ${business.unit} · ${money(forecast.sales)} in sales · ${money(forecast.spend)} in cash costs</p><p class="hint">Business profit after costs <strong class="${forecast.profit < 0 ? "is-bad" : "is-good"}">${signed(forecast.profit)}</strong>${forecast.cashChange !== forecast.profit ? ` · Cash change ${signed(forecast.cashChange)}` : ""}</p>
       ${forecast.profit < 0 && plan.wages ? '<p class="hint">Try working the shift yourself to save on wages.</p>' : ""}
-      ${plan.setup ? `<p class="hint">At the same sales, profit after this one-time equipment purchase would be ${signed(forecast.profit + plan.setup)} on a later day.</p>` : ""}</div>
+      ${plan.setup && !buildingSite ? `<p class="hint">At the same sales, profit after this one-time equipment purchase would be ${signed(forecast.profit + plan.setup)} on a later day.</p>` : ""}</div>
       ${project ? (overBudget ? '<p class="hint is-bad">This quote is above the client’s budget. Try a lower price per item.</p>' : "") : `<p class="hint">Sell <strong>${breakEven} ${business.unit}</strong> to earn back today’s cash costs${breakEven > plan.capacity ? " (above today’s capacity)" : ""}. Town news changes actual sales.</p>`}
       ${plan.total > available && !isBooked ? `<p class="hint is-bad">You have ${money(Math.max(0, available))} available for this business after your other set-asides.</p>` : ""}
-      <footer>${isBooked ? `<span class="booked-label" role="status">${business.name} booked</span>` : `<button class="primary" id="book" data-book="${selected}" ${overBudget || plan.total > available || (staff === "owner" && busy) || (staff === "worker" && !workerAllowed) ? "disabled" : ""}>${project ? `Send quote &amp; book ${business.name}` : booking ? `Update ${business.name} booking` : `Book ${business.name}`}</button>`}
+      <footer>${isBooked ? `<span class="booked-label" role="status">${business.name} booked</span>` : `<button class="primary" id="book" data-book="${selected}" ${overBudget || plan.total > available || (staff === "owner" && busy) || (staff === "worker" && !workerAllowed) ? "disabled" : ""}>${project && selected==="web" ? "Book website shift "+(stage+1)+" of 3" : project ? `Send quote &amp; book ${business.name}` : booking ? `Update ${business.name} booking` : `Book ${business.name}`}</button>`}
       ${booking && !booking.till ? `<button class="secondary" id="cancel-booking" data-cancel="${selected}">Cancel ${business.name} booking</button>` : ""}</footer>
       ${booking ? (booking.staff === "owner" ? `<p class="hint">Customers pay at handoff. Any remaining costs come out at bedtime.</p><button class="secondary" id="go-work">Enter jobsite</button>` : '<p class="hint">Your employee will finish the shift when the day ends.</p>') : ""}
     </div>`}`;
@@ -403,11 +437,17 @@ function renderClients() {
     const project = clientFor(id);
     const booked = state.plans[id]?.client;
     const returning = state.clientsServed[project.name] > 0;
-    return `<article class="stock client-card"><div><span class="symbol">${businesses[id].name}</span><h3>${project.name}</h3><p>${project.task}</p></div><div class="quote"><strong>${money(project.budget)}</strong><span class="trade-info">Budget</span></div>
-    <div class="trade"><span class="trade-info">${booked ? "Booked" : returning ? "Returning client" : "Due today"}</span><button class="secondary" id="project-${id}" data-project="${id}">${booked ? "View booking" : "Plan a quote"}</button></div></article>`;
+    return `<article class="stock client-card"><div><span class="symbol">${businesses[id].name}</span><h3>${project.name}</h3><p>${project.task}</p></div><div class="quote"><strong>${money(project.budget)}</strong><span class="trade-info">${id==="web"?"Pays on delivery":"Budget"}</span></div>
+    <div class="trade"><span class="trade-info">${id==="web" ? (booked?"Website shift booked":"Website shift "+((state.siteJob?.stage??0)+1)+" of 3") : returning ? "Returning client" : "Due today"}</span><button class="secondary" id="project-${id}" data-project="${id}">${booked ? "View booking" : id==="web"?"Plan $100 website job":"Plan a quote"}</button></div></article>`;
   }).join("")}</div>`;
 }
 
+function holdingStats(symbol){
+  const qty=state.shares[symbol];if(!qty)return "";
+  const avg=state.averageCost[symbol];if(avg==null)return "<br>Purchase history incomplete · Average cost unavailable";
+  const change=state.prices[symbol]-avg,delta=Math.round(qty*change);
+  return "<br>Average paid "+money(avg)+" per share<br><strong class='"+(delta<0?"is-bad":"is-good")+"'>"+(delta<0?"Loss":delta>0?"Gain":"Break even")+" "+money(Math.abs(delta))+" ("+(100*Math.abs(change)/avg).toFixed(1)+"%)</strong> on shares you own";
+}
 function renderMarket() {
   return `
     <h2 class="section-title">Trade in the stock market</h2><p class="muted">A share is a piece of a company. A fund spreads your money across companies. Both can lose value.</p><p>Each candle shows one simulated hour. Green closed higher or flat. Red closed lower. The thin line shows the highest and lowest prices. Quotes update after sleep. Early history marked * comes from before your first day.</p>
@@ -416,7 +456,7 @@ function renderMarket() {
       const change = state.changes[symbol];
       const changeLabel = state.log.length ? (change > 0 ? "+" : "") + (change * 100).toFixed(1) + "%" : "Opening price";
       return `<article class="stock"><div><span class="symbol">${symbol}</span><h3>${stock.name}</h3><p>${stock.description}</p></div><div class="quote"><strong>${money(state.prices[symbol])}</strong><span class="${change < 0 ? "down" : "up"}">${changeLabel}</span></div>
-        ${stockChart(symbol)}<div class="trade"><span class="trade-info">You own ${state.shares[symbol]} · ${money(state.shares[symbol] * state.prices[symbol])}</span><div class="trade-actions">
+        ${stockChart(symbol)}<div class="trade"><span class="trade-info">You own ${state.shares[symbol]} · ${money(state.shares[symbol] * state.prices[symbol])}${holdingStats(symbol)}</span><div class="trade-actions">
         <button class="secondary" id="buy-${symbol}" data-trade="1" data-symbol="${symbol}" aria-label="Buy one share of ${stock.name}" ${spendable() < state.prices[symbol] ? "disabled" : ""}>Buy 1</button>
         <button class="secondary" id="sell-${symbol}" data-trade="-1" data-symbol="${symbol}" aria-label="Sell one share of ${stock.name}" ${state.shares[symbol] === 0 ? "disabled" : ""}>Sell 1</button>
         </div></div></article>`;
@@ -514,7 +554,7 @@ function selectBusiness(id, client = state.plans[id]?.client ?? false) {
   selected = id;
   useClient = client;
   price = state.plans[id]?.price ?? businesses[id].standard;
-  staff = state.plans[id]?.staff ?? (ownerBusy(id) && canHire() ? "worker" : "owner");
+  staff = client && id==="web" ? "owner" : state.plans[id]?.staff ?? (ownerBusy(id) && canHire() ? "worker" : "owner");
 }
 
 document.addEventListener("click", event => {
@@ -562,7 +602,8 @@ document.addEventListener("click", event => {
     const id = button.dataset.book;
     if (state.plans[id]?.till || id !== selected || (staff === "owner" && ownerBusy(id)) || (staff === "worker" && !canHire() && state.plans[id]?.staff !== "worker")) return;
     const project = useClient ? clientFor(id) : null;
-    if (project && price * project.units > project.budget) return;
+    if (project && id==="web" && staff!=="owner")return;
+    if (project && id!=="web" && price * project.units > project.budget) return;
     if (estimate(id, price, staff, state.meal, useClient).total + reserved(state.meal, id) + homeReserve() > state.cash + (state.plans[id]?.paid ?? 0)) return;
     const prior = state.plans[id];
     if (prior && (prior.staff !== staff || Boolean(prior.client) !== useClient)) delete state.work[id];
