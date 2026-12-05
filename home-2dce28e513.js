@@ -26,11 +26,33 @@ function lunchPlanner(){
     actionButton("Order lunch · $7 · 2 shifts","order-food",!affordable)+
     (bill?'<button class="secondary" id="read-bill">Read bill</button>':""));
 }
+function morningAgenda(){
+  const ready=ownerLimit()>0;
+  const owned=Object.keys(businesses).filter(id=>state.opened[id] || state.plans[id]);
+  const tasks=[];
+  if(!ready)tasks.push("Make or order lunch to pick how many shifts you can work.");
+  if(state.siteJob && !state.siteJob.delivered)tasks.push(clientFor("web").name+" website · "+(state.work.web===3?"Today’s work is done.":"Next up: "+siteStages[state.siteJob.stage]+"."));
+  if(state.expense && !state.expense.paid)tasks.push(state.expense.name+" · "+money(state.expense.cost)+" due at bedtime.");
+  if(state.garden && !state.garden.watered && state.garden.water<3)tasks.push("Water your herbs in the garden.");
+  if(state.garden?.water>=3)tasks.push("Your herbs are ready to pick and sell.");
+  const labels=owned.map(id=>businesses[id].name+(state.plans[id]?(state.plans[id].staff==="worker"?" · employee booked":shiftReady(id,state.plans[id])?" · finished":" · your shift booked"):""));
+  const buttons=(ready?'<button class="primary" data-town-tab="business">Choose a shift</button>':'<button class="primary" id="agenda-lunch">Plan lunch</button>')+
+    (state.siteJob && !state.siteJob.delivered?'<button class="secondary" data-town-tab="clients">See client project</button>':"")+
+    (state.expense && !state.expense.paid?'<button class="secondary" id="read-bill">Read bill</button>':"");
+  npc("Your day "+state.day+" plan","Morning at home",
+    "<strong>Your businesses</strong><br>"+(labels.join(" · ")||"Visit a shop to start your first business.")+
+    "<br><br><strong>Things to do</strong><br>"+(tasks.length?tasks.join("<br>"):"Choose where you want to work today.")+
+    (ready?"<br>Lunch is ready. You have "+ownerLimit()+" personal shift"+(ownerLimit()===1?"":"s")+" today.":""),buttons);
+}
+document.addEventListener("click",event=>{
+  if(event.target.closest("button")?.id==="agenda-lunch")lunchPlanner();
+});
 function finishLunch(food){
   state.foodToday=food;
-  const job=state.lunchStop?.day===state.day ? state.lunchStop.id : "cookies";
+  const job=state.lunchStop?.day===state.day ? state.lunchStop.id : state.day<=2 ? "cookies" : null;
   delete state.lunchStop;
   state.noteDay=state.day;save();openTown();
+  if(!job){morningAgenda();return;}
   const yesterday=state.log[0]?.businesses?.find(b=>b.id==="cookies");
   npc("Lunch is ready!","Apartment kitchen",
     (food==="cooked"?"You cooked lunch. You have time for one shift.":"You picked up lunch. You have time for two shifts.")+

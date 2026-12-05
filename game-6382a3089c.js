@@ -444,9 +444,16 @@ function renderClients() {
 
 function holdingStats(symbol){
   const qty=state.shares[symbol];if(!qty)return "";
-  const avg=state.averageCost[symbol];if(avg==null)return "<br>Purchase history incomplete · Average cost unavailable";
-  const change=state.prices[symbol]-avg,delta=Math.round(qty*change);
-  return "<br>Average paid "+money(avg)+" per share<br><strong class='"+(delta<0?"is-bad":"is-good")+"'>"+(delta<0?"Loss":delta>0?"Gain":"Break even")+" "+money(Math.abs(delta))+" ("+(100*Math.abs(change)/avg).toFixed(1)+"%)</strong> on shares you own";
+  const avg=state.averageCost[symbol],price=state.prices[symbol];
+  const known=Number.isFinite(avg) && avg>0;
+  const delta=known?Math.round((price-avg)*qty):0;
+  const result=delta>0?"Gain":delta<0?"Loss":"Break even";
+  return `<section class="holding" aria-label="Your ${symbol} shares"><strong>You own ${qty} ${qty===1?"share":"shares"} worth ${money(qty*price)}</strong>
+    <dl><div><dt>Average cost per share</dt><dd>${known?money(avg):"Unknown"}</dd></div>
+    <div><dt>Current price per share</dt><dd>${money(price)}</dd></div>
+    <div><dt>Gain or loss on your shares</dt><dd class="${known && delta<0?"is-bad":"is-good"}">${known?result+" "+money(Math.abs(delta))+" ("+(Math.abs(price-avg)*100/avg).toFixed(1)+"%)":"Unknown"}</dd></div></dl>
+    ${known?"":"<small>Your saved trade history is missing a purchase price.</small>"}</section>`;
+
 }
 function renderMarket() {
   return `
@@ -456,7 +463,7 @@ function renderMarket() {
       const change = state.changes[symbol];
       const changeLabel = state.log.length ? (change > 0 ? "+" : "") + (change * 100).toFixed(1) + "%" : "Opening price";
       return `<article class="stock"><div><span class="symbol">${symbol}</span><h3>${stock.name}</h3><p>${stock.description}</p></div><div class="quote"><strong>${money(state.prices[symbol])}</strong><span class="${change < 0 ? "down" : "up"}">${changeLabel}</span></div>
-        ${stockChart(symbol)}<div class="trade"><span class="trade-info">You own ${state.shares[symbol]} · ${money(state.shares[symbol] * state.prices[symbol])}${holdingStats(symbol)}</span><div class="trade-actions">
+        ${stockChart(symbol)}${holdingStats(symbol)}<div class="trade"><span class="trade-info">${state.shares[symbol]?"Trade shares":"You own 0 shares"}</span><div class="trade-actions">
         <button class="secondary" id="buy-${symbol}" data-trade="1" data-symbol="${symbol}" aria-label="Buy one share of ${stock.name}" ${spendable() < state.prices[symbol] ? "disabled" : ""}>Buy 1</button>
         <button class="secondary" id="sell-${symbol}" data-trade="-1" data-symbol="${symbol}" aria-label="Sell one share of ${stock.name}" ${state.shares[symbol] === 0 ? "disabled" : ""}>Sell 1</button>
         </div></div></article>`;
