@@ -72,7 +72,7 @@ function finishOrder(id){
   if(Date.now()<t.arrival+850){announce("Your next customer is coming.");return;}
   const count=orderSize(id,plan);
   if(count<=0)return;
-  const amount=id==="web" && plan.client ? websiteFee : count*plan.price;
+  const amount=id==="web" && plan.client ? clientFor("web").budget : count*plan.price;
   t.sold+=count;t.orders++;state.cash+=amount;
   t.last={amount,count,time:Date.now()};t.arrival=Date.now();
   state.work[id]=t.sold===t.target?3:businesses[id].model==="service"?0:2;
@@ -122,7 +122,7 @@ function drawPayment(ctx,id){
 }
 function shiftCaption(id,step){
   const p=state.plans[id],t=p?.till;if(!t)return "";
-  if(p.siteStage!=null)return "Website shift "+(p.siteStage+1)+" of 3 · "+(step===3?(p.siteStage===2?"Launched · $100 paid":"Saved · Return another day"):"$100 due at launch");
+  if(p.siteStage!=null)return "Website shift "+(p.siteStage+1)+" of 3 · "+(step===3?(p.siteStage===2?"Launched · "+money(t.last.amount)+" paid":"Saved · Return another day"):money(clientFor("web").budget)+" due at launch");
   const tally=t.sold+" / "+t.target+" "+businesses[id].unit+" · "+money(id==="web" && p.client && t.sold ? t.last.amount : t.sold*p.price)+" in sales";
   if(id==="cookies"){
     if(step===1 && p.helperReady)return "Lee is baking. Collect the tray at the oven when it is ready.";
@@ -145,8 +145,8 @@ function quickOffer(id){
   const b=businesses[id],price=b.standard,plan=estimate(id,price,"owner");
   const canBook=!ownerBusy(id)&&spendable()>=plan.total;
   npc(id==="dogs"?"Will you walk "+dogName()+"?":id==="cookies"?"Bake with Fern":b.name,id==="dogs"?"Maya · Pip’s owner":id==="cookies"?"Fern · baker":"Customer request",
-    "Customers pay "+money(price)+" per "+({dogs:"walk",cookies:"cookie",car:"wash"}[id]||"unit")+". Pay "+money(bookingFee(id))+" now for equipment and today’s fee. Keep up to "+money(plan.total-bookingFee(id))+" for supplies. "+shiftStatus(),
-    (canBook?`<button class="primary" data-accept="${id}">Take this shift</button>`:"")+`<button class="secondary" data-town-business="${id}">Change price or staffing</button>`+(id==="web"?'<button class="secondary" data-town-tab="clients">Website client projects · $100</button>':""));
+    "Customers pay "+money(price)+" per "+({dogs:"walk",cookies:"cookie",car:"wash"}[id]||"unit")+". Pay "+money(bookingFee(id))+" now for equipment and "+dailyFeeNames[id].toLowerCase()+". Keep up to "+money(plan.total-bookingFee(id))+" for supplies. "+shiftStatus()+(id==="yard" && plan.capacity===3?" Neighbors booked on the same route. You can fit a third yard.":""),
+    (canBook?`<button class="primary" data-accept="${id}">Take this shift</button>`:"")+`<button class="secondary" data-town-business="${id}">Change price or staffing</button>`+(id==="web"?'<button class="secondary" data-town-tab="clients">Website client projects</button>':""));
 }
 function openingNote(){
   if(state.day>=3 && state.noteDay!==state.day && !state.foodToday){

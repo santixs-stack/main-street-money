@@ -38,27 +38,34 @@ function payForWork(plan,amount){
 }
 function buySupplies(id,plan){
   const b=businesses[id],t=plan.till;
+  if(plan.siteStage!=null && (state.siteJob.assetsPaid || plan.siteStage>0))return;
   const units=b.model==="service"?orderSize(id,plan):estimate(id,plan.price,plan.staff).newUnits;
   const key=b.model==="service"?t.orders:0;
   if(plan.purchaseOrder===key || !units)return;
   const amount=units*b.cost;
+  if(plan.siteStage!=null)state.siteJob.assetsPaid=true;
   payForWork(plan,amount);
   plan.purchaseOrder=key;
   plan.materialSpend=(plan.materialSpend??0)+amount;
 }
+function helperProfit(id){
+  const p=state.plans[id];
+  const terms=estimate(id,p.price,"worker",state.meal,p.client);
+  return businessOutcome(businesses[id],terms,p.price,p.till.target,p.materialSpend).profit;
+}
 function productionWindow(id){
   const b=businesses[id],existing=state.inventory[id]??0;
-  const sizes=[...new Set([existing,Math.max(existing,(id==="cookies"?16:Math.ceil(b.batch*.55))),b.batch])].filter(n=>n>0);
+  const sizes=[...new Set([existing,Math.max(existing,(id==="cookies"?16:Math.ceil(b.batch*.55))),...(id==="cookies"?[22]:[]),b.batch])].filter(n=>n>0);
   const msg=b.model==="inventory"?"You have "+existing+" on the shelf. How many do you want ready to sell?":"How much will you make today? Leftovers spoil when you close.";
   npc(b.name,b.model==="inventory"?"Stockroom":"Ingredients",msg+" "+weatherFor(state.day).icon+" "+weatherFor(state.day).name+" today. At your price, plan for about "+expectedRange(requestedUnits(id,state.plans[id].price,false),2)+" "+b.unit+".",sizes.map(size=>'<button class="primary" data-stock-size="'+size+'">'+size+' '+b.unit+' · Pay '+money((size-existing)*b.cost)+'</button>').join(""));
 }
 function shiftSummary(id){
   const p=state.plans[id],b=businesses[id],t=p.till;
   if(p.siteStage!=null && p.siteStage<2 && state.work.web===3){
-    npc(["Plan approved","Links approved"][p.siteStage],clientFor("web").name,"Shift "+(p.siteStage+1)+" of 3 is done. Your work is saved. Come back another day and book the next website shift. The client pays $100 at launch.",'<button class="primary" id="evening-home">Go home</button>');return;
+    npc(["Plan approved","Links approved"][p.siteStage],clientFor("web").name,"Shift "+(p.siteStage+1)+" of 3 is done. Your work is saved. Come back another day and book the next website shift. The client pays "+money(clientFor("web").budget)+" at launch.",'<button class="primary" id="evening-home">Go home</button>');return;
   }
   const terms=estimate(id,p.price,p.staff,state.meal,p.client);
-  const r=businessOutcome(b,terms,p.price,t.sold);
+  const r=businessOutcome(b,terms,p.price,t.sold,p.materialSpend);
   const cost=r.sales-r.profit;
   let message=t.sold+" "+b.unit+" · Sales "+money(r.sales)+" · Costs "+money(cost)+". ";
   message+=r.profit<0?"You lost "+money(-r.profit)+".":"You kept "+money(r.profit)+" in profit.";
@@ -276,6 +283,7 @@ function websiteQuestions(job){
      ["There were "+d.stock+" spots. Someone booked "+d.hold+". What should the availability counter show?",0,"Take the bookings away from the original number.",String(left),String(d.stock),String(d.stock+d.hold)],
      ["Now try booking "+(left+1)+" spots. What should the site do?",1,"Compare the request with the number still available.","Confirm the whole order","Show only "+left+" available and let me change it","Charge for the extra spot"]]
   ];
+  if(job.fee===15000)pages[2].push(["Someone cancels a reservation for two spots. What should happen?",1,"Those spots can be booked again.","Remove two spots","Add two spots back","Close all bookings"]);
   return pages[job.stage];
 }
 function siteWorkshop(p,step,hint=""){
@@ -283,11 +291,11 @@ function siteWorkshop(p,step,hint=""){
   const brief="Our "+d.section.toLowerCase()+" page needs a "+d.item+" offer at $"+d.price+". Visitors should be able to reserve one and see confirmation.";
   const title="Shift "+(p.siteStage+1)+" of 3 · "+siteStages[p.siteStage];
   if(step===0){npc(title,name,brief+" "+["Sketch what a customer needs to see.","Follow the path a visitor takes to reserve.","Test an order and try to break the stock counter."][p.siteStage],'<button class="primary" data-site-brief="1">Take the brief</button>');return;}
-  if(step===2){npc(title,name,["Your plan is ready for my review.","The booking path works from start to finish.","Your checkout passed every test. Ready to launch?"][p.siteStage],'<button class="primary" data-site-submit="1">'+["Show the plan","Demo the links","Launch and collect $100"][p.siteStage]+'</button>');return;}
+  if(step===2){npc(title,name,["Your plan is ready for my review.","The booking path works from start to finish.","Your checkout passed every test. Ready to launch?"][p.siteStage],'<button class="primary" data-site-submit="1">'+["Show the plan","Demo the links","Launch and collect "+money(clientFor("web").budget)][p.siteStage]+'</button>');return;}
   const q=websiteQuestions(job)[job.solved];
   const offset=(job.client+job.solved+p.siteStage)%3;
   const choices=[offset,(offset+1)%3,(offset+2)%3].map(i=>'<button class="secondary" data-site-pick="'+i+'">'+q[i+3]+'</button>').join("");
   const completed=websiteQuestions(job).slice(0,job.solved).map(q=>q[q[1]+3]);
-  const preview=p.siteStage===0?'<div class="plan"><small>Phone preview</small><h3>'+name+'</h3>'+[0,1,2].map((n)=>'<p>'+(completed[n]??["[ Page title ]","[ Offer ]","[ Button ]"][n])+'</p>').join("")+'</div>':p.siteStage===1?'<div class="plan"><small>Visitor path</small><p>'+["Home",...completed,"?"].join(" → ")+'</p></div>':'<div class="plan"><small>Test checkout</small><h3>'+d.item+' · $'+d.price+'</h3><p>'+completed.length+' of 3 tests passed</p></div>';
-  npc(title,name,brief,preview+'<p><strong>Check '+(job.solved+1)+' of 3</strong> · '+q[0]+'</p>'+(hint?'<p role="status">Try again. '+hint+'</p>':'')+choices);
+  const preview=p.siteStage===0?'<div class="plan"><small>Phone preview</small><h3>'+name+'</h3>'+[0,1,2].map((n)=>'<p>'+(completed[n]??["[ Page title ]","[ Offer ]","[ Button ]"][n])+'</p>').join("")+'</div>':p.siteStage===1?'<div class="plan"><small>Visitor path</small><p>'+["Home",...completed,"?"].join(" → ")+'</p></div>':'<div class="plan"><small>Test checkout</small><h3>'+d.item+' · $'+d.price+'</h3><p>'+completed.length+' of '+websiteQuestions(job).length+' tests passed</p></div>';
+  npc(title,name,brief,preview+'<p><strong>Check '+(job.solved+1)+' of '+websiteQuestions(job).length+' </strong> · '+q[0]+'</p>'+(hint?'<p role="status">Try again. '+hint+'</p>':'')+choices);
 }
