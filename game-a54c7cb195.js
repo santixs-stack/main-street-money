@@ -281,7 +281,7 @@ function closeDay() {
     state.opened[id] = true;
     if (staffing === "owner" && shiftReady(id,state.plans[id]) && sold>0) state.ownerShifts += 1;
     if (project && sold===project.units) state.clientsServed[project.name] = (state.clientsServed[project.name] ?? 0) + 1;
-    return { id, ...result, prepaid:state.plans[id].paid??0, helper:!!state.plans[id].helper, client: project?.name, equipment:plan.setup };
+    return { id, ...result, operatingFee:business.fixed, prepaid:state.plans[id].paid??0, helper:!!state.plans[id].helper, client: project?.name, equipment:plan.setup };
   });
   if(state.siteJob?.delivered)delete state.siteJob;
   delete state.expense;
@@ -328,9 +328,45 @@ function closeDay() {
   save();
   resetAvatar();
   openTown();
-  const receipts=businessResults.map(r=>`<p><strong>${businesses[r.id].name}</strong><br>${r.sold} ${businesses[r.id].unit} · Sales ${money(r.sales)} · Costs ${money(r.spend)} (${money(r.prepaid)} already paid)<br>${r.profit<0?"Loss":"Profit"} ${money(Math.abs(r.profit))}.${r.id==="cookies"?"<br>Fern: "+cookieFeedback(r):""}${r.equipment?" Your "+money(r.equipment)+" equipment is yours to use again.":""}</p>`).join("");
-  showModal(`<h2 id="dialog-title">Day ${entry.day} receipt</h2>${receipts||"<p>No business sales today.</p>"}${surprise?`<p>${surprise.name} · ${money(surprise.cost)} · ${surprise.paid?"Paid from "+surprise.paid:"Settled with today’s bills"}.</p>`:""}${entry.billsOwed?`<p>Still owed: ${money(entry.billsOwed)}. This carries into tomorrow.</p>`:""}${entry.savings?`<p>Bank interest +${money(entry.savingsInterest)} · Savings ${money(entry.savings)}</p>`:""}<p>Wallet after bills · ${money(state.cash)}</p><button class="primary" id="wake-note">Start day ${state.day}</button>`);
+  showDailyReceipt(entry, true);
+}
 
+function receiptRow(label, amount, style=""){
+  return `<div class="receipt-row ${style}"><dt>${label}</dt><dd>${money(amount)}</dd></div>`;
+}
+
+function showDailyReceipt(entry, waking=false){
+  const shifts=entry.businesses;
+  const sales=shifts.reduce((sum,r)=>sum+r.sales,0);
+  const profit=shifts.reduce((sum,r)=>sum+r.profit,0);
+  const resultLabel=profit<0?"Net loss":profit>0?"Net profit":"Break even";
+  const shiftDetails=shifts.map(r=>{
+    const b=businesses[r.id];
+    const costs=r.sales-r.profit;
+    const items=r.operatingFee==null?receiptRow("Business costs",-costs):
+      receiptRow(b.model==="inventory"?"Cost of items sold":"Supplies used",-(costs-r.operatingFee-r.wages-r.equipment))+
+      receiptRow("Operating fee",-r.operatingFee)+(r.equipment?receiptRow("New equipment",-r.equipment):"")+
+      (r.wages?receiptRow("Worker pay",-r.wages):"");
+    return `<details class="receipt-shift"><summary>${b.name}<span>${signed(r.profit)}</span></summary>
+      <dl>${receiptRow(r.sold+" "+b.unit+" sold",r.sales)}${items}</dl>
+      ${r.id==="cookies"?"<p>"+cookieFeedback(r)+"</p>":""}
+      ${b.model==="inventory" && r.operatingFee!=null && r.cashChange!==r.profit?"<p>Cash spent on stock: "+money(r.spend-(r.operatingFee??0)-(r.equipment??0)-(r.wages??0))+". Unsold items stay on your shelf.</p>":""}</details>`;
+  }).join("");
+  const h=entry.home;
+  const personal=(h.income?receiptRow("Paycheck",h.income):"")+
+    (h.weeklyCosts?receiptRow("Weekly home and food bills",-h.weeklyCosts):"")+
+    (entry.townActions??[]).map(a=>receiptRow(a.label,a.amount)).join("")+
+    (h.desk?receiptRow("Secondhand desk",-h.desk):"")+
+    (h.surprise?receiptRow(h.surprise.name+(h.surprise.paid?" · paid from "+h.surprise.paid:""),-h.surprise.cost):"");
+  showModal(`<article class="daily-receipt"><header><strong>Main Street Money</strong><h2 id="dialog-title">Day ${entry.day} receipt</h2></header>
+    <h3>Business profit &amp; loss</h3><dl>${receiptRow("Sales",sales)}${receiptRow("Business costs",profit-sales)}
+    ${receiptRow(resultLabel,profit,"receipt-total "+(profit<0?"is-bad":profit>0?"is-good":""))}</dl>
+    ${shifts.length?shiftDetails:"<p>No business shifts today.</p>"}
+    ${personal?"<h3>Home &amp; town</h3><dl>"+personal+"</dl>":""}
+    <h3>End of day</h3><dl>${entry.savingsInterest?receiptRow("Interest earned in savings",entry.savingsInterest):""}
+    ${entry.savings?receiptRow("Savings balance",entry.savings):""}${entry.billsOwed?receiptRow("Bills still owed",entry.billsOwed):""}
+    ${receiptRow("Cash in your wallet",entry.cash,"receipt-total")}</dl>
+    </article><button class="primary receipt-next" id="${waking?"wake-note":"dismiss"}">${waking?"Start day "+state.day:"Back to money log"}</button>`);
 }
 
 function trade(symbol, direction) {
@@ -477,7 +513,7 @@ function tradeList(trades) {
 function renderLedger() {
   return `<div class="ledger-heading"><h2 class="section-title">Your money log</h2><button class="secondary" id="results">All-time summary</button></div><p class="muted">See what you sold, what you spent, and how your investments changed. The log keeps your latest ${LOG_DAYS} days.</p>
   ${state.trades.length ? '<article class="ledger"><h3>Today’s trades</h3>' + tradeList(state.trades) + '</article>' : ""}
-  ${state.log.length ? state.log.map(entry => `<article class="ledger"><h3>${entry.legacy ? "Week" : "Day"} ${entry.day} · ${entry.title}</h3><p class="muted">${entry.detail}</p>
+  ${state.log.length ? state.log.map(entry => `<article class="ledger"><h3>${entry.legacy ? "Week" : "Day"} ${entry.day} · ${entry.title}</h3><p class="muted">${entry.detail}</p>${entry.legacy?"":'<button class="secondary" data-receipt-day="'+entry.day+'">View receipt</button>'}
     ${entry.completedGoal ? `<p class="is-good">You reached your ${money(entry.completedGoal)} money goal.</p>` : ""}
     ${entry.businesses.length ? entry.businesses.map(result => `<details class="business-result" ${entry === state.log[0] ? "open" : ""}><summary>${businesses[result.id].name} · ${result.helper ? "You + Lee" : result.wages ? "Worker" : "You"}</summary>
     <p>${result.client ? `Completed <strong>${result.sold} ${businesses[result.id].unit}</strong> for ${result.client}.` : `Sold <strong>${result.sold} ${businesses[result.id].unit}</strong>.`}${result.extraWanted ? " Customers wanted "+result.extraWanted+" more cookies after you sold out." : ""}${result.leftover ? ` ${result.leftover} ${businesses[result.id].unit} ${businesses[result.id].model === "inventory" ? "carried over" : "went unsold and were written off"}.` : ""}</p>
@@ -567,6 +603,11 @@ function selectBusiness(id, client = state.plans[id]?.client ?? false) {
 document.addEventListener("click", event => {
   const button = event.target.closest("button");
   if (!button || button.disabled) return;
+  if(button.dataset.receiptDay){
+    const entry=state.log.find(item=>item.day===Number(button.dataset.receiptDay));
+    if(entry)showDailyReceipt(entry);
+    return;
+  }
   if (button.id === "back-map") openTown();
   else if (button.dataset.tab) {
     tab = button.dataset.tab;
