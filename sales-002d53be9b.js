@@ -86,13 +86,13 @@ function drawCustomers(ctx,id,step){
   if(employeeSite || id==="dogs" || serviceWork[id])return;
   const plan=state.plans[id],t=plan?.till;if(!t)return;
   const service=businesses[id].model==="service",now=Date.now();
-  const station=venues[id].stations[2];
+  const station=activeStations(id)[2];
   const x=station[1]+34,y=station[2]+8;
   const arrival=Math.min(1,Math.max(0,(now-t.arrival)/850));
   ctx.save();
   const lastShopper=waitingAfterSellout(id);
-  if((step===2 && (id!=="cookies" || cookieTrayOnCounter(plan))) || lastShopper){
-    const px=x+(1-arrival)*(820-x),py=y+(1-arrival)*(336-y);
+  if((step===2 && (!homeShift(id) || plan.phoneOrder===t.orders) && (id!=="cookies" || cookieTrayOnCounter(plan))) || lastShopper){
+    const px=x+(1-arrival)*(homeShift(id)?-52:820-x),py=y+(1-arrival)*(homeShift(id)?16:336-y);
     drawResident(ctx,px,py,customerLook(id,plan,t.orders),arrival<1?now:0,-1);
     if(id==="car"){
       ctx.fillStyle=shirts[t.orders%shirts.length];ctx.fillRect(px-45,py+2,54,12);ctx.fillRect(px-35,py-6,28,10);
@@ -104,7 +104,7 @@ function drawCustomers(ctx,id,step){
     const lx=Math.min(826-w/2,Math.max(w/2+6,px));ctx.fillStyle="#fff4d6";ctx.fillRect(lx-w/2,py-51,w,19);ctx.fillStyle="#263d32";ctx.textAlign="center";ctx.fillText(label,lx,py-37);
   }
   if(t.last && now-t.last.time<850){
-    const handoff=venues[id].stations[2],leaving=(now-t.last.time)/850;
+    const handoff=activeStations(id)[2],leaving=(now-t.last.time)/850;
     drawResident(ctx,handoff[1]+34+leaving*116,handoff[2]+8+leaving*85,customerLook(id,plan,t.orders-1),now,1);
   }
   ctx.restore();
@@ -113,7 +113,7 @@ function drawPayment(ctx,id){
   const t=state.plans[id]?.till;if(!t)return;
   const now=Date.now();ctx.save();
   if(t.last && now-t.last.time<1700){
-    const p=(now-t.last.time)/1700;const till=venues[id].stations[2];
+    const p=(now-t.last.time)/1700;const till=activeStations(id)[2];
     ctx.globalAlpha=Math.min(1,(1-p)*3);ctx.font="bold 23px monospace";ctx.textAlign="center";ctx.lineWidth=5;ctx.strokeStyle="#193e32";ctx.fillStyle="#eeffac";
     const value="+"+money(t.last.amount),py=till[2]-60-p*36;ctx.strokeText(value,till[1],py);ctx.fillText(value,till[1],py);
   }
@@ -136,7 +136,7 @@ function shiftCaption(id,step){
   return tally;
 }
 function quickOffer(id){
-  if(needsKit(id)){npc(businesses[id].name,"Starting a business","Set up at home first. You’ll need a "+kits[id]+" kit.",'<button class="primary" data-town-business="'+id+'">See startup costs</button>');return;}
+  if(blockedStartup(id)){npc(businesses[id].name,"Starting a business","Register and set up at home first. Your equipment is a "+kits[id]+" kit.",'<button class="primary" data-town-business="'+id+'">See startup costs</button>');return;}
   if(!ownerLimit()){
     npc("Lunch before work",id==="cookies"?"Fern · baker":businesses[id].name,
       "Let’s get lunch ready first. Then come back and we’ll start your shift.",
@@ -187,7 +187,7 @@ document.addEventListener("click",e=>{
     state.plans.dogs.till.betweenWalks=false;save();openTown();announce(dogName()+" is waiting at the leash gate.");return;
   }
   const id=b.dataset.accept;
-  if(id && !needsKit(id) && !employeeSite && id===jobsite && !state.plans[id] && !ownerBusy(id) && spendable()>=estimate(id,businesses[id].standard,"owner").total){
+  if(id && !blockedStartup(id) && !employeeSite && id===jobsite && !state.plans[id] && !ownerBusy(id) && spendable()>=estimate(id,businesses[id].standard,"owner").total){
     bookShift(id,{price:businesses[id].standard,staff:"owner",client:false});openTown();announce("Shift booked. Visit the first station.");return;
   }
   if(b.dataset.wish && wishes[b.dataset.wish]){

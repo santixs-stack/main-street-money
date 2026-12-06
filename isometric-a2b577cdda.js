@@ -21,6 +21,7 @@ const shopArt={house:'house',workshop:'workshop',plants:'greenhouse',crafts:'cra
 const homeArt={paper:'paper',phone:'telephone',wish:'wish',exit:'exit',room:'exit','return-room':'exit',delivery:'delivery',office:'office'};
 function illustrationFor(p){
   if(insideHome){
+    if(p.prop)return illustratedProps[p.prop]??[p.prop,78,64];
     const name=homeArt[p.id];
     if(name)return [name,p.id==='office'?90:60,p.id==='delivery'?31:58];
     return illustratedProps[p.id];
@@ -128,7 +129,7 @@ function backdrop(ctx,outdoor){
     const wall=insideHome?currentHome().wall:venues[jobsite]?.colors?.[0]||'#e7cbb1';
     block(ctx,8,111,816,5,68,0,'#f4e4c3',wall,'#9b8d7d');
     block(ctx,8,112,5,300,68,0,'#f4e4c3',wall,'#afa48d');
-    const masonry=jobsite==='cookies'||kind==='loft'||kind==='gallery';
+    const masonry=!insideHome && jobsite==='cookies'||kind==='loft'||kind==='gallery';
     const finish=masonry?'brickwall':'plaster';
     surface(ctx,finish,scenePoint(8,116,68),[.76,.30],[0,1],816,68,145,masonry?.85:.68);
     surface(ctx,finish,scenePoint(13,112,68),[-.79,.40],[0,1],300,68,145,masonry?.76:.58);
@@ -270,7 +271,7 @@ function stationFeedback(ctx){
   if(!jobAnimation || jobAnimation.id!==jobsite || jobsite==='cookies')return;
   const t=(Date.now()-jobAnimation.at)/720;
   if(t<0 || t>1)return;
-  const station=venues[jobsite].stations[jobAnimation.step];
+  const station=activeStations(jobsite)[jobAnimation.step];
   if(!station)return;
   const [u,v]=scenePoint(station[1],station[2],33);
   ctx.save();ctx.globalAlpha=1-t;
@@ -293,7 +294,7 @@ function bakeryTransfer(ctx) {
   const {step,action,at}=jobAnimation;
   const t=(Date.now()-at)/650;
   if (t<0 || t>=1 || step===0) return;
-  const [,x,y]=venues.cookies.stations[step];
+  const [,x,y]=activeStations("cookies")[step];
   const [sx,sy]=scenePoint(x-4,y-43,step===1?40:28);
   const [px,py]=scenePoint(avatar.x,avatar.y);
   const outbound=action!=='collect';

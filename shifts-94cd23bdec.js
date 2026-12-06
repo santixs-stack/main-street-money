@@ -62,7 +62,7 @@ function previousBatchNote(id){
 }
 function productionWindow(id){
   const b=businesses[id],existing=state.inventory[id]??0;
-  const sizes=[...new Set([existing,Math.max(existing,(id==="cookies"?16:Math.ceil(b.batch*.55))),...(id==="cookies"?[22]:[]),b.batch])].filter(n=>n>0);
+  const sizes=[...new Set([existing,...(homeShift(id)?[6,12].filter(n=>n>=existing):[]),Math.max(existing,(id==="cookies"?16:Math.ceil(b.batch*.55))),...(id==="cookies"?[22]:[]),estimate(id,state.plans[id].price,"owner").capacity])].filter(n=>n>0);
   const msg=b.model==="inventory"?"You have "+existing+" on the shelf. How many do you want ready to sell?":"How much will you make today? Leftovers spoil when you close.";
   npc(b.name,b.model==="inventory"?"Stockroom":"Ingredients",msg+" "+weatherFor(state.day).icon+" "+weatherFor(state.day).name+" today."+previousBatchNote(id),sizes.map(size=>'<button class="primary" data-stock-size="'+size+'">'+size+' '+b.unit+' · Pay '+money((size-existing)*b.cost)+'</button>').join(""));
 }
@@ -167,7 +167,7 @@ document.addEventListener("click",event=>{
   }
   if(btn.dataset.stockSize && step===0 && !p.batch && !p.till){
     const size=Number(btn.dataset.stockSize),b=businesses[id];
-    if(!Number.isInteger(size)||size<1||size>b.batch||size<(state.inventory[id]??0))return;
+    if(!Number.isInteger(size)||size<1||size>estimate(id,p.price,"owner").capacity||size<(state.inventory[id]??0))return;
     p.batch=size;handleWorkStation(id,step);return;
   }
   if(!p.till)return;
@@ -238,7 +238,7 @@ function workItem(ctx,id,index,step,mask=0,detail=false){
 function drawShiftScene(ctx,id,step){
   const p=state.plans[id],b=businesses[id],t=p?.till;
   if(id==="dogs")return;
-  const stations=venues[id].stations;
+  const stations=activeStations(id);
   if(p?.helper){
     const [,x,y]=stations[1];
     const anchor=stations[serviceWork[id]?Math.min(2,step):2];
@@ -246,6 +246,11 @@ function drawShiftScene(ctx,id,step){
     ctx.save();ctx.translate(a-c-x+anchor[1],b-d-y+anchor[2]);
     drawResident(ctx,x+49,y-7,"Lee",p.helperReady?Date.now():0,-1);
     ctx.font="bold 13px monospace";ctx.fillStyle="#233d35";ctx.fillText("Lee",x+37,y-48);ctx.restore();
+  }
+  if(id==="car" && p?.staff==="machine"){
+    const [,x,y]=stations[2];ctx.save();ctx.translate(x,y-37);workItem(ctx,id,0,1,0);
+    ctx.strokeStyle="#a8dcf1";ctx.lineWidth=2;
+    for(let i=0;i<8;i++){const v=(Date.now()/25+i*9)%32;ctx.beginPath();ctx.moveTo(-37+i*10,-50+v);ctx.lineTo(-40+i*10,-45+v);ctx.stroke();}ctx.restore();
   }
   if(serviceWork[id] && p?.staff==="owner"){
     const order=t?.orders??0;
