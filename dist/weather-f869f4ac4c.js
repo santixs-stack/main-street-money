@@ -24,11 +24,11 @@ function localDemandChange(id,day){
   return (events[event].demand[id]??0)+weather+(id==="cookies" && day%7===3?8:0);
 }
 function forecastWindow(){
-  const rows=Array.from({length:4},(_,i)=>{
+  const rows=Array.from({length:3},(_,i)=>{
     const day=state.day+i,w=weatherFor(day);
     return '<details class="forecast-day" '+(i===0?"open":"")+'><summary>'+w.icon+' '+(i===0?"Today":i===1?"Tomorrow":"Day "+day)+' · '+w.name+'</summary><p>'+w.tip+'</p></details>';
   }).join("");
-  showModal('<h2 id="dialog-title">Town forecast</h2><p>Weather for today and the next three days.</p>'+rows+'<button class="primary" id="dismiss">Close forecast</button>');
+  showModal('<h2 id="dialog-title">Town forecast</h2><p>Weather for today and the next two days.</p>'+rows+'<button class="primary" id="dismiss">Close forecast</button>');
 }
 document.addEventListener("click",e=>{
   if(e.target.closest("button")?.dataset?.forecast==="home")forecastWindow();

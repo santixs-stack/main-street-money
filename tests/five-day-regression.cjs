@@ -25,8 +25,8 @@ function order(k,dir,qty){
 for(const [i,path] of [["food",["dogs","cookies","lemonade","cookies","lemonade"]],["client",["dogs","web","web","web","dogs"]],["investor",["dogs","cookies","dogs","yard","dogs"]]].entries()){
  const [name,ids]=path;seedIt(876+i);state=newRun();recordPrices();resetAvatar();deliverExpense();const rows=[];
  for(const id of ids){
-  forecastWindow();assert(!/customer|sales|cups|Cookies|Car washes|Bracelets|Herb plants/i.test(screen));assert(screen.includes("next three days"));
-  const d=state.day;homeVisit({id:"paper"});assert(screen.includes("Main Street Daily"));if(d>1 && state.log[0].marketClose.length)assert(screen.includes("Yesterday’s close"));
+  forecastWindow();assert(!/customer|sales|cups|Cookies|Car washes|Bracelets|Herb plants/i.test(screen));assert(screen.includes("next two days"));
+  const d=state.day;homeVisit({id:"paper"});assert(screen.includes("Main Street Daily"));assert(screen.includes("Three-day weather"));assert(screen.includes("Classifieds"));const index=paperMarketData();assert.equal(index.length,5);assert(index.every(p=>Number.isFinite(p.value)));assert(Math.abs(index.at(-1).value-100*["PIX","TRL","SUN"].reduce((n,k)=>n+state.prices[k]/stocks[k].price,0)/3)<0.00001);if(d>1 && state.log[0].marketClose.length)assert(screen.includes("Yesterday’s close"));
   if(d>1){clickD({},"get-food");homeVisit({id:"stove"});assert.equal(ownerLimit(),1);}
   if(name==="investor" && d===1){order("PIX",1,2);byId("bank-amount").value="100.00";clickD({bank:"deposit"});assert.equal(state.savings,10000);}
   if(name==="investor" && d===3)order("PIX",-1,1);
