@@ -5,7 +5,7 @@ const homeSpots=[
  {id:"wish",name:"Wish list",x:310,y:306,box:[266,270,90,49]},
  {id:"fridge",name:"Fridge",x:102,y:210,box:[65,86,78,130]},
  {id:"stove",name:"Stove",x:246,y:211,box:[191,120,108,94]},
- {id:"phone",name:"Order phone",x:416,y:229,box:[365,139,107,89]},
+ {id:"phone",name:"Home phone",x:416,y:229,box:[365,139,107,89]},
  {id:"bed",name:"Bed",x:697,y:239,box:[631,102,134,142]},
  {id:"delivery",name:"Delivery mat",x:100,y:351,box:[65,318,70,64]},
  {id:"exit",name:"Front door",x:33,y:340,box:[0,270,68,80]}
@@ -41,9 +41,9 @@ function morningAgenda(){
     (state.siteJob && !state.siteJob.delivered?'<button class="secondary" data-town-tab="clients">See client project</button>':"")+
     (state.expense && !state.expense.paid?'<button class="secondary" id="read-bill">Read bill</button>':"");
   npc("Your day "+state.day+" plan","Morning at home",
-    weatherFor(state.day).icon+" "+weatherFor(state.day).name+" today.<br><br><strong>Your businesses</strong><br>"+(labels.join(" · ")||"Visit a shop to start your first business.")+
+    weatherFor(state.day).icon+" "+weatherFor(state.day).name+" today.<br><br><strong>Your businesses</strong><br>"+(labels.join(" · ")||"Use your home phone to start a business.")+
     "<br><br><strong>Things to do</strong><br>"+(tasks.length?tasks.join("<br>"):"Choose where you want to work today.")+
-    (ready?"<br>Lunch is ready. You have "+ownerLimit()+" personal shift"+(ownerLimit()===1?"":"s")+" today.":""),buttons+'<button class="secondary" data-forecast="home">Town forecast</button>');
+    (ready?"<br>Lunch is ready. You have "+ownerLimit()+" personal shift"+(ownerLimit()===1?"":"s")+" today.":""),buttons+'<button class="secondary" data-career="planner">Work and study</button><button class="secondary" data-forecast="home">Town forecast</button>');
 }
 document.addEventListener("click",event=>{
   if(event.target.closest("button")?.id==="agenda-lunch")lunchPlanner();
@@ -69,6 +69,9 @@ function mealMessage(){
   return ({ingredients:"Carry your ingredients to the stove.",ordered:"Your food is here. Pick it up on the delivery mat.",cooked:"Lunch cooked. Follow the front door to town.",delivered:"Lunch delivered. Follow the front door to town."})[state.foodToday] || "Fridge + stove · $0 extra, 1 shift   |   Phone delivery · $7, 2 shifts";
 }
 function homeVisit(place){
+  if(place.id==="phone" && (ownerLimit() || !state.foodToday || state.foodToday==="ingredients")){
+    npc("Home phone","Apartment","Plan your work, read job openings or study at home.",'<button class="primary" data-career="planner">Work and study</button>'+(!ownerLimit()?actionButton("Order lunch · $7","order-food",spendable()<deliveryCost):""));return;
+  }
   if(place.id==="paper"){newspaperWindow();return;}
   if(place.id==="room" || place.id==="return-room"){
     extraRoom=place.id==="room";Object.assign(avatar,{x:extraRoom?410:735,y:extraRoom?303:270,target:null,place:null});

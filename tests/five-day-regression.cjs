@@ -24,6 +24,8 @@ function order(k,dir,qty){
 }
 for(const [i,path] of [["food",["dogs","cookies","lemonade","cookies","lemonade"]],["client",["dogs","web","web","web","dogs"]],["investor",["dogs","cookies","dogs","yard","dogs"]]].entries()){
  const [name,ids]=path;seedIt(876+i);state=newRun();recordPrices();resetAvatar();deliverExpense();const rows=[];
+ // Exercise returning owners whose equipment was purchased before training was introduced.
+ for(const id of ids)if(kits[id])state.opened[id]=true;
  for(const id of ids){
   forecastWindow();assert(!/customer|sales|cups|Cookies|Car washes|Bracelets|Herb plants/i.test(screen));assert(screen.includes("next two days"));
   const d=state.day;homeVisit({id:"paper"});assert(screen.includes("Main Street Daily"));assert(screen.includes("Three-day weather"));assert(screen.includes("Classifieds"));const index=paperMarketData();assert.equal(index.length,5);assert(index.every(p=>Number.isFinite(p.value)));assert(Math.abs(index.at(-1).value-100*["PIX","TRL","SUN"].reduce((n,k)=>n+state.prices[k]/stocks[k].price,0)/3)<0.00001);if(d>1 && state.log[0].marketClose.length)assert(screen.includes("Yesterday’s close"));
@@ -38,8 +40,8 @@ for(const [i,path] of [["food",["dogs","cookies","lemonade","cookies","lemonade"
   assert(!learning.includes('<details class="extra-learning" open'));
   if(id==="web"){
     const ps=e.businesses[0].projectSummary;
-    assert.equal(ps.shifts,d-1);assert.equal(ps.costs,5650+(d-2)*750);assert.equal(ps.partial,false);
-    if(d===4){assert.equal(ps.sales,10000);assert.equal(ps.profit,2850);assert(ps.complete);assert(screen.includes('Whole-project profit / loss'));assert(screen.includes('$28.50'));}
+    assert.equal(ps.shifts,d-1);assert.equal(ps.costs,1150+(d-2)*750);assert.equal(ps.partial,false);
+    if(d===4){assert.equal(ps.sales,10000);assert.equal(ps.profit,7350);assert(ps.complete);assert(screen.includes('Whole-project profit / loss'));assert(screen.includes('$73.50'));}
   }
   if(id==="cookies"||id==="lemonade"){
     const note=previousBatchNote(id),r=e.businesses[0];assert(note.includes('day '+d));assert(note.includes('sold '+r.sold));assert(note.includes('left over '+r.leftover));assert(note.includes('unfilled demand '));
@@ -61,4 +63,22 @@ state.day=2;state.foodToday=null;screen='unchanged';openingNote();assert.equal(s
 clickD({tutorial:'guided'});assert.equal(state.tutorial,'guided');assert(screen.includes('lunch'));
 state=newRun();recordPrices();clickD({tutorial:'guided'});assert(screen.includes('Meet Pip'));assert.equal(state.cash,startCash);
 log('Tutorial choice, skip persistence, unchanged starting resources and guidance restoration passed.');
+`,env);
+
+vm.runInContext(`
+state=newRun();recordPrices();resetAvatar();
+const cash=state.cash;
+newspaperWindow();assert(screen.includes("Help Wanted"));assert(screen.includes("Bakery helper"));assert(screen.includes("Bike wash helper"));
+selectBusiness("cookies");clickD({book:"cookies"});assert(!state.plans.cookies);
+clickD({},"kit-cookies");assert(!state.opened.cookies);
+clickD({jobVisit:"cookies"});clickD({},"take-job");assert.equal(ownerCount(),1);
+stationAction({id:"station0"});stationAction({id:"station1"});stepTime();stationAction({id:"station1"});
+stationAction({id:"station2"});stationAction({id:"station2"});assert.equal(state.cash,cash+3000);assert.equal(skillLevel("baking"),1);
+clickD({},"town-bed");assert.equal(state.log[0].businesses.length,0);assert(state.log[0].townActions.some(a=>a.amount===3000));
+state=load();assert.equal(skillLevel("baking"),1);clickD({},"kit-cookies");const paid=state.cash;clickD({},"kit-cookies");assert.equal(state.cash,paid);
+state.foodToday="cooked";clickD({},"lesson-web");assert.equal(ownerCount(),1);clickD({studyAnswer:"no"});assert.equal(skillLevel("web"),0);
+state=load();clickD({studyAnswer:"yes"});assert.equal(skillLevel("web"),1);assert(!skilled("web"));
+closeDay();assert.equal(state.log[0].businesses[0].equipment,7800);assert.equal(state.log[0].businesses[0].profit,-7800);
+state.foodToday="cooked";clickD({},"lesson-web");clickD({studyAnswer:"yes"});assert(skilled("web"));assert.equal(bookingFee("cookies"),businesses.cookies.fixed);
+log("Paid employment, training, shift caps, startup expense and save recovery passed.");
 `,env);

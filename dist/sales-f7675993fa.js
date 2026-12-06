@@ -20,6 +20,7 @@ function waitingAfterSellout(id){
   return Boolean(plan?.till && !plan.till.answered && plan.till.sold===capacity && requestedUnits(id,plan.price,false)>capacity);
 }
 function cookieFeedback(result){
+  if(!result.sold && !result.leftover && result.equipment && !result.operatingFee)return "You bought the baking equipment. Your first selling shift is still ahead.";
   if(result.extraWanted)return "You sold every cookie. Customers wanted "+result.extraWanted+" more.";
   if(result.leftover)return "You sold "+result.sold+" cookies and had "+result.leftover+" left.";
   return "You sold all "+result.sold+" cookies.";
@@ -82,7 +83,7 @@ function finishOrder(id){
   announce(count+" × "+money(plan.price)+" = "+money(amount)+". Paid into your wallet.");
 }
 function drawCustomers(ctx,id,step){
-  if(id==="dogs" || serviceWork[id])return;
+  if(employeeSite || id==="dogs" || serviceWork[id])return;
   const plan=state.plans[id],t=plan?.till;if(!t)return;
   const service=businesses[id].model==="service",now=Date.now();
   const station=venues[id].stations[2];
@@ -135,6 +136,7 @@ function shiftCaption(id,step){
   return tally;
 }
 function quickOffer(id){
+  if(needsKit(id)){npc(businesses[id].name,"Starting a business","Set up at home first. You’ll need a "+kits[id]+" kit.",'<button class="primary" data-town-business="'+id+'">See startup costs</button>');return;}
   if(!ownerLimit()){
     npc("Lunch before work",id==="cookies"?"Fern · baker":businesses[id].name,
       "Let’s get lunch ready first. Then come back and we’ll start your shift.",
@@ -158,11 +160,11 @@ function openingNote(){
   if(state.day>=3){morningAgenda();return;}
   if(state.expense && !state.expense.paid){expenseWindow();return;}
   const last=state.log[0]?.businesses?.find(b=>b.id==="cookies");
-  const msg=state.day===1?"Welcome to your starter apartment! You packed lunch for your first shift. Pip is waiting at the park gate. Can you walk him?":
+  const msg=state.day===1?"Welcome to your starter apartment! You packed lunch for your first shift. Pip needs a walk. You can start a dog-walking business, take a paid job, or study a skill at home.":
     (last?"Yesterday at the bakery: "+cookieFeedback(last)+" ":"")+
     (fairDay()?"The park fair is today! Eight extra cookies are in demand.":"Fern needs a baker and Pip needs a walk. Cook to take one shift, or order a $7 lunch to take both.");
   npc(fairDay()?"Park fair today":"A note at your door",state.day===1?"Maya · Pip’s owner":"Fern · baker",msg,
-    `<button class="primary" data-venue="${state.day===1?"dogs":"cookies"}">${state.day===1?"Meet Pip":"Visit the bakery"}</button>`);
+    `<button class="primary" data-venue="${state.day===1?"dogs":"cookies"}">${state.day===1?"Meet Pip":"Visit the bakery"}</button><button class="secondary" data-career="planner">Choose work or study</button>`);
 }
 function goalWindow(){
   const buttons=Object.entries(wishes).map(([id,v])=>state.rewards?.[id]?"":`<button class="secondary" data-wish="${id}">${state.wish===id?"Buy":"Save for"} ${v.name} · ${money(v.price)}</button>`).join("");
@@ -185,7 +187,7 @@ document.addEventListener("click",e=>{
     state.plans.dogs.till.betweenWalks=false;save();openTown();announce(dogName()+" is waiting at the leash gate.");return;
   }
   const id=b.dataset.accept;
-  if(id && id===jobsite && !state.plans[id] && !ownerBusy(id) && spendable()>=estimate(id,businesses[id].standard,"owner").total){
+  if(id && !needsKit(id) && !employeeSite && id===jobsite && !state.plans[id] && !ownerBusy(id) && spendable()>=estimate(id,businesses[id].standard,"owner").total){
     bookShift(id,{price:businesses[id].standard,staff:"owner",client:false});openTown();announce("Shift booked. Visit the first station.");return;
   }
   if(b.dataset.wish && wishes[b.dataset.wish]){
@@ -213,8 +215,8 @@ function drawBookingCost(ctx) {
   ctx.textAlign = "center";
   ctx.lineWidth = 5;
   ctx.strokeStyle = "#451823";
-  ctx.fillStyle = "#ff9290";
-  const label = "−"+money(bookingEffect.amount);
+  ctx.fillStyle = bookingEffect.amount<0?"#a6f1ad":"#ff9290";
+  const label = (bookingEffect.amount<0?"+":"−")+money(Math.abs(bookingEffect.amount));
   const x = Math.min(780,Math.max(52,avatar.x)), y = Math.max(27,avatar.y-43-progress*24);
   ctx.strokeText(label,x,y);
   ctx.fillText(label,x,y);

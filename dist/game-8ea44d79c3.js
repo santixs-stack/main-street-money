@@ -4,15 +4,15 @@ const businesses = {
   lemonade: { name: "Lemonade stand", icon: "🍋", unit: "cups", model: "batch", setup: 2400, fixed: 600, cost: 45, batch: 30, demand: 25, prices: [150, 200, 250, 300], standard: 200, sensitivity: 8, description: "Mix, cups and ice. Leftovers spoil at closing." },
   bike: { name: "Bike wash", icon: "🚲", unit: "washes", model: "service", setup: 3800, fixed: 800, cost: 100, batch: 12, demand: 9, prices: [500, 600, 700, 800], standard: 600, sensitivity: 2, description: "Soap and water used per wash. You pay for supplies as you use them." },
   crafts: { name: "Craft booth", icon: "🧵", unit: "bracelets", model: "inventory", setup: 3000, fixed: 1000, cost: 150, batch: 18, demand: 14, prices: [350, 450, 550, 650], standard: 450, sensitivity: 3, description: "Cord and beads. Unsold bracelets carry over." },
-  cookies: { name: "Cookie stall", icon: "🍪", unit: "cookies", model: "batch", setup: 2200, fixed: 700, cost: 64, batch: 28, demand: 21, prices: [150, 200, 250, 300], standard: 250, sensitivity: 7, description: "Baking trays, ingredients and bags. Unsold cookies are written off at closing." },
+  cookies: { name: "Cookie stall", icon: "🍪", unit: "cookies", model: "batch", setup: 7800, fixed: 700, cost: 64, batch: 28, demand: 21, prices: [150, 200, 250, 300], standard: 250, sensitivity: 7, description: "Baking trays, ingredients and bags. Unsold cookies are written off at closing." },
   dogs: { name: "Dog walking", icon: "🐕", unit: "walks", model: "service", setup: 1800, fixed: 400, cost: 120, batch: 4, demand: 3, prices: [1200, 1600, 2000, 2400], standard: 1600, sensitivity: .27, timeDivisor: 4, description: "Walks take 30 minutes. After Pip’s park day, pickups and returns leave time for three walks. Use waste bags and treats on each walk." },
   plants: { name: "Plant stall", icon: "🪴", unit: "plants", model: "inventory", setup: 3500, fixed: 800, cost: 255, batch: 12, demand: 8, prices: [500, 650, 800, 950], standard: 650, sensitivity: 1.3, description: "Buy small herb plants, pots and soil. Keep unsold plants for next time." },
   yard: { name: "Yard cleanup", icon: "🍂", unit: "jobs", model: "service", setup: 5500, fixed: 600, cost: 275, batch: 3, demand: 2, prices: [1800, 2400, 3000, 3600], standard: 2400, sensitivity: .17, timeDivisor: 4, description: "Rake or sweep small yards in 40-minute jobs. Two separate yards fit a shift. Neighbor bookings can add a third yard." },
-  car: { name: "Car wash", icon: "🚗", unit: "washes", model: "service", setup: 4800, fixed: 950, cost: 160, batch: 6, demand: 5, prices: [900, 1200, 1500, 1800], standard: 1200, sensitivity: .35, timeDivisor: 2, description: "Offer 20-minute exterior washes. Pay for soap and water for each wash you finish." },
+  car: { name: "Car wash", icon: "🚗", unit: "washes", model: "service", setup: 13500, fixed: 950, cost: 160, batch: 6, demand: 5, prices: [900, 1200, 1500, 1800], standard: 1200, sensitivity: .35, timeDivisor: 2, description: "Offer 20-minute exterior washes. Pay for soap and water for each wash you finish." },
   shoes: { name: "Sneaker cleaning", icon: "👟", unit: "pairs", model: "service", setup: 2900, fixed: 550, cost: 130, batch: 8, demand: 6, prices: [700, 900, 1100, 1300], standard: 900, sensitivity: .55, timeDivisor: 2, description: "Clean sneakers indoors. Buy a brush kit once and pay for cleaner as you use it." },
-  web: { name: "Website studio", icon: "💻", unit: "site updates", model: "service", tech: true, setup: 4500, fixed: 750, cost: 200, batch: 4, demand: 3, prices: [1200, 1600, 2000, 2400], standard: 1600, sensitivity: .25, timeDivisor: 4, description: "Use a computer you already have. Pay for web tools, then update photos, menus and pages for local shops." },
-  design: { name: "Graphic design", icon: "🎨", unit: "designs", model: "service", tech: true, setup: 3200, fixed: 650, cost: 175, batch: 4, demand: 3, prices: [1000, 1400, 1800, 2200], standard: 1400, sensitivity: .25, timeDivisor: 4, description: "Buy starter templates and create flyers, signs and social posts. Pay for design assets as you use them." },
-  devices: { name: "Device setup", icon: "📱", unit: "device setups", model: "service", tech: true, setup: 2800, fixed: 450, cost: 250, batch: 4, demand: 3, prices: [1200, 1600, 2000, 2400], standard: 1600, sensitivity: .25, timeDivisor: 4, description: "Set up devices, printers and apps for customers. Buy a basic toolkit and pay for supplies per job." },
+  web: { name: "Website studio", icon: "💻", unit: "site updates", model: "service", tech: true, setup: 18500, fixed: 750, cost: 200, batch: 4, demand: 3, prices: [1200, 1600, 2000, 2400], standard: 1600, sensitivity: .25, timeDivisor: 4, description: "Use your studio laptop. Pay for web tools, then update photos, menus and pages for local shops." },
+  design: { name: "Graphic design", icon: "🎨", unit: "designs", model: "service", tech: true, setup: 9800, fixed: 650, cost: 175, batch: 4, demand: 3, prices: [1000, 1400, 1800, 2200], standard: 1400, sensitivity: .25, timeDivisor: 4, description: "Buy starter templates and create flyers, signs and social posts. Pay for design assets as you use them." },
+  devices: { name: "Device setup", icon: "📱", unit: "device setups", model: "service", tech: true, setup: 8500, fixed: 450, cost: 250, batch: 4, demand: 3, prices: [1200, 1600, 2000, 2400], standard: 1600, sensitivity: .25, timeDivisor: 4, description: "Set up devices, printers and apps for customers. Buy a basic toolkit and pay for supplies per job." },
 };
 
 const dailyFeeNames={lemonade:"Stand space",bike:"Wash station rental",crafts:"Market booth",cookies:"Bakery kitchen rental",dogs:"Route booking fee",plants:"Market stall rental",yard:"Tool transport",car:"Wash bay rental",shoes:"Cleaning bench rental",web:"Studio access",design:"Design studio access",devices:"Repair bench rental"};
@@ -237,7 +237,7 @@ function clientFor(id) {
 
 function estimate(id, unitPrice, staffing, meal = state.meal, client = false) {
   const business = businesses[id];
-  const setup = state.opened[id] ? 0 : business.setup;
+  const setup = state.opened[id] ? 0 : state.plans[id] ? bookingFee(id)-business.fixed : business.setup;
   const existing = state.inventory[id] ?? 0;
   let capacity=state.plans[id]?.batch ?? business.batch;
   if(id==="dogs" && state.day>1)capacity=3;
@@ -252,11 +252,13 @@ function estimate(id, unitPrice, staffing, meal = state.meal, client = false) {
 }
 
 function bookingFee(id) {
-  return businesses[id].fixed + (state.opened[id] ? 0 : businesses[id].setup);
+  const oldKit={cookies:2200,web:4500,design:3200,devices:2800,car:4800};
+  return businesses[id].fixed + (state.opened[id] ? 0 : (state.plans[id] && oldKit[id]) || businesses[id].setup);
 }
 
 let bookingEffect;
 function bookShift(id, choices) {
+  if(needsKit(id))return;
   const previous = state.plans[id];
   if(id==="web" && choices.client){
     if(choices.staff!=="owner")return;
@@ -290,7 +292,7 @@ const basics = (meal = state.meal) => housingBill().rent + housingBill().power +
 const homeReserve = (meal = state.meal) => Math.max(0, basics(meal) + state.billsOwed - PAYCHECK);
 const reserved = (meal = state.meal, except) => Object.entries(state.plans).reduce((total, [id, plan]) => id === except ? total : total + estimate(id, plan.price, plan.staff, meal, plan.client).total - (plan.paid ?? 0), 0);
 const ownerLimit = () => state.foodToday==="delivered" ? 2 : state.foodToday==="cooked" ? 1 : 0;
-const ownerCount = except => Object.entries(state.plans).filter(([id,p])=>id!==except && p.staff==="owner").length;
+const ownerCount = except => careerSlots()+Object.entries(state.plans).filter(([id,p])=>id!==except && p.staff==="owner").length;
 const ownerBusy = id => ownerCount(id)>=ownerLimit();
 const shiftStatus = () => ownerLimit() ? ownerCount()+" of "+ownerLimit()+" personal shifts booked today." : "Eat at home before booking your first shift.";
 const spendable = () => Math.max(0, state.cash - reserved() - homeReserve());
@@ -340,6 +342,13 @@ function closeDay() {
     }
     return row;
   });
+  for(const [id,cost] of Object.entries(state.kitsToday??{})){
+    let row=businessResults.find(r=>r.id===id);
+    if(!row){row={id,unitPrice:businesses[id].standard,sold:0,sales:0,spend:0,equipment:0,profit:0,cashChange:0,wages:0,operatingFee:0,leftover:state.inventory[id]??0};businessResults.push(row);}
+    row.equipment+=cost;row.profit-=cost;row.cashChange-=cost;row.spend+=cost;
+    if(row.projectSummary){row.projectSummary.startup+=cost;row.projectSummary.costs+=cost;row.projectSummary.profit-=cost;state.siteJob.accounting={...row.projectSummary};}
+  }
+  delete state.kitsToday;delete state.studyToday;delete state.jobsToday;
   if(state.siteJob?.delivered){
     (state.websiteCustomers??={})[clientFor("web").name]=true;
     delete state.siteJob;
@@ -621,7 +630,7 @@ function renderSidebar() {
 function renderHome() {
   const selectedMeal = meals[state.meal];
   return `
-    <h2 class="section-title">Home &amp; food</h2>
+    <h2 class="section-title">Home &amp; food</h2><button class="primary" data-career="planner">Home work planner</button>
     <p class="muted">You live in the ${currentHome().name.toLowerCase()}. Your part-time paycheck, rent, utilities and groceries settle every seventh day. ${payday() ? "That’s today." : "Next payday is day " + Math.ceil(state.day / 7) * 7 + "."}</p>
     <div class="plan home-budget"><h3>Upcoming household bills</h3>
     <dl><div><dt>Paycheck · take-home pay</dt><dd>${signed(PAYCHECK)}</dd></div><div><dt>Rent due</dt><dd>${money(housingBill().rent)}</dd></div><div><dt>Utilities</dt><dd>${money(housingBill().power)}</dd></div><div><dt>Food for the week</dt><dd>${money(selectedMeal.cost)}</dd></div>
@@ -655,13 +664,13 @@ function renderBusiness() {
   const visitorCount=service?count:Math.floor(count/10)*4+[0,1,1,1,2,2,3,3,3,3][count%10];
   const shops = Object.entries(businesses).filter(([, item]) => shopFilter === "all" || Boolean(item.tech) === (shopFilter === "tech"));
   return `
-    <h2 class="section-title">Run your businesses</h2><p class="muted">${shiftStatus()} Employees work their own shifts.</p>${!ownerLimit()?'<button class="secondary" id="visit-home">Go home for lunch</button>':""}<p class="muted">Choose a business to see its costs.</p>
+    <h2 class="section-title">Run your businesses</h2><p class="muted">${shiftStatus()} Employees work their own shifts.</p><button class="secondary" data-career="planner">Home work planner</button>${!ownerLimit()?'<button class="secondary" id="visit-home">Go home for lunch</button>':""}<p class="muted">Choose a business to see its costs.</p>
     <div class="shop-filters" aria-label="Filter businesses">${[["all", "Show all"], ["local", "Local"], ["tech", "Tech"]].map(([id, label]) => `<button class="secondary" id="filter-${id}" data-shop-filter="${id}" aria-pressed="${id === shopFilter}">${label}</button>`).join("")}</div>
     <div class="business-grid">${shops.map(([id, item]) => {
       const shift = state.plans[id];
       return `<button class="business" id="biz-${id}" data-business="${id}" data-model="${item.model}" aria-pressed="${id === selected}"><span class="icon" aria-hidden="true">${item.icon}</span><strong>${item.name}</strong><small class="booking-state${shift ? " booked" : ""}">${shift ? (shift.staff === "owner" ? "Booked · You" : "Booked · Worker") : "Unbooked"}</small>${!shift && !state.opened[id] ? `<small>${money(item.setup)} to start</small>` : ""}</button>`;
     }).join("")}</div>
-    ${booking?.till ? `<div class="plan"><h3>${business.name}</h3><p>${shiftCaption(selected,state.work[selected]??0)}</p><p>Prices are set for this shift. Return to the jobsite to serve customers.</p><button class="secondary" id="go-work">Enter jobsite</button></div>` : `<div class="plan">
+    ${needsKit(selected) ? equipmentPanel(selected) : booking?.till ? `<div class="plan"><h3>${business.name}</h3><p>${shiftCaption(selected,state.work[selected]??0)}</p><p>Prices are set for this shift. Return to the jobsite to serve customers.</p><button class="secondary" id="go-work">Enter jobsite</button></div>` : `<div class="plan">
       <div class="plan-top"><h3>${business.name}</h3>${project && selected==="web" ? "<strong>"+money(project.budget)+" website project</strong>" : `<label for="price">Price each <select id="price">${business.prices.map(value => '<option value="' + value + '"' + (value === price ? " selected" : "") + '>' + money(value) + '</option>').join("")}</select></label>`}</div>
       <p class="hint">${business.description}</p>
       ${business.tech ? `<div class="staff-picker project-box">${project ? `<h3>${project.name}</h3><p class="hint">${project.task}</p><p class="hint">${project.units} ${business.unit} ${selected==="web"?"across three personal shifts. Plan the site, connect the pages, then test and launch. Collect "+money(project.budget)+" at launch.":"at "+money(price)+" each. Budget "+money(project.budget)+"."}</p><button class="secondary" id="walk-ins">Switch to regular orders</button>` : '<p class="hint">Take regular orders or quote a project for a client.</p><button class="secondary" id="open-clients">See client projects</button>'}</div>` : ""}
@@ -886,7 +895,7 @@ document.addEventListener("click", event => {
     tradeTicket(button.dataset.symbol, Number(button.dataset.trade));
   } else if (button.dataset.book) {
     const id = button.dataset.book;
-    if (state.plans[id]?.till || id !== selected || (staff === "owner" && ownerBusy(id)) || (staff === "worker" && !canHire() && state.plans[id]?.staff !== "worker")) return;
+    if (needsKit(id) || state.plans[id]?.till || id !== selected || (staff === "owner" && ownerBusy(id)) || (staff === "worker" && !canHire() && state.plans[id]?.staff !== "worker")) return;
     const project = useClient ? clientFor(id) : null;
     if (project && id==="web" && staff!=="owner")return;
     if (project && id!=="web" && price * project.units > project.budget) return;
