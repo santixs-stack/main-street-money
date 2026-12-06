@@ -20,7 +20,7 @@ function startupPanel(id){
 function premisesPanel(id){
   const p=premises[id];if(!p||!state.opened[id]||blockedStartup(id))return "";
   const t=tier(id),cost=t===1?p.sale:p.building;
-  return '<div class="plan"><h3>Tier '+t+' · '+(t===1?"Home business":p.shop)+'</h3><p>'+(t===1?'Take phone orders and serve neighbors at your door. Buy '+p.shop+' to reach more customers. Building rent is '+money(p.rent)+' every day, including days you close.':t===2?'You own the business and rent the premises for '+money(p.rent)+' per day. Buying the property ends the rent.':'You own the business and the property. No building rent is due.')+'</p>'+
+  return '<div class="plan"><h3>Tier '+t+' · '+(t===1?"Home business":p.shop)+'</h3><p>'+(t===1?'Take phone orders and serve neighbors at your door. Buy '+p.shop+' to reach more customers. Building rent is '+money(p.rent)+' every day, including days you close.':t===2?'You own the business and rent the premises for '+money(p.rent)+' per day. Equipment and shop repairs can still come up. Buying the property ends the rent.':'You own the business and the property. There is no rent. You cover equipment, shop and building repairs.')+'</p>'+
     (t<3?actionButton((t===1?'Buy the business':'Buy the property')+' · '+money(cost),'upgrade-'+id,!!state.plans[id]||!!state.jobsToday?.[id]||spendable()<cost)+(state.plans[id]||state.jobsToday?.[id]?'<p>Change locations before booking a shift on another day.</p>':''):'')+'</div>';
 }
 function activeStations(id){
@@ -50,14 +50,18 @@ function answerOrder(id){
     p.phoneOrder===n?"":'<button class="primary" data-take-order="'+id+'">Accept pickup order</button>');
 }
 function settlePremises(rows){
-  for(const id of new Set([...Object.keys(state.permitsToday??{}),...Object.keys(premises).filter(id=>tier(id)===2)])){
+  for(const id of new Set([...(state.shopBill?[state.shopBill.id]:[]),...Object.keys(state.permitsToday??{}),...Object.keys(premises).filter(id=>tier(id)===2)])){
     const license=state.permitsToday?.[id]??0,rent=tier(id)===2?premises[id].rent:0;
     let r=rows.find(row=>row.id===id);
     if(!r){r={id,sold:0,sales:0,unitPrice:businesses[id].standard,profit:0,equipment:0,cashChange:0,operatingFee:0,wages:0,spend:0,leftover:state.inventory[id]??0};rows.push(r);}
     r.license=license;r.rent=rent;r.spend+=rent+license;r.cashChange-=rent+license;r.profit-=rent+license;
     state.cash-=rent;
+    if(state.shopBill?.id===id){
+      const b=state.shopBill;r.incident={name:b.name,cost:b.cost};r.profit-=b.cost;r.spend+=b.cost;r.cashChange-=b.cost;
+      if(!b.paid)state.cash-=b.cost;
+    }
   }
-  delete state.permitsToday;
+  delete state.permitsToday;delete state.shopBill;
 }
 document.addEventListener("click",e=>{
   const b=e.target.closest("button");if(!b||b.disabled)return;
