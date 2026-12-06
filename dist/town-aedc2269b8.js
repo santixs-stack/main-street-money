@@ -321,19 +321,30 @@ document.addEventListener("keydown", event => {
 document.addEventListener("keyup", event => heldKeys.delete(event.key.toLowerCase()));
 window.addEventListener("blur", () => heldKeys.clear());
 
+function followCamera(width,height,player,previous,dt){
+  const scale=Math.max(width/510,height/(height>width?420:265));
+  const w=width/scale,h=height/scale;
+  const clamp=(v,limit)=>Math.max(0,Math.min(v,limit));
+  const targetX=clamp(player[0]-w*.5,832-w);
+  const targetY=clamp(player[1]-22-h*.5,480-h);
+  const blend=previous?1-Math.exp(-dt/95):1;
+  return {x:clamp((previous?.x??targetX)*(1-blend)+targetX*blend,832-w),
+          y:clamp((previous?.y??targetY)*(1-blend)+targetY*blend,480-h),w,h};
+}
+function cameraPick(camera,fx,fy){
+  return [camera.x+fx*camera.w,camera.y+fy*camera.h];
+}
 function mountTown() {
   const canvas = byId("town-map");
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
   const density=Math.min(2,Math.max(1,window.devicePixelRatio || 1));
-  canvas.width=Math.round(832*density);
-  canvas.height=Math.round(480*density);
-  ctx.setTransform(canvas.width/832,0,0,canvas.height/480,0,0);
+  let camera=null;
   cancelAnimationFrame(townFrame);
   canvas.addEventListener("pointerdown", event => {
     const rect = canvas.getBoundingClientRect();
-    const u=(event.clientX-rect.left)*832/rect.width;
-    const v=(event.clientY-rect.top)*480/rect.height;
+    if(!camera || !rect.width || !rect.height)return;
+    const [u,v]=cameraPick(camera,(event.clientX-rect.left)/rect.width,(event.clientY-rect.top)/rect.height);
     const [x,y]=floorPoint(u,v);
     const place=isoPick(u,v);
     if (place) walkTo(place.x, place.y, place);
@@ -341,9 +352,9 @@ function mountTown() {
     else walkTo(Math.max(24, Math.min(808, x)), Math.max(200, Math.min(360, y)));
   });
   const scenery = document.createElement("canvas");
-  scenery.width = canvas.width;
-  scenery.height = canvas.height;
-  scenery.getContext("2d").setTransform(canvas.width/832,0,0,canvas.height/480,0,0);
+  scenery.width = Math.round(832*density);
+  scenery.height = Math.round(480*density);
+  scenery.getContext("2d").setTransform(scenery.width/832,0,0,scenery.height/480,0,0);
   const outdoors=!insideHome && (!jobsite || ["park","orchard","trail","lawn","bay"].includes(venues[jobsite].kind));
   byId('scene').style.background=outdoors
     ?'linear-gradient(150deg,#b8ccc0,#b8cbb9 58%,#9aafa0)'
@@ -373,12 +384,14 @@ function mountTown() {
     const tally=jobsite?shiftCaption(jobsite,progress):"";
     const hint=state.plans[jobsite]?.helperReady ? "Lee is working. Head to the "+venues[jobsite].stations[2][0]+"." : tally ? (state.plans[jobsite]?.till?.betweenWalks || progress===3 || (progress===2 && businesses[jobsite].model!=="service") ? tally : tip+" · "+tally) : tip;
     if (hint!==hover){byId("map-tip").textContent=hint;hover=hint;}
-    // In portrait the camera follows the player across the full-width scene.
-    if (window.matchMedia("(max-width:650px) and (orientation:portrait)").matches) {
-      const viewWidth = canvas.parentElement.clientWidth;
-      const shift = Math.max(0,Math.min(canvas.clientWidth-viewWidth,scenePoint(avatar.x,avatar.y)[0]/832*canvas.clientWidth-viewWidth/2));
-      canvas.style.left = -shift+"px";
-    } else canvas.style.left="";
+    const width=Math.max(1,canvas.clientWidth),height=Math.max(1,canvas.clientHeight);
+    const pixelsW=Math.round(width*density),pixelsH=Math.round(height*density);
+    if(canvas.width!==pixelsW || canvas.height!==pixelsH){
+      canvas.width=pixelsW;canvas.height=pixelsH;camera=null;
+    }
+    camera=followCamera(width,height,scenePoint(avatar.x,avatar.y),reducedMotion?null:camera,elapsed);
+    const sx=canvas.width/camera.w,sy=canvas.height/camera.h;
+    ctx.setTransform(sx,0,0,sy,-camera.x*sx,-camera.y*sy);
     if(renderedRevision!==artRevision){drawObjects=makeIsoScene(scenery.getContext("2d"),outdoors);renderedRevision=artRevision;}
     ctx.drawImage(scenery,0,0,832,480);
     const clock=reducedMotion?0:now;
@@ -418,7 +431,10 @@ function mountTown() {
     }
     drawObjects(ctx,clock,actors);
     if(!reducedMotion){bakeryTransfer(ctx);stationFeedback(ctx);}
-    if(outdoors)drawWeather(ctx,weather,clock);
+    if(outdoors){
+      ctx.save();ctx.setTransform(canvas.width/832,0,0,canvas.height/480,0,0);
+      drawWeather(ctx,weather,clock);ctx.restore();
+    }
     const dusk=daylightProgress();
     if(dusk>0){ctx.fillStyle="rgba(105,64,109,"+dusk*.12+")";ctx.fillRect(0,0,832,480);}
     if(jobsite){const [,x,y]=venues[jobsite].stations[2];anchored(ctx,x,y,()=>drawPayment(ctx,jobsite));}
