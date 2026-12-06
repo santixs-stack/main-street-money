@@ -168,6 +168,18 @@ function npc(title, speaker, line, actions) {
   heldKeys.clear();
   showModal(`<p class="npc-speaker">${speaker}</p><h2 id="dialog-title">${title}</h2><p>${line}</p>
     <div class="actions">${actions}<button class="secondary" id="dismiss">Close</button></div>`);
+  const name=Object.keys(residents).find(person=>speaker.includes(person));
+  if(name && document.createElement){
+    const portrait=document.createElement("canvas");
+    portrait.className="speaker-portrait";portrait.width=108;portrait.height=108;
+    portrait.setAttribute("aria-hidden","true");
+    const brush=portrait.getContext("2d");
+    if(brush){
+      brush.scale(3,3);
+      drawResident(brush,18,43,name,0,1);
+      byId("modal-content").prepend(portrait);
+    }
+  }
   byId("modal").querySelector("button:not(:disabled)")?.focus();
 }
 
@@ -313,11 +325,15 @@ function mountTown() {
   const canvas = byId("town-map");
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
+  const density=Math.min(2,Math.max(1,window.devicePixelRatio || 1));
+  canvas.width=Math.round(832*density);
+  canvas.height=Math.round(480*density);
+  ctx.setTransform(canvas.width/832,0,0,canvas.height/480,0,0);
   cancelAnimationFrame(townFrame);
   canvas.addEventListener("pointerdown", event => {
     const rect = canvas.getBoundingClientRect();
-    const x = (event.clientX - rect.left) * canvas.width / rect.width;
-    const y = (event.clientY - rect.top) * canvas.height / rect.height;
+    const x = (event.clientX - rect.left) * 832 / rect.width;
+    const y = (event.clientY - rect.top) * 480 / rect.height;
     const place = places().find(item => {
       const [left, top, width, height] = item.box;
       return (x >= left && x <= left + width && y >= top && y <= top + height) || Math.hypot(item.x - x, item.y - y) < 29;
@@ -329,6 +345,7 @@ function mountTown() {
   const scenery = document.createElement("canvas");
   scenery.width = canvas.width;
   scenery.height = canvas.height;
+  scenery.getContext("2d").setTransform(canvas.width/832,0,0,canvas.height/480,0,0);
   if(insideHome) paintHome(scenery.getContext("2d")); else if(jobsite && jobsite!=="cookies") paintVenue(scenery.getContext("2d"),jobsite); else if(jobsite) paintJob(scenery.getContext("2d")); else paintTown(scenery.getContext("2d"));
   if((insideHome && !extraRoom) || jobsite==="cookies")roomDetails(scenery.getContext("2d"),!insideHome);
   finishScenery(scenery.getContext("2d"),!insideHome && (!jobsite || ["park","orchard","trail","lawn"].includes(venues[jobsite].kind)));
@@ -367,7 +384,7 @@ function mountTown() {
       const shift = Math.max(0,Math.min(canvas.clientWidth-viewWidth,avatar.x/832*canvas.clientWidth-viewWidth/2));
       canvas.style.left = -shift+"px";
     } else canvas.style.left="";
-    ctx.drawImage(scenery, 0, 0);
+    ctx.drawImage(scenery,0,0,832,480);
     if(!insideHome && !jobsite){
       paintTraffic(ctx,now);
       ctx.save();ctx.font="bold 13px monospace";ctx.textAlign="center";
@@ -380,7 +397,8 @@ function mountTown() {
     }
     if(outdoors)drawWeather(ctx,weather,reducedMotion?0:now);
     if(jobsite && progress<3 && state.plans[jobsite]?.staff==="owner"){
-      const spot=places()[state.plans[jobsite].helperReady && jobsite!=="cookies"?2:progress];ctx.fillStyle="#fff0a0";ctx.font="bold 20px monospace";ctx.textAlign="center";ctx.fillText("▼",spot.x,spot.box[1]-8+Math.sin(now/280)*3);ctx.textAlign="start";
+      const spot=places()[state.plans[jobsite].helperReady && jobsite!=="cookies"?2:progress];
+      drawWorkTile(ctx,spot.x,spot.y,reducedMotion?0:now);ctx.fillStyle="#fff0a0";ctx.font="bold 20px monospace";ctx.textAlign="center";ctx.fillText("▼",spot.x,spot.box[1]-8+(reducedMotion?0:Math.sin(now/280)*3));ctx.textAlign="start";
     }
     if (near) {
       ctx.fillStyle = "#f8f1d1";
@@ -484,6 +502,16 @@ function paintTown(ctx) {
   meadow(ctx,"town");
   box(0,187,832,48,"#d8c29a"); box(0,308,832,50,"#d8c29a");
   box(0,235,832,73,"#566764"); box(0,239,832,4,"#84918a"); box(0,304,832,4,"#3c514f");
+  for(const top of [187,310]){
+    ctx.save();ctx.strokeStyle="#a18e764f";ctx.lineWidth=1;
+    for(let row=0;row<3;row++){
+      const y=top+row*15;
+      for(let x=-32+(row%2)*28;x<832;x+=56){
+        ctx.strokeRect(x,y,56,15);
+      }
+    }
+    ctx.restore();
+  }
   for(let x=16;x<832;x+=68)box(x,271,33,3,"#c6ba77");
   for(const x of [190,527,750]) for(let y=243;y<302;y+=12)box(x,y,31,5,"#d8dcc5");
   for(let x=0;x<832;x+=24){box(x,230,20,2,"#ae9977");box(x,309,20,2,"#ae9977");}
