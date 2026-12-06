@@ -29,7 +29,7 @@ function newspaperWindow(){
   const focus=last?.marketClose?.find(r=>r.symbol===businessDesk[last.newsId??0][2]);
   const recapTitle=last?.newsId!=null?businessDesk[last.newsId][0]:"";
   showModal(`<article class="town-paper"><header><small>Town edition · Day ${day}</small><h2 id="dialog-title">Main Street Daily</h2></header>
-    <section><h3>${w.icon} ${w.name} today</h3><p>${w.tip}</p><button class="secondary" data-forecast="home">Four-day forecast &amp; customer estimates</button></section>
+    <section><h3>${w.icon} ${w.name} today</h3><p>${w.tip}</p><button class="secondary" data-forecast="home">Four-day weather forecast</button></section>
     <section><small>Around town</small><h3>${events[id].title}</h3><p>${events[id].detail}</p></section>
     <section><small>Business desk · ${symbol}</small><h3>${headline}</h3><p>${story}</p></section>
     ${recap?'<section><small>Yesterday’s close</small>'+(focus?'<p>We reported “'+recapTitle+'.” Here’s how your holdings finished.</p>':'')+recap+'</section>':''}

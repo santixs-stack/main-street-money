@@ -95,14 +95,55 @@ function emptyTotals() {
   return { profit: 0, wages: 0, market: 0, household: 0 };
 }
 
+// A single breakdown drives receipts, comparisons and lifetime totals.
+function businessFinance(r){
+  const costs=r.sales-r.profit;
+  const startup=r.equipment??0;
+  return {sales:r.sales,profit:r.profit,costs,startup,daily:r.equipment==null?0:costs-startup,
+    unspecified:r.equipment==null?costs:0,wages:r.wages??0,cashChange:r.cashChange??r.profit};
+}
+function dailyFinance(entry){
+  const totals={sales:0,profit:0,costs:0,startup:0,daily:0,unspecified:0,wages:0,cashChange:0};
+  for(const r of entry.businesses??[]){
+    const f=businessFinance(r);
+    for(const key of Object.keys(totals))totals[key]+=f[key];
+  }
+  return totals;
+}
 function addDayToTotals(totals, entry) {
-  entry.businesses.forEach(business => {
-    totals.profit += business.profit;
-    totals.wages += business.wages;
-  });
+  const daily=dailyFinance(entry);
+  totals.profit+=daily.profit;
+  totals.wages+=daily.wages;
   totals.market += entry.portfolioMove;
   totals.household += entry.home.net;
   return totals;
+}
+
+// Persist project expenses across days, including days with no client payment.
+function websiteProjectSummary(current){
+  const job=state.siteJob;
+  let prior=job?.accounting;
+  if(!prior){
+    const rows=[];
+    for(const entry of state.log){
+      if(job?.startedDay && entry.day<job.startedDay)break;
+      const r=entry.businesses?.find(r=>r.id==="web" && r.client);
+      if(!r)continue;
+      if(r.sales>0 || r.client!==clientFor("web").name)break;
+      rows.push(r);
+    }
+    const f=dailyFinance({businesses:rows});
+    prior={sales:f.sales,costs:f.costs,startup:f.startup,shifts:rows.length};
+  }
+  const f=businessFinance(current);
+  const result={sales:prior.sales+f.sales,costs:prior.costs+f.costs,startup:prior.startup+f.startup,shifts:prior.shifts+1};
+  return {...result,profit:result.sales-result.costs,complete:!!job?.delivered,
+    partial:!!prior.partial || (!job?.startedDay && !job?.accounting && (job?.stage??0)>prior.shifts)};
+}
+function projectReceipt(r){
+  const p=r.projectSummary;
+  if(!p)return "";
+  return '<section class="project-receipt"><h3>Website project · '+(p.complete?'complete':'in progress')+'</h3><p>'+p.shifts+' shifts recorded'+(p.partial?' · Older shift costs are missing from this save.':'')+'.</p><dl>'+receiptRow('Client payments so far',p.sales)+receiptRow('Startup equipment',-p.startup)+receiptRow('Running costs across shifts',-(p.costs-p.startup))+receiptRow(p.complete?'Whole-project profit / loss':'Project result so far',p.profit,'receipt-total')+'</dl><p>These costs are already included in the daily receipts. '+(p.complete?'The launch-day payment is not all profit.':'Your client pays at launch.')+'</p></section>';
 }
 
 function newRun() {
@@ -219,7 +260,7 @@ function bookShift(id, choices) {
   const previous = state.plans[id];
   if(id==="web" && choices.client){
     if(choices.staff!=="owner")return;
-    state.siteJob??={client:(state.day-1)%clientProjects.web.length,stage:0,solved:0,fee:clientFor("web").budget};
+    state.siteJob??={client:(state.day-1)%clientProjects.web.length,stage:0,solved:0,startedDay:state.day,fee:clientFor("web").budget};
     choices={...choices,siteStage:state.siteJob.stage};
   }
   const paid = bookingFee(id);
@@ -292,7 +333,12 @@ function closeDay() {
     state.opened[id] = true;
     if (staffing === "owner" && shiftReady(id,state.plans[id]) && sold>0) state.ownerShifts += 1;
     if (project && sold===project.units) state.clientsServed[project.name] = (state.clientsServed[project.name] ?? 0) + 1;
-    return { id, ...result, operatingFee:business.fixed, prepaid:state.plans[id].paid??0, helper:!!state.plans[id].helper, client: project?.name, equipment:plan.setup };
+    const row={ id, ...result, unitPrice, weather:weatherFor(state.day).name, operatingFee:business.fixed, prepaid:state.plans[id].paid??0, helper:!!state.plans[id].helper, client: project?.name, equipment:plan.setup };
+    if(id==="web" && state.plans[id].siteStage!=null){
+      row.projectSummary=websiteProjectSummary(row);
+      state.siteJob.accounting={...row.projectSummary};
+    }
+    return row;
   });
   if(state.siteJob?.delivered){
     (state.websiteCustomers??={})[clientFor("web").name]=true;
@@ -364,7 +410,7 @@ function makeMoneyReview(entry){
   if(recent.length>=2){
     const a=recent[0],b=recent[1];
     const name=r=>businesses[r.id].name+" (day "+r.day+")";
-    const cost=r=>r.sales-r.profit;
+    const cost=r=>businessFinance(r).costs;
     const facts=r=>name(r)+" had "+money(r.sales)+" in sales and "+money(cost(r))+" in costs.";
     const winner=a.profit>=b.profit?a:b,other=winner===a?b:a;
     const tied=a.profit===b.profit;
@@ -413,15 +459,16 @@ function makeMoneyReview(entry){
   return questions;
 }
 
-function moneyReviewHtml(entry){
+function moneyReviewHtml(entry,indices=entry.review?.map((_,i)=>i)??[]){
   if(!entry.review?.length)return "";
-  return entry.review.map((q,i)=>{
+  return indices.map(i=>{
+    const q=entry.review[i];
     const done=entry.reviewDone?.includes(i);
     const buttons=q.options.map((_,j)=>{
       const choice=(j+entry.day+i)%q.options.length;
       return '<button class="secondary" data-review-pick="'+choice+'">'+q.options[choice]+'</button>';
     }).join("");
-    return `<details class="receipt-quiz" ${i===0 && !done?"open":""} data-money-review="${i}" data-day="${entry.day}"><summary>${q.topic}</summary><p>${q.prompt}</p>
+    return `<details class="receipt-quiz" ${indices.length===1 && !done?"open":""} data-money-review="${i}" data-day="${entry.day}"><summary>${q.topic}</summary><p>${q.prompt}</p>
       <div class="quiz-answers" ${done?"hidden":""}>${buttons}</div><p class="quiz-feedback" aria-live="polite">${done?"Correct! "+q.why:""}</p></details>`;
   }).join("");
 }
@@ -434,7 +481,7 @@ function receiptQuestion(entry){
     const ranked=[...shifts].sort((a,b)=>b.profit-a.profit);
     const first=ranked[0],last=ranked[ranked.length-1];
     const firstName=businesses[first.id].name,lastName=businesses[last.id].name;
-    const math=r=>businesses[r.id].name+" took in "+money(r.sales)+" and had "+money(r.sales-r.profit)+" in costs, leaving "+signed(r.profit)+".";
+    const math=r=>businesses[r.id].name+" took in "+money(r.sales)+" and had "+money(businessFinance(r).costs)+" in costs, leaving "+signed(r.profit)+".";
     choices.push({
       prompt:"Which of these two businesses finished ahead after costs?",
       options:[firstName,lastName,"They tied"],correct:first.profit===last.profit?2:0,
@@ -455,7 +502,7 @@ function receiptQuestion(entry){
     });
   }
   if(!choices.length){
-    const r=shifts[entry.day%shifts.length],cost=r.sales-r.profit;
+    const r=shifts[entry.day%shifts.length],cost=businessFinance(r).costs;
     choices.push({
       prompt:businesses[r.id].name+" earned "+money(r.sales)+" in sales and had "+money(cost)+" in costs. How did it do?",
       options:["Made a profit","Took a loss","Broke even"],correct:r.profit>0?0:r.profit<0?1:2,
@@ -477,24 +524,24 @@ function receiptQuiz(entry){
     ${entry.quizSolved?"":'<div class="quiz-answers">'+options+'</div>'}<p class="quiz-feedback" aria-live="polite">${entry.quizSolved?"Correct! "+q.why:""}</p></section>`;
 }
 
+function nightlyLearning(entry){
+  const candidates=(entry.review??[]).map((_,i)=>i);
+  if(receiptQuestion(entry))candidates.push(-1);
+  if(!candidates.length)return "";
+  const main=candidates[(entry.day-1)%candidates.length];
+  const render=i=>i===-1?receiptQuiz(entry):moneyReviewHtml(entry,[i]);
+  const extras=candidates.filter(i=>i!==main);
+  return '<section class="nightly-learning"><h3>One thing to think about</h3><p>Try one question, or start tomorrow whenever you’re ready.</p>'+render(main)+
+    (extras.length?'<details class="extra-learning"><summary>More practice (optional)</summary>'+extras.map(render).join("")+'</details>':"")+'</section>';
+}
+
 function showDailyReceipt(entry, waking=false){
   const shifts=entry.businesses;
-  const sales=shifts.reduce((sum,r)=>sum+r.sales,0);
-  const profit=shifts.reduce((sum,r)=>sum+r.profit,0);
+  const totals=dailyFinance(entry),{sales,profit}=totals;
   const resultLabel=profit<0?"Net loss":profit>0?"Net profit":"Break even";
-  const totals={startup:0,daily:0,unspecified:0};
-  for(const shift of shifts){
-    const cost=shift.sales-shift.profit;
-    if(shift.equipment==null)totals.unspecified+=cost;
-    else{
-      totals.startup+=shift.equipment;
-      totals.daily+=cost-shift.equipment;
-    }
-  }
   const shiftDetails=shifts.map(r=>{
     const b=businesses[r.id];
-    const costs=r.sales-r.profit;
-    const daily=costs-(r.equipment??0);
+    const {costs,daily}=businessFinance(r);
     let items=receiptRow("Costs · older receipt",-costs);
     if(r.equipment!=null){
       items=receiptRow("Startup · equipment",-r.equipment)+receiptRow("Daily running costs",-daily);
@@ -521,12 +568,13 @@ function showDailyReceipt(entry, waking=false){
     ${receiptRow("Daily running costs",-totals.daily)}
     ${totals.unspecified?receiptRow("Costs without a saved breakdown",-totals.unspecified):""}
     ${receiptRow(resultLabel,profit,"receipt-total "+(profit<0?"is-bad":profit>0?"is-good":""))}</dl>
+    ${shifts.map(projectReceipt).join("")}
     ${shifts.length?shiftDetails:"<p>No business shifts today.</p>"}
     ${personal?"<h3>Home &amp; town</h3><dl>"+personal+"</dl>":""}
     <h3>End of day</h3><dl>${entry.savingsInterest?receiptRow("Interest earned in savings",entry.savingsInterest):""}
     ${entry.savings?receiptRow("Savings balance",entry.savings):""}${entry.billsOwed?receiptRow("Bills still owed",entry.billsOwed):""}
     ${receiptRow("Cash in your wallet",entry.cash,"receipt-total")}</dl>
-    ${entry.review?.some(q=>q.topic==="Compare your businesses") && !entry.businesses.some(r=>Number.isInteger(r.demand))?"":receiptQuiz(entry)}${moneyReviewHtml(entry)}</article><button class="primary receipt-next" id="${waking?"wake-note":"dismiss"}">${waking?"Start day "+state.day:"Back to money log"}</button>`);
+    ${nightlyLearning(entry)}</article><button class="primary receipt-next" id="${waking?"wake-note":"dismiss"}">${waking?"Start day "+state.day:"Back to money log"}</button>`);
 }
 
 function trade(symbol, direction, quantity=1) {
@@ -679,7 +727,7 @@ function renderLedger() {
     ${entry.completedGoal ? `<p class="is-good">You reached your ${money(entry.completedGoal)} money goal.</p>` : ""}
     ${entry.businesses.length ? entry.businesses.map(result => `<details class="business-result" ${entry === state.log[0] ? "open" : ""}><summary>${businesses[result.id].name} · ${result.helper ? "You + Lee" : result.wages ? "Worker" : "You"}</summary>
     <p>${result.client ? `Completed <strong>${result.sold} ${businesses[result.id].unit}</strong> for ${result.client}.` : `Sold <strong>${result.sold} ${businesses[result.id].unit}</strong>.`}${result.extraWanted ? " Customers wanted "+result.extraWanted+" more "+businesses[result.id].unit+" after you sold out." : ""}${result.leftover ? ` ${result.leftover} ${businesses[result.id].unit} ${businesses[result.id].model === "inventory" ? "carried over" : "went unsold and were written off"}.` : ""}</p>
-    <dl><div><dt>Sales</dt><dd>${money(result.sales)}</dd></div><div><dt>Worker wages</dt><dd>${money(result.wages)}</dd></div><div><dt>Total cash spent · includes wages</dt><dd>${money(result.spend)}</dd></div><div><dt>Business profit</dt><dd class="${result.profit < 0 ? "is-bad" : "is-good"}">${signed(result.profit)}</dd></div>${result.profit !== result.cashChange ? `<div><dt>Cash change · includes inventory purchases</dt><dd>${signed(result.cashChange)}</dd></div>` : ""}</dl></details>`).join("") : "<p>No business was open.</p>"}
+    <dl><div><dt>Sales</dt><dd>${money(result.sales)}</dd></div><div><dt>Worker wages</dt><dd>${money(result.wages)}</dd></div><div><dt>Total cash spent · includes wages</dt><dd>${money(result.spend)}</dd></div><div><dt>Business profit</dt><dd class="${result.profit < 0 ? "is-bad" : "is-good"}">${signed(result.profit)}</dd></div>${result.profit !== result.cashChange ? `<div><dt>Cash change · includes inventory purchases</dt><dd>${signed(result.cashChange)}</dd></div>` : ""}</dl>${projectReceipt(result)}</details>`).join("") : "<p>No business was open.</p>"}
     <dl>${entry.cashBeforeClose !== undefined ? `<div><dt>Cash change from closing the day</dt><dd>${signed(entry.cash - entry.cashBeforeClose)}</dd></div>` : ""}<div><dt>Change in investments you held</dt><dd>${signed(entry.portfolioMove)}</dd></div><div><dt>Interest added to savings</dt><dd>${money(entry.savingsInterest??0)}</dd></div><div><dt>Closing cash / total value</dt><dd>${money(entry.cash)} / ${money(entry.worth)}</dd></div></dl>
     ${entry.missed?.length ? `<p class="muted">Unfinished shifts: ${entry.missed.join(", ")}.</p>` : ""}
     <details ${entry === state.log[0] ? "open" : ""}><summary>Home and town spending</summary><dl>${entry.home.weeklyCosts || entry.legacy ? `<div><dt>Paycheck</dt><dd>${signed(PAYCHECK)}</dd></div><div><dt>Housing and utilities</dt><dd>${signed(-(entry.home.housing?.rent??HOUSING) - (entry.home.housing?.power??UTILITIES))}</dd></div><div><dt>Food · ${meals[entry.home.meal].name}</dt><dd>${signed(-meals[entry.home.meal].cost)}</dd></div>` : ""}
