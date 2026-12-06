@@ -131,3 +131,5 @@ dialog:has(.town-paper)[open] .town-paper{transform-origin:50% 0;animation:paper
 .game-window,dialog:has(.npc-speaker){background:linear-gradient(130deg,#fffaf0,#f3e8cf);border:2px solid #786a4d;box-shadow:inset 0 0 0 3px #fff8e4,0 10px 38px #17261ed9}
 dialog:has(.npc-speaker) h2{font-family:Georgia,serif}
 .speaker-portrait{float:left;width:54px;height:54px;margin:0 12px 6px 0;border:2px solid #99845c;border-radius:8px;background:radial-gradient(at 35% 20%,#e9d9ad,#adbaa0 65%,#758574)}
+
+#scene #town-map{position:absolute;inset:0;width:100%;height:100%;max-width:none;max-height:none;aspect-ratio:auto;object-fit:fill}
