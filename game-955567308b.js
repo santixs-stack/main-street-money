@@ -909,7 +909,7 @@ document.addEventListener("click", event => {
     announce(businesses[id].name + " booking canceled.");
   } else if (button.id === "go-work") enterJob(selected);
   else if (button.id === "close-day") confirmSleep();
-  else if (button.id === "wake-note"){openTown();openingNote();}
+  else if (button.id === "wake-note"){openTown();morningReveal();}
   else if (button.id === "help") showHelp();
   else if (button.id === "results") showResults();
   else if (button.id === "dismiss") byId("modal").close();
@@ -932,7 +932,7 @@ function resetRun() {
   save();
   byId("modal").close();
   render();
-  byId("tab-town").focus();openingNote();
+  byId("tab-town").focus();morningReveal();
 }
 
 byId("panel").addEventListener("change", event => {

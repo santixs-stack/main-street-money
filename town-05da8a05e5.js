@@ -567,7 +567,8 @@ function resumeDay(){
     npc("Welcome back! Your shifts are finished.","Evening · Day "+state.day,
       "Your work is saved. Sleep to see your receipt and wake up on day "+(state.day+1)+", or stay in town a little longer.",
       '<button class="primary" id="town-bed">Sleep and continue</button>');
-  }else openingNote();
+  }else if(insideHome && state.wokeDay!==state.day && !state.noteDay){morningReveal();}
+  else openingNote();
 }
 startGame();
 resumeDay();

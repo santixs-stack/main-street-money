@@ -110,3 +110,14 @@ dialog:has(.town-paper){width:min(1020px,calc(100% - 24px - env(safe-area-inset-
 .paper-footer{position:sticky;bottom:0;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 18px;background:#faf8f0;border-top:1px solid #b5b1a6}.paper-footer span{font-size:12px}
 @media(orientation:landscape) and (max-height:500px){.town-paper{padding:12px 16px}.paper-columns{gap:12px}.paper-columns>section+section{padding-left:12px}.town-paper .paper-lead h3{font-size:25px}.town-paper h3{font-size:21px}.paper-footer{padding:4px 14px}}
 @media(max-width:560px){.paper-columns{grid-template-columns:1fr}.paper-columns>section+section{border-left:0;border-top:1px solid #b5b1a6;padding:12px 0 0}.paper-classifieds>div{grid-template-columns:1fr}.paper-classifieds article+article{border-left:0;padding:10px 0;border-top:1px solid #b5b1a6}.paper-dateline{font-size:12px}.paper-market svg{max-height:170px}}
+
+/* Eyelids reveal the room from a horizontal slit at the centre. */
+dialog.wake-curtain{position:fixed;inset:0;width:100vw;max-width:none;height:100dvh;max-height:none;margin:0;padding:0;border:0;border-radius:0;background:transparent;overflow:hidden;box-shadow:none}
+.wake-curtain::backdrop{background:transparent}.eyelid{position:absolute;left:0;width:100%;height:50.2%;background:#000;pointer-events:none;animation:eyes-open 1.4s cubic-bezier(.45,0,.2,1) both}.eyelid.upper{top:0;--direction:-100%}.eyelid.lower{bottom:0;--direction:100%}
+.wake-skip{position:absolute;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));min-height:44px;border:1px solid #888;border-radius:8px;background:#141414;color:#fff;padding:8px 14px}
+@keyframes eyes-open{0%,15%{transform:translateY(0)}100%{transform:translateY(var(--direction))}}
+dialog:has(.town-paper)[open] .town-paper{transform-origin:50% 0;animation:paper-unfold .35s ease-out}
+@keyframes paper-unfold{from{opacity:.3;transform:perspective(900px) rotateX(-12deg) scale(.96)}to{opacity:1;transform:none}}
+.action-motion{position:absolute;z-index:5;left:50%;top:45%;transform:translate(-50%,-50%);display:grid;justify-items:center;gap:4px;padding:8px 16px;border-radius:12px;background:#fff9eaee;color:#243b30;pointer-events:none;animation:action-rise .95s ease-out both}.action-motion span{font-size:30px}.action-motion small{font-size:14px;font-weight:700}.action-motion.cook span{animation:steam .45s ease-in-out infinite alternate}.action-motion.trade span{animation:steam .2s ease-in-out 3 alternate}
+@keyframes action-rise{0%{opacity:0;margin-top:12px}20%,75%{opacity:1}100%{opacity:0;margin-top:-20px}}@keyframes steam{to{transform:translateY(-6px)}}
+@media(prefers-reduced-motion:reduce){.eyelid,.action-motion,dialog:has(.town-paper)[open] .town-paper,.action-motion span{animation:none}.action-motion{opacity:1}}
