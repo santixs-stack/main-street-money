@@ -60,9 +60,9 @@ const propertyIncidents=[
   ["Roof leak repair",3900,"Rain seeped through the shop roof. As the building owner, you pay for the repair."],
   ["Building drain repair",3200,"The building’s main drain backed up. As the owner, you cover the plumber’s bill."]
 ];
-function incidentOptions(id){
-  const t=tier(id);
-  return [...shopIncidents[id],...(t>=2?shopFloorIncidents[id]??[]:[]),...(t===3?propertyIncidents:[])];
+function incidentOptions(id,t=tier(id)){
+  const scale=[0,1,1.8,2.6][t];
+  return [...shopIncidents[id],...(t>=2?shopFloorIncidents[id]??[]:[]),...(t===3?propertyIncidents:[])].map(([name,base,detail])=>[name,Math.round(base*scale),detail]);
 }
 function deliverShopBill(){
   const ids=Object.keys(shopIncidents).filter(id=>state.opened[id]);
