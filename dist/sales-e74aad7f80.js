@@ -69,6 +69,7 @@ function finishOrder(id){
   const count=orderSize(id,plan);
   if(count<=0)return;
   const amount=id==="web" && plan.client ? clientFor("web").budget : count*plan.price;
+  animateJob(id,2,"handoff");
   t.sold+=count;t.orders++;state.cash+=amount;
   t.last={amount,count,time:Date.now()};t.arrival=Date.now();
   state.work[id]=t.sold===t.target?3:businesses[id].model==="service"?0:2;

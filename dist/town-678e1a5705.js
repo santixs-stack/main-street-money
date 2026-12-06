@@ -332,12 +332,10 @@ function mountTown() {
   cancelAnimationFrame(townFrame);
   canvas.addEventListener("pointerdown", event => {
     const rect = canvas.getBoundingClientRect();
-    const x = (event.clientX - rect.left) * 832 / rect.width;
-    const y = (event.clientY - rect.top) * 480 / rect.height;
-    const place = places().find(item => {
-      const [left, top, width, height] = item.box;
-      return (x >= left && x <= left + width && y >= top && y <= top + height) || Math.hypot(item.x - x, item.y - y) < 29;
-    });
+    const u=(event.clientX-rect.left)*832/rect.width;
+    const v=(event.clientY-rect.top)*480/rect.height;
+    const [x,y]=floorPoint(u,v);
+    const place=isoPick(u,v);
     if (place) walkTo(place.x, place.y, place);
     else if(!insideHome && !jobsite && (x<=24 || x>=808)){const exit=roadExits()[x<=24?0:1];walkTo(exit.x,exit.y,exit);}
     else walkTo(Math.max(24, Math.min(808, x)), Math.max(200, Math.min(360, y)));
@@ -346,15 +344,8 @@ function mountTown() {
   scenery.width = canvas.width;
   scenery.height = canvas.height;
   scenery.getContext("2d").setTransform(canvas.width/832,0,0,canvas.height/480,0,0);
-  if(insideHome) paintHome(scenery.getContext("2d")); else if(jobsite && jobsite!=="cookies") paintVenue(scenery.getContext("2d"),jobsite); else if(jobsite) paintJob(scenery.getContext("2d")); else paintTown(scenery.getContext("2d"));
-  if((insideHome && !extraRoom) || jobsite==="cookies")roomDetails(scenery.getContext("2d"),!insideHome);
-  finishScenery(scenery.getContext("2d"),!insideHome && (!jobsite || ["park","orchard","trail","lawn"].includes(venues[jobsite].kind)));
-  if(!insideHome && (!jobsite || !["park","orchard","trail","lawn"].includes(venues[jobsite].kind))){
-    const light=scenery.getContext("2d");
-    light.fillStyle="rgba(107,72,114,"+daylightProgress()*.23+")";
-    light.fillRect(0,0,scenery.width,scenery.height);
-  }
   const outdoors=!insideHome && (!jobsite || ["park","orchard","trail","lawn","bay"].includes(venues[jobsite].kind));
+  const drawObjects=makeIsoScene(scenery.getContext("2d"),outdoors);
   const weather=weatherFor(state.day);
   const reducedMotion=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   let previous;
@@ -381,41 +372,52 @@ function mountTown() {
     // In portrait the camera follows the player across the full-width scene.
     if (window.matchMedia("(max-width:650px) and (orientation:portrait)").matches) {
       const viewWidth = canvas.parentElement.clientWidth;
-      const shift = Math.max(0,Math.min(canvas.clientWidth-viewWidth,avatar.x/832*canvas.clientWidth-viewWidth/2));
+      const shift = Math.max(0,Math.min(canvas.clientWidth-viewWidth,scenePoint(avatar.x,avatar.y)[0]/832*canvas.clientWidth-viewWidth/2));
       canvas.style.left = -shift+"px";
     } else canvas.style.left="";
     ctx.drawImage(scenery,0,0,832,480);
-    if(!insideHome && !jobsite){
-      paintTraffic(ctx,now);
-      ctx.save();ctx.font="bold 13px monospace";ctx.textAlign="center";
-      for(const exit of roadExits()){
-        const west=exit.direction===-1,x=west?1:718;
-        ctx.fillStyle="#294d44";ctx.fillRect(x,245,113,23);
-        ctx.fillStyle="#fff3cb";ctx.fillText((west?"◀ ":"")+exit.name+(west?"":" ▶"),x+56,261);
+    const clock=reducedMotion?0:now;
+    const [u,v]=scenePoint(avatar.x,avatar.y);
+    const actors=[{depth:v,draw:()=>{
+      const active=jobAnimation?.id===jobsite && Date.now()-jobAnimation.at<800 && !reducedMotion;
+      const reach=active?Math.sin(Math.PI*(Date.now()-jobAnimation.at)/800):0;
+      ctx.save();ctx.translate(u,v);ctx.rotate(avatar.facing*reach*.13);
+      sprite(ctx,0,0,"#d75540","#3a262b",avatar.step,avatar.facing);
+      const p=state.plans.cookies;
+      if(jobsite==="cookies" && progress>0 && progress<3 && !state.ovenReady && !p?.helperReady && !cookieTrayOnCounter(p) && !(active && jobAnimation.action==="collect")){
+        ctx.fillStyle="#646c64";ctx.fillRect(4,-15,19,5);
+        for(let i=0;i<3;i++)artOval(ctx,7+6*i,-16,3,2,progress===1?"#edd39d":"#c48b53");
       }
+      if(insideHome&&state.foodToday==="ingredients")artOval(ctx,9,-12,6,4,"#779358");
       ctx.restore();
+    }}];
+    if(!insideHome&&!jobsite)paintTraffic(ctx,clock,actors);
+    if(jobsite){
+      const p=state.plans[jobsite],stations=venues[jobsite].stations;
+      if(progress<3&&p?.staff==="owner"){
+        const target=places()[p.helperReady&&jobsite!=="cookies"?2:progress];
+        const [a,b]=scenePoint(target.x,target.y);
+        drawWorkTile(ctx,a,b,clock);
+      }
+      if(jobsite==="dogs"){
+        const withPlayer=progress===1||progress===2;
+        const dx=withPlayer?avatar.x:(progress>=3||p?.till?.betweenWalks?679:123);
+        const dy=withPlayer?avatar.y:(progress>=3||p?.till?.betweenWalks?248:237);
+        actors.push({depth:scenePoint(dx,dy)[1]+1,draw:()=>anchored(ctx,dx,dy,()=>paintPip(ctx,progress))});
+      }else{
+        const [,sx,sy]=stations[2];
+        actors.push({depth:scenePoint(sx,sy)[1]+1,draw:()=>anchored(ctx,sx,sy,()=>drawCustomers(ctx,jobsite,progress))});
+        const station=stations[serviceWork[jobsite]?Math.min(2,progress):2];
+        actors.push({depth:scenePoint(station[1],station[2])[1]+2,draw:()=>anchored(ctx,station[1],station[2],()=>drawShiftScene(ctx,jobsite,progress))});
+      }
     }
-    if(outdoors)drawWeather(ctx,weather,reducedMotion?0:now);
-    if(jobsite && progress<3 && state.plans[jobsite]?.staff==="owner"){
-      const spot=places()[state.plans[jobsite].helperReady && jobsite!=="cookies"?2:progress];
-      drawWorkTile(ctx,spot.x,spot.y,reducedMotion?0:now);ctx.fillStyle="#fff0a0";ctx.font="bold 20px monospace";ctx.textAlign="center";ctx.fillText("▼",spot.x,spot.box[1]-8+(reducedMotion?0:Math.sin(now/280)*3));ctx.textAlign="start";
-    }
-    if (near) {
-      ctx.fillStyle = "#f8f1d1";
-      ctx.font = "bold 15px monospace";
-      ctx.fillText("E", near.x + 16, near.y - 25);
-    }
-    sprite(ctx, avatar.x, avatar.y, "#d75540", "#3a262b", avatar.step, avatar.facing);
-    if(jobsite==="dogs") paintPip(ctx,progress);
-    else if(jobsite) drawCustomers(ctx,jobsite,progress);
-    if(jobsite) drawShiftScene(ctx,jobsite,progress);
-    if(jobsite) drawPayment(ctx,jobsite);
-    drawBookingCost(ctx);
-    if(insideHome && state.foodToday==="ingredients"){ctx.fillStyle="#7a9b52";ctx.fillRect(avatar.x+6,avatar.y-14,12,9);}
-    if(jobsite==="cookies" && progress>0 && progress<3 && !state.ovenReady && !state.plans.cookies?.helperReady && !cookieTrayOnCounter(state.plans.cookies)){
-      ctx.fillStyle=progress===1?"#edcf93":"#705143";ctx.fillRect(avatar.x+6,avatar.y-14,16,7);
-      if(progress===2){ctx.fillStyle="#eab778";for(let i=0;i<3;i++)ctx.fillRect(avatar.x+8+i*4,avatar.y-16,3,4);}
-    }
+    drawObjects(ctx,clock,actors);
+    if(!reducedMotion)bakeryTransfer(ctx);
+    if(outdoors)drawWeather(ctx,weather,clock);
+    const dusk=daylightProgress();
+    if(dusk>0){ctx.fillStyle="rgba(105,64,109,"+dusk*.12+")";ctx.fillRect(0,0,832,480);}
+    if(jobsite){const [,x,y]=venues[jobsite].stations[2];anchored(ctx,x,y,()=>drawPayment(ctx,jobsite));}
+    anchored(ctx,avatar.x,avatar.y,()=>drawBookingCost(ctx));
     townFrame = requestAnimationFrame(tick);
   }
   townFrame = requestAnimationFrame(tick);
@@ -428,6 +430,7 @@ function stepAvatar(elapsed) {
     dx += x;
     dy += y;
   }
+  if(dx||dy){const [x,y]=floorPoint(416+dx,258+dy);dx=x-416;dy=y-260;}
   if (avatar.target && !dx && !dy) {
     dx = avatar.target.x - avatar.x;
     dy = avatar.target.y - avatar.y;
@@ -458,7 +461,7 @@ function sprite(ctx, x, y, shirt, hair, step, facing) {
 }
 
 // Traffic stays in the two painted lanes and has no collision or purchase rules.
-function paintTraffic(ctx,now){
+function paintTraffic(ctx,now,actors){
   const roadVehicles=[
     {kind:"car",speed:55,start:205,lane:291,color:"#c67155"},
     {kind:"truck",speed:-44,start:738,lane:254,color:"#53959a"},
@@ -470,7 +473,8 @@ function paintTraffic(ctx,now){
     const position=vehicle.start+district*209+now*.001*vehicle.speed;
     const x=((position%loop)+loop)%loop-80;
     if(x < -60 || x>895)continue;
-    ctx.save();ctx.translate(x,vehicle.lane);ctx.scale(Math.sign(vehicle.speed)*.76,.76);
+    const [u,v]=scenePoint(x,vehicle.lane);
+    actors.push({depth:v,draw:()=>{ctx.save();ctx.translate(u,v);ctx.scale(Math.sign(vehicle.speed)*.76,.76);
     if(vehicle.kind==="car"){
       workItem(ctx,"car",vehicle.speed>0?1:3,2,7);
     }else if(vehicle.kind==="truck"){
@@ -488,7 +492,7 @@ function paintTraffic(ctx,now){
       artOval(ctx,1,-53,6,7,"#ba855f");artOval(ctx,0,-58,7,4,"#536e78");
       ctx.strokeStyle="#ba855f";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(0,-44);ctx.lineTo(7,-37);ctx.lineTo(21,-35);ctx.stroke();
     }
-    ctx.restore();
+    ctx.restore();}});
   }
 }
 function paintTown(ctx) {

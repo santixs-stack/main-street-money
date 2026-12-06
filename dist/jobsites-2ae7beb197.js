@@ -35,7 +35,7 @@ function venueStations(id) {
   return stations.map(([name,x,y,prop],i)=>({id:"station"+i,name,x,y,prop,box:[x-78,y-118,156,116]}));
 }
 
-function paintVenue(ctx,id){
+function paintVenue(ctx,id,propOnly){
   const v=venues[id], [sky,ground,accent]=v.colors;
   const dark="#344d49",wood="#976a48",cream="#fff0c9",leaf="#49795b",water="#86c4ca",gold="#efbb59",red="#c76750",blue="#4e808d";
   function box(x,y,w,h,color){material(ctx,x,y,w,h,color);}
@@ -54,6 +54,7 @@ function paintVenue(ctx,id){
   function pot(x,y,s=1){ctx.save();ctx.translate(x,y);ctx.scale(s,s);poly([[-12,-1],[12,-1],[9,15],[-8,15]],red);box(-14,-4,28,5,"#db9066");line([[0,-4],[0,-24]],leaf,3);oval(-6,-17,8,4,leaf);oval(6,-22,8,5,"#749958");ctx.restore();}
   function car(x,y,c){ctx.save();ctx.translate(x,y);poly([[-58,0],[-55,-18],[-33,-23],[-19,-43],[19,-43],[39,-24],[58,-18],[61,0]],c);poly([[-26,-24],[-15,-38],[14,-38],[28,-24]],"#b4dedb");box(0,-38,3,15,dark);for(const a of [-36,36]){oval(a,0,10,10,dark);oval(a,0,4,4,"#bbc3b8");}box(48,-14,9,6,cream);ctx.restore();}
   const outdoor=["park","orchard","trail","lawn"].includes(v.kind);
+  if(propOnly){prop(propOnly,0,0);return;}
   box(0,0,832,480,sky);box(0,134,832,346,ground);
   if(outdoor){
     hills(ctx);
