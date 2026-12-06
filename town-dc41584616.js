@@ -79,7 +79,8 @@ function places() {
   if(!jobsite) return [...districts[district].shops,...roadExits()];
   return [...venueStations(jobsite), {id:"exit",name:["park","trail","lawn","orchard"].includes(venues[jobsite].kind)?"Town path":"Town door",x:415,y:355,box:[350,342,130,90]}];
 }
-function enterJob(id) {
+function enterJob(id, employment=false) {
+  employeeSite=employment && !!jobs[id];
   insideHome=false;
   jobsite = id;
   jobEnteredAt=Date.now();
@@ -92,8 +93,9 @@ function stationAction(place) {
     const address=venueDoor(jobsite);
     district=address.district;
     const door=address.door;
-    jobsite=null; Object.assign(avatar,{x:door.x,y:door.y,target:null,place:null}); openTown(); return;
+    employeeSite=false;jobsite=null; Object.assign(avatar,{x:door.x,y:door.y,target:null,place:null}); openTown(); return;
   }
+  if(employeeSite){jobStation(jobsite,place);return;}
   const id=jobsite, step=state.work[id] ?? 0;
   if(!state.plans[id]) {
     quickOffer(id);return;
@@ -120,7 +122,7 @@ function stationAction(place) {
 }
 
 function daylightProgress(){
-  let progress=0;
+  let progress=(state.studyToday?.filter(s=>s.done).length??0)+Object.values(state.jobsToday??{}).reduce((n,s)=>n+s.step/3,0);
   for(const [id,plan] of Object.entries(state.plans)){
     if(plan.staff!=="owner" || !plan.till)continue;
     const till=plan.till;
@@ -132,16 +134,16 @@ function daylightProgress(){
 }
 
 function resetAvatar() {
-  district=1; jobsite=null; insideHome=true; extraRoom=false;
+  employeeSite=false;district=1; jobsite=null; insideHome=true; extraRoom=false;
   Object.assign(avatar, { x:640, y:257, target:null, place:null, facing:1, step:0 });
   heldKeys.clear();
 }
 
 function renderTown() {
-  return `<span class="scene-badge">${insideHome ? (extraRoom?(state.homeTier===3?"Sunroom":"Study"):currentHome().name)+" · Day "+state.day : jobsite ? venues[jobsite].name : districts[district].name}</span>
+  return `<span class="scene-badge">${insideHome ? (extraRoom?(state.homeTier===3?"Sunroom":"Study"):currentHome().name)+" · Day "+state.day : jobsite ? (employeeSite?jobs[jobsite].employer:jobsite==="cookies"?"Your cookie kitchen":venues[jobsite].name) : districts[district].name}</span>
   ${insideHome?'<button class="secondary forecast-button" data-forecast="home">'+weatherFor(state.day).icon+' Forecast</button>':""}
   <canvas id="town-map" width="832" height="480" tabindex="0" aria-label="Walk with arrow keys. Press E at a station or choose a destination."></canvas>
-  ${jobsite && helperJobs[jobsite] && state.plans[jobsite]?.siteStage==null && state.plans[jobsite]?.staff==="owner" && state.plans[jobsite].till && !state.plans[jobsite].helper && (state.work[jobsite]??0)<2 && canHire() && spendable()>=WORKER_PAY ? '<button class="secondary hire-assistant" id="hire-assistant">Hire Lee to '+helperJobs[jobsite]+' · '+money(WORKER_PAY)+' · Expected shift result '+signed(helperProfit(jobsite))+'</button>' : ""}
+  ${jobsite && !employeeSite && helperJobs[jobsite] && state.plans[jobsite]?.siteStage==null && state.plans[jobsite]?.staff==="owner" && state.plans[jobsite].till && !state.plans[jobsite].helper && (state.work[jobsite]??0)<2 && canHire() && spendable()>=WORKER_PAY ? '<button class="secondary hire-assistant" id="hire-assistant">Hire Lee to '+helperJobs[jobsite]+' · '+money(WORKER_PAY)+' · Expected shift result '+signed(helperProfit(jobsite))+'</button>' : ""}
   <p class="scene-tip" id="map-tip"></p>
   ${jobsite ? "" : `<details class="places-menu"><summary>${insideHome?"At home":"Places"}</summary>${places().map(p=>`<button class="secondary" data-travel="${p.id}">${p.name}</button>`).join("")}</details>`}`;
 }
@@ -185,6 +187,10 @@ function npc(title, speaker, line, actions) {
 
 function confirmSleep() {
   const unfinished = Object.entries(state.plans).filter(([id, plan]) => !shiftReady(id, plan));
+  const pendingJobs=Object.entries(state.jobsToday??{}).filter(([,s])=>!s.done);
+  if(pendingJobs.length || state.studyToday?.some(s=>!s.done)){
+    npc("Finish first?","Home","Sleeping now ends unfinished lessons and paid shifts. You earn your wage when you finish the shift.",actionButton("Sleep anyway","town-sleep")+actionButton("Keep playing","town-return"));return;
+  }
   if (unfinished.length) {
     npc("End the day?", "Home", `Your ${unfinished.map(([id]) => businesses[id].name.toLowerCase()).join(", ")} shift is unfinished. Sleeping ends customer visits. You keep completed sales and pay costs for shifts you started.`,
       '<button class="primary" id="town-sleep">Sleep anyway</button><button class="secondary" id="town-return">Finish my shift</button>');
@@ -214,14 +220,14 @@ function visit(place) {
   if(insideHome){homeVisit(place);return;}
   if(jobsite){stationAction(place);return;}
   if(place.direction){crossStreet(place.direction);return;}
-  if(place.venue){enterJob(place.venue);return;}
+  if(place.venue){enterJob(place.venue,!!state.jobsToday?.[place.venue] && !state.jobsToday[place.venue].done);return;}
   if (place.id === "house") {
     resetAvatar();openTown();
   } else if (place.id === "grocer") {
     npc("The Grocer", "Jo · shopkeeper", state.snackToday ? "You already bought a snack today. You can still check your grocery budget." : "Today’s snack costs $4. You also buy groceries for the week.",
       actionButton("Buy a snack · $4", "town-snack", state.snackToday || spendable() < SNACK_COST) + '<button class="secondary" data-town-tab="home">Check household budget</button>');
   } else if (place.id === "bakery") {
-    enterJob("cookies");
+    enterJob("cookies",true);jobOffer("cookies");
   } else if (place.id === "bank") {
     npc("Main Street Bank", "Riley · banker", "Deposit money in savings to earn interest every night, or visit the market to buy and sell shares.",
       '<button class="primary" id="bank-savings">Savings account</button><button class="secondary" data-town-tab="market">Visit the stock market</button>');
@@ -253,7 +259,7 @@ function recordTownAction(label, amount) {
 document.addEventListener("click", event => {
   const button = event.target.closest("button");
   if (!button || button.disabled) return;
-  if(button.dataset.venue){enterJob(button.dataset.venue);return;}
+  if(button.dataset.venue){const id=button.dataset.venue;enterJob(id,id==="cookies" && !state.plans.cookies);if(employeeSite)jobOffer(id);return;}
   if(button.id==="get-food" && insideHome && !state.foodToday){state.foodToday="ingredients";save();openTown();announce(mealMessage());return;}
   if(button.id==="order-food" && insideHome && [undefined,null,"ingredients"].includes(state.foodToday) && spendable()>=deliveryCost){
     state.foodToday="ordered";recordTownAction("Lunch delivery",-deliveryCost);openTown();announce(mealMessage());return;
@@ -373,16 +379,16 @@ function mountTown() {
     if (tab==="town" && !byId("modal").open) stepAvatar(elapsed);
     if(!canvas.isConnected)return;
     const near = nearbyPlace();
-    if(jobsite && finishHelper(jobsite)){render();return;}
-    const progress = state.work[jobsite] ?? 0;
+    if(jobsite && !employeeSite && finishHelper(jobsite)){render();return;}
+    const progress = employeeSite?(state.jobsToday?.[jobsite]?.step??0):(state.work[jobsite]??0);
     const tip = insideHome && extraRoom ? "Visit the desk or walk back to the kitchen." : insideHome ? mealMessage()+(ownerLimit()?" "+shiftStatus():"") : jobsite ? (!state.plans[jobsite] ? "Visit a station to plan your shift." :
       state.plans[jobsite].staff==="worker" ? "Your employee is working today." : progress>=3 ? "Shift complete · Visit home for your receipt." :
       jobsite==="cookies" && state.ovenReady ? (Date.now()>=state.ovenReady ? "Cookies ready! Collect the tray at the oven." : "Baking · "+Math.ceil((state.ovenReady-Date.now())/1000)+" seconds") :
       jobsite==="dogs" ? ["Clip "+dogName()+"’s leash at the gate.","Walk "+dogName()+" to the "+venueStations("dogs")[1].name+".","Bring "+dogName()+" back to the owner’s porch."][progress] :
       (progress+1)+"/3 · "+(jobsite==="cookies"?["Mix dough at the table","Put the dough in the oven","Hand the tray to the customer"][progress]:shiftTasks[jobsite][progress])) :
       near ? near.name+" · Press E to visit" : "Tap a place to walk there · Arrow keys to walk · E to interact";
-    const tally=jobsite?shiftCaption(jobsite,progress):"";
-    const hint=state.plans[jobsite]?.helperReady ? "Lee is working. Head to the "+venues[jobsite].stations[2][0]+"." : tally ? (state.plans[jobsite]?.till?.betweenWalks || progress===3 || (progress===2 && businesses[jobsite].model!=="service") ? tally : tip+" · "+tally) : tip;
+    const tally=jobsite && !employeeSite?shiftCaption(jobsite,progress):"";
+    const hint=employeeSite?(state.jobsToday?.[jobsite]?.done?"Paid shift finished.":state.jobsToday?.[jobsite]?jobs[jobsite].steps[progress]:"Visit a station to meet your employer."):state.plans[jobsite]?.helperReady ? "Lee is working. Head to the "+venues[jobsite].stations[2][0]+"." : tally ? (state.plans[jobsite]?.till?.betweenWalks || progress===3 || (progress===2 && businesses[jobsite].model!=="service") ? tally : tip+" · "+tally) : tip;
     if (hint!==hover){byId("map-tip").textContent=hint;hover=hint;}
     const width=Math.max(1,canvas.clientWidth),height=Math.max(1,canvas.clientHeight);
     const pixelsW=Math.round(width*density),pixelsH=Math.round(height*density);
@@ -402,7 +408,7 @@ function mountTown() {
       ctx.save();ctx.translate(u,v);ctx.rotate(avatar.facing*reach*.13);
       sprite(ctx,0,0,"#d75540","#3a262b",avatar.step,avatar.facing);
       const p=state.plans.cookies;
-      if(jobsite==="cookies" && progress>0 && progress<3 && !state.ovenReady && !p?.helperReady && !cookieTrayOnCounter(p) && !(active && jobAnimation.action==="collect")){
+      if(jobsite==="cookies" && progress>0 && progress<3 && (employeeSite?!state.jobsToday?.cookies?.oven || progress===2:!state.ovenReady && !p?.helperReady && !cookieTrayOnCounter(p)) && !(active && jobAnimation.action==="collect")){
         ctx.fillStyle="#646c64";ctx.fillRect(4,-15,19,5);
         for(let i=0;i<3;i++)artOval(ctx,7+6*i,-16,3,2,progress===1?"#edd39d":"#c48b53");
       }
@@ -412,7 +418,7 @@ function mountTown() {
     if(!insideHome&&!jobsite)paintTraffic(ctx,clock,actors);
     if(jobsite){
       const p=state.plans[jobsite],stations=venues[jobsite].stations;
-      if(progress<3&&p?.staff==="owner"){
+      if(progress<3&&(employeeSite?state.jobsToday?.[jobsite]:p?.staff==="owner")){
         const target=places()[p.helperReady&&jobsite!=="cookies"?2:progress];
         const [a,b]=scenePoint(target.x,target.y);
         drawWorkTile(ctx,a,b,clock);

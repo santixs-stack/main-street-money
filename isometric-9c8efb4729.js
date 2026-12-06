@@ -314,11 +314,11 @@ function bakeryProp(ctx,p,step,clock){
     artPoly(ctx,[[u+offset,v-6],[u+offset+5,v-22],[u+offset+8,v-22],[u+offset+2,v-6]],'#855c40');
   }else if(p.prop==='oven'){
     block(ctx,x+8,y+2,66,33,30,26,'#8d9691','#566663','#43534f');
-    const baking=!!state.ovenReady||!!state.plans.cookies?.helperReady;
+    const baking=employeeSite?state.jobsToday?.cookies?.step===1 && !!state.jobsToday.cookies.oven:!!state.ovenReady||!!state.plans.cookies?.helperReady;
     block(ctx,x+15,y+35,48,2,17,31,'#66716b',baking?'#efab58':'#343e3d','#495648');
     if(baking)for(let i=0;i<3;i++){const phase=(clock/800+i/3)%1;artOval(ctx,u+i*4,v-31-12*phase,2,2,'#f3e8d980');}
-  }else if(cookieTrayOnCounter(state.plans.cookies)){
-    const p=state.plans.cookies,left=Math.max(0,(p.batch??28)-(p.till?.sold??0));
+  }else if((employeeSite?state.jobsToday?.cookies?.done:cookieTrayOnCounter(state.plans.cookies))){
+    const p=employeeSite?{batch:8}:state.plans.cookies,left=Math.max(0,(p.batch??28)-(p.till?.sold??0));
     floorFace(ctx,x+9,y+6,56,27,27,'#636d67');
     for(let i=0;i<Math.min(left,9);i++){const [a,b]=scenePoint(x+16+i%3*15,y+10+Math.floor(i/3)*7,29);artOval(ctx,a,b,3,2,'#e3a65c');}
   }
@@ -363,15 +363,15 @@ function makeIsoScene(ctx,outdoor){
       if(!illustrated && jobsite==='cookies'&&p.prop)bakeryProp(sceneContext,p,state.work.cookies,clock);
       sceneContext.drawImage(tile,u-100,v-149,200,180);
       if(illustrated && jobsite==='cookies'){
-        if(p.prop==='oven' && (state.ovenReady || state.plans.cookies?.helperReady)){
+        if(p.prop==='oven' && (employeeSite?state.jobsToday?.cookies?.step===1 && state.jobsToday.cookies.oven:state.ovenReady || state.plans.cookies?.helperReady)){
           artOval(sceneContext,u-7,v-49,11,5,'#ffa43b88');
           for(let j=0;j<3;j++){const phase=(clock/1100+j/3)%1;artOval(sceneContext,u+8+phase*5,v-97-phase*13,2+phase,2,'#f1e6cd82');}
         }
         if(p.prop==='mix' && jobAnimation?.id==='cookies' && jobAnimation.step===0 && Date.now()-jobAnimation.at<850){
           const t=clock/80;artOval(sceneContext,u+Math.sin(t)*7,v-38+Math.cos(t)*2,3,2,'#f4d4a0');
         }
-        if(p.prop==='counter' && cookieTrayOnCounter(state.plans.cookies)){
-          const plan=state.plans.cookies;
+        if(p.prop==='counter' && (employeeSite?state.jobsToday?.cookies?.done:cookieTrayOnCounter(state.plans.cookies))){
+          const plan=employeeSite?{batch:8}:state.plans.cookies;
           floorFace(sceneContext,p.x-35,p.y-28,38,19,32,'#666e69');
           for(let i=0;i<Math.min(8,(plan.batch??28)-(plan.till?.sold??0));i++){
             const [a,b]=scenePoint(p.x-31+i%4*9,p.y-24+Math.floor(i/4)*9,34);
