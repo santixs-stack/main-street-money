@@ -93,6 +93,7 @@ function cookieTrayOnCounter(plan){
   return Boolean(plan?.trayPlaced || plan?.till?.sold>0);
 }
 function advanceTask(id,step){
+  animateJob(id,step,id==="cookies" && step===1?"collect":"work");
   const p=state.plans[id];
   if(step===2){finishOrder(id);return;}
   if(step===0 && businesses[id].model==="service")buySupplies(id,p);
@@ -144,12 +145,12 @@ function handleWorkStation(id,step){
   if(!t.target){render();shiftSummary(id);return;}
   if(serviceWork[id] || workOrders[id]){render();taskWindow(id,step);return;}
   if(step===1 && id==="cookies"){
-    if(!state.ovenReady){state.ovenReady=Date.now()+3500;save();announce("Tray in the oven. Collect it when the timer rings.");return;}
+    if(!state.ovenReady){animateJob(id,step,"load");state.ovenReady=Date.now()+3500;save();announce("Tray in the oven. Collect it when the timer rings.");return;}
     if(Date.now()<state.ovenReady){announce("The cookies are still baking.");return;}
     delete state.ovenReady;
   }
   if(id==="cookies" && step===2 && !cookieTrayOnCounter(p)){
-    p.trayPlaced=true;t.arrival=Date.now();save();render();
+    animateJob(id,step,"place");p.trayPlaced=true;t.arrival=Date.now();save();render();
     announce("Tray on the counter. Serve the first customer when they arrive.");return;
   }
   advanceTask(id,step);
@@ -238,8 +239,11 @@ function drawShiftScene(ctx,id,step){
   const stations=venues[id].stations;
   if(p?.helper){
     const [,x,y]=stations[1];
+    const anchor=stations[serviceWork[id]?Math.min(2,step):2];
+    const [a,b]=scenePoint(x,y),[c,d]=scenePoint(anchor[1],anchor[2]);
+    ctx.save();ctx.translate(a-c-x+anchor[1],b-d-y+anchor[2]);
     drawResident(ctx,x+49,y-7,"Lee",p.helperReady?Date.now():0,-1);
-    ctx.font="bold 13px monospace";ctx.fillStyle="#233d35";ctx.fillText("Lee",x+37,y-48);
+    ctx.font="bold 13px monospace";ctx.fillStyle="#233d35";ctx.fillText("Lee",x+37,y-48);ctx.restore();
   }
   if(serviceWork[id] && p?.staff==="owner"){
     const order=t?.orders??0;
@@ -257,7 +261,7 @@ function drawShiftScene(ctx,id,step){
       workItem(ctx,id,order-1,2,7);drawResident(ctx,52,0,customerLook(id,p,order-1),Date.now(),1);ctx.restore();
     }
   }
-  if(b.model==="service" || (id==="cookies" && !cookieTrayOnCounter(p)))return;
+  if(b.model==="service" || id==="cookies")return;
   const remaining=t?Math.max(0,(p.batch??b.batch)-t.sold):(state.inventory[id]??0);
   const [,x,y]=stations[2];ctx.save();ctx.translate(x-43,y-78);
   if(id==="lemonade"){
