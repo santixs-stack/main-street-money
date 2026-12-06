@@ -53,6 +53,7 @@ function finishLunch(food){
   const job=state.lunchStop?.day===state.day ? state.lunchStop.id : state.day<=2 ? "cookies" : null;
   delete state.lunchStop;
   state.noteDay=state.day;save();openTown();
+  if(state.tutorial==="skipped" && state.day<=2){announce("Lunch is ready. Choose a business to visit.");actionMotion("cook","Lunch ready");return;}
   if(!job){morningAgenda();actionMotion("cook","Lunch ready");return;}
   const yesterday=state.log[0]?.businesses?.find(b=>b.id==="cookies");
   npc("Lunch is ready!","Apartment kitchen",
