@@ -23,6 +23,11 @@ function storefront(ctx,place){
     box(dx,dy,width,height,ink);box(dx+3,dy+3,width-6,height-6,glass);
     poly([[dx+6,dy+height-5],[dx+width*.52,dy+4],[dx+width*.66,dy+4],[dx+width*.31,dy+height-5]],"#c1ddd1");
   }
+  poly([[0,94],[144,94],[160,85],[174,95],[153,105],[13,104]],"#34354442");
+  poly([[144,6],[157,-3],[157,88],[144,96]],place.color);
+  poly([[144,6],[157,-3],[157,88],[144,96]],"#27354559");
+  poly([[0,6],[13,-4],[157,-4],[144,6]],place.roof || "#716858");
+  for(let y=15;y<90;y+=12)poly([[144,y],[157,y-8],[157,y-7],[144,y+1]],"#fff4d634");
   box(5,9,144,90,"#4d684855");box(0,6,144,90,place.color);
   switch(key){
     case "bank":

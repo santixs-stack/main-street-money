@@ -44,7 +44,10 @@ function paintVenue(ctx,id){
   function oval(x,y,rx,ry,color){ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();}
   function tree(x,y,size=1,autumn=false){canopy(ctx,x,y,size,autumn);}
   function plaque(str,x,y){ctx.font="bold 13px monospace";const w=Math.ceil(ctx.measureText(str).width)+18;box(x-w/2,y-13,w,21,dark);ctx.textAlign="center";ctx.fillStyle=cream;ctx.fillText(str,x,y+2);}
-  function bench(){box(-58,-71,116,11,wood);box(-53,-60,106,8,"#b78761");box(-48,-52,7,26,dark);box(42,-52,7,26,dark);}
+  function bench(){
+    poly([[-58,-71],[-48,-80],[67,-80],[58,-71]],"#dcb58c");
+    poly([[58,-71],[67,-80],[67,-68],[58,-59]],"#79583f");
+    box(-58,-71,116,11,wood);box(-53,-60,106,8,"#b78761");box(-48,-52,7,26,dark);box(42,-52,7,26,dark);}
   function screen(x,y,w,h,body=dark){box(x,y,w,h,body);box(x+3,y+3,w-6,h-7,"#95c6c0");}
   function bicycle(x,y){ctx.save();ctx.translate(x,y);for(const a of [-30,30]){oval(a,0,15,15,dark);oval(a,0,11,11,"#c6cdb6");}line([[-30,0],[-13,-24],[0,0],[-30,0],[-12,-22],[19,-22],[0,0]],red,4);line([[30,0],[17,-35],[25,-35]],dark,4);box(-22,-29,16,4,dark);ctx.restore();}
   function shoe(x,y,c){poly([[x,y-10],[x+13,y-10],[x+20,y-4],[x+30,y-3],[x+31,y+4],[x,y+4]],c);box(x,y+3,32,4,cream);box(x+13,y-7,3,6,cream);}
@@ -87,7 +90,7 @@ function paintVenue(ctx,id){
   }
   plaque(v.sign,416,86);
   function prop(name,x,y){
-    ctx.save();ctx.translate(x,y);oval(0,-21,62,9,"#354b4126");
+    ctx.save();ctx.translate(x,y);artPoly(ctx,[[-54,-21],[30,-29],[74,-15],[51,-7],[-38,-12]],"#313a4736");oval(0,-21,53,7,"#354b412e");
     switch(name){
     case "gate":box(-46,-83,9,63,wood);box(37,-83,9,63,wood);line([[-39,-70],[36,-70],[36,-35],[-39,-65]],cream,5);break;
     case "bridge":for(let k=-53;k<54;k+=12)box(k,-58,11,48,"#b78e61");for(let k of [-60,55])box(k,-80,7,65,wood);line([[-58,-76],[56,-76]],wood,5);break;

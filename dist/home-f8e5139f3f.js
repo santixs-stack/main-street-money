@@ -110,6 +110,19 @@ function paintHome(ctx){
   box(350,360,120,57,wood);box(356,364,108,47,"#bc936b");box(502,341,91,43,"#a08059");
   if(state.foodToday==="ordered"){box(530,322,31,31,"#d7a268");box(535,316,21,7,wood);box(540,333,11,9,cream);}
   if(state.desk){box(73,357,110,11,wood);box(80,367,8,36,ink);box(167,367,8,36,ink);box(107,332,42,24,ink);box(111,335,34,16,teal);}
+  // Woven rug, recessed bed frame, and a reading lamp give the room depth.
+  for(let x=282;x<556;x+=7){box(x,322,2,4,"#dbc399");}
+  for(let y=272;y<=314;y+=42)box(288,y,260,2,"#87614e");
+  for(let x=296;x<548;x+=28){
+    artPoly(ctx,[[x,291],[x+8,284],[x+16,291],[x+8,298]],"#986d50");
+    artPoly(ctx,[[x+4,291],[x+8,288],[x+12,291],[x+8,294]],"#e5c89b");
+  }
+  artPoly(ctx,[[623,211],[758,211],[772,202],[772,208],[758,219],[623,219]],"#695749");
+  artPoly(ctx,[[758,89],[770,81],[770,203],[758,212]],"#997252");
+  box(598,146,27,5,wood);box(600,151,3,28,wood);box(621,151,3,28,wood);
+  box(610,128,3,17,"#756145");
+  artPoly(ctx,[[603,114],[617,114],[622,130],[598,130]],"#efd29b");
+  artOval(ctx,610,130,12,2,"#fff2c9");
   if(state.wish)sign(wishes[state.wish].name+" · "+money(wishes[state.wish].price),309,276);
   if(state.rewards?.tank){box(741,322,76,44,ink);box(745,326,68,35,"#93cdd3");box(764,339,12,6,rust);box(760,337,5,10,rust);}
   if(state.homeTier>=1){

@@ -121,3 +121,13 @@ dialog:has(.town-paper)[open] .town-paper{transform-origin:50% 0;animation:paper
 .action-motion{position:absolute;z-index:5;left:50%;top:45%;transform:translate(-50%,-50%);display:grid;justify-items:center;gap:4px;padding:8px 16px;border-radius:12px;background:#fff9eaee;color:#243b30;pointer-events:none;animation:action-rise .95s ease-out both}.action-motion span{font-size:30px}.action-motion small{font-size:14px;font-weight:700}.action-motion.cook span{animation:steam .45s ease-in-out infinite alternate}.action-motion.trade span{animation:steam .2s ease-in-out 3 alternate}
 @keyframes action-rise{0%{opacity:0;margin-top:12px}20%,75%{opacity:1}100%{opacity:0;margin-top:-20px}}@keyframes steam{to{transform:translateY(-6px)}}
 @media(prefers-reduced-motion:reduce){.eyelid,.action-motion,dialog:has(.town-paper)[open] .town-paper,.action-motion span{animation:none}.action-motion{opacity:1}}
+
+/* Brass edges and ink-green panels tie the interface to the town signs. */
+#town-map{image-rendering:auto}
+.game-hud,.game-stage>.tabs{background:linear-gradient(180deg,#344739,#1d302a);box-shadow:inset 0 1px #ae9460,inset 0 -1px #796746}
+.game-hud>strong{color:#f7deb0;text-shadow:0 2px #18271f}
+.game-stage>.tabs [aria-selected=true]{background:linear-gradient(#f9e9bf,#dec18d);box-shadow:inset 0 0 0 1px #ad9058;color:#23362d}
+.scene-badge,.scene-tip,.places-menu{border:1px solid #796b4d;background:linear-gradient(#fff4d8,#eddfbf);box-shadow:inset 0 0 0 2px #fff8df99,0 2px 4px #19271f55}
+.game-window,dialog:has(.npc-speaker){background:linear-gradient(130deg,#fffaf0,#f3e8cf);border:2px solid #786a4d;box-shadow:inset 0 0 0 3px #fff8e4,0 10px 38px #17261ed9}
+dialog:has(.npc-speaker) h2{font-family:Georgia,serif}
+.speaker-portrait{float:left;width:54px;height:54px;margin:0 12px 6px 0;border:2px solid #99845c;border-radius:8px;background:radial-gradient(at 35% 20%,#e9d9ad,#adbaa0 65%,#758574)}
