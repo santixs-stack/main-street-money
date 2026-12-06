@@ -44,7 +44,7 @@ dialog:has(.daily-receipt){width:min(420px,calc(100% - 24px));padding:14px;backg
 .receipt-quiz{border-top:1px dashed #869481;margin-top:14px}.receipt-quiz p{margin:6px 0}.quiz-answers{display:flex;flex-wrap:wrap;gap:6px}.quiz-answers[hidden]{display:none}.quiz-feedback:empty{display:none}
 
 .forecast-button{position:absolute;top:42px;left:10px;z-index:2;padding:5px 10px}.forecast-day{padding:10px 0;border-top:1px solid var(--line)}.forecast-day summary{cursor:pointer;font-weight:700}.forecast-day p{margin:6px 0}
-.town-paper{background:#fff6df;padding:14px 18px;color:#263e32}.town-paper header{border-bottom:3px double currentColor;text-align:center}.town-paper h2,.town-paper h3{font-family:Georgia,serif}.town-paper section{padding:12px 0;border-bottom:1px solid #adad95}.town-paper h3,.town-paper p{margin:5px 0}.town-paper small{text-transform:uppercase;letter-spacing:.08em}.investment-chart{grid-column:1/-1}.investment-chart summary{cursor:pointer;font-weight:650}.quote small{display:block}#trade-quantity{font:inherit;width:6em;padding:5px}
+.investment-chart{grid-column:1/-1}.investment-chart summary{cursor:pointer;font-weight:650}.quote small{display:block}#trade-quantity{font:inherit;width:6em;padding:5px}
 
 /* Phone playfield: landscape, safe-area aware, with scrolling in windows only. */
 html,body{height:100%;overscroll-behavior:none}
@@ -89,3 +89,24 @@ button,summary{touch-action:manipulation}
 @media (orientation:portrait) and (max-width:600px){
  .rotate-hint{display:block;position:fixed;z-index:4;bottom:calc(64px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:max-content;max-width:90%;margin:0;padding:10px 16px;background:#233e35;color:#fff0ce;border:1px solid #f5dfaa;border-radius:12px;text-align:center;font-size:14px;pointer-events:none}
 }
+
+/* The newspaper uses its own printed-page layout within the game dialog. */
+dialog:has(.town-paper){width:min(1020px,calc(100% - 24px - env(safe-area-inset-left) - env(safe-area-inset-right)));max-width:none;padding:0;background:#faf8f0;color:#292b29;border-radius:5px;border:1px solid #b5b1a6}
+.town-paper{padding:18px 22px;background:repeating-linear-gradient(0deg,#0000 0 3px,#3d382803 3px 4px);font-size:16px}
+.town-paper header{text-align:center;border-bottom:4px double currentColor;padding-bottom:8px}
+.paper-dateline{display:flex;justify-content:space-between;gap:12px;font-size:12px;border-bottom:1px solid #aaa69c;padding-bottom:6px}
+.town-paper header h2{font:bold clamp(30px,5vw,58px)/1.1 Georgia,serif;margin:8px 0 4px;letter-spacing:-.04em}
+.town-paper header p{font-size:13px;margin:0;letter-spacing:.08em}
+.paper-columns{display:grid;grid-template-columns:1.15fr 1fr 1fr;gap:18px;margin-top:16px}
+.paper-columns>section{min-width:0}.paper-columns>section+section{border-left:1px solid #b5b1a6;padding-left:16px}
+.town-paper h3{font:bold 23px/1.13 Georgia,serif;margin:6px 0 10px}.town-paper .paper-lead h3{font-size:30px}
+.town-paper p{line-height:1.45;margin:8px 0}.town-paper small{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.08em}
+.town-paper summary{min-height:44px;padding:10px 0;cursor:pointer;font-size:14px;font-weight:700}.town-paper details{border-top:1px solid #c9c5ba;margin-top:10px}
+.paper-illustration{display:block;width:100%;height:auto;margin:12px 0;color:#595b54}
+.paper-weather{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;border-block:1px solid #aaa69c;padding:8px 0;text-align:center}.paper-weather span{display:block;font-size:24px}.paper-weather strong,.paper-weather p{font-size:13px;display:block;margin:4px 0}
+.paper-market{margin:16px 0 4px}.paper-market figcaption{font:bold 19px Georgia,serif}.paper-market>strong{display:block;font-size:22px;margin-top:6px}.paper-market>strong span{font-size:14px}.paper-market>p{font-size:12px;margin:2px 0}.paper-market svg{display:block;width:100%;font:12px system-ui;fill:currentColor}
+.paper-classifieds{border-top:3px double #77786f;margin-top:18px;padding-top:10px}.paper-classifieds>div{display:grid;grid-template-columns:1fr 1fr;gap:20px}.paper-classifieds article+article{border-left:1px solid #b5b1a6;padding-left:20px}.paper-classifieds strong{display:block;font-family:Georgia,serif;margin-top:6px}
+.town-paper button,.paper-footer button{min-height:44px;background:#faf8f0;border-color:#aaa69c;color:#292b29}
+.paper-footer{position:sticky;bottom:0;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 18px;background:#faf8f0;border-top:1px solid #b5b1a6}.paper-footer span{font-size:12px}
+@media(orientation:landscape) and (max-height:500px){.town-paper{padding:12px 16px}.paper-columns{gap:12px}.paper-columns>section+section{padding-left:12px}.town-paper .paper-lead h3{font-size:25px}.town-paper h3{font-size:21px}.paper-footer{padding:4px 14px}}
+@media(max-width:560px){.paper-columns{grid-template-columns:1fr}.paper-columns>section+section{border-left:0;border-top:1px solid #b5b1a6;padding:12px 0 0}.paper-classifieds>div{grid-template-columns:1fr}.paper-classifieds article+article{border-left:0;padding:10px 0;border-top:1px solid #b5b1a6}.paper-dateline{font-size:12px}.paper-market svg{max-height:170px}}
