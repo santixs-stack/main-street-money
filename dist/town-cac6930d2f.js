@@ -345,7 +345,8 @@ function mountTown() {
   scenery.height = canvas.height;
   scenery.getContext("2d").setTransform(canvas.width/832,0,0,canvas.height/480,0,0);
   const outdoors=!insideHome && (!jobsite || ["park","orchard","trail","lawn","bay"].includes(venues[jobsite].kind));
-  const drawObjects=makeIsoScene(scenery.getContext("2d"),outdoors);
+  let renderedRevision=artRevision;
+  let drawObjects=makeIsoScene(scenery.getContext("2d"),outdoors);
   const weather=weatherFor(state.day);
   const reducedMotion=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   let previous;
@@ -375,6 +376,7 @@ function mountTown() {
       const shift = Math.max(0,Math.min(canvas.clientWidth-viewWidth,scenePoint(avatar.x,avatar.y)[0]/832*canvas.clientWidth-viewWidth/2));
       canvas.style.left = -shift+"px";
     } else canvas.style.left="";
+    if(renderedRevision!==artRevision){drawObjects=makeIsoScene(scenery.getContext("2d"),outdoors);renderedRevision=artRevision;}
     ctx.drawImage(scenery,0,0,832,480);
     const clock=reducedMotion?0:now;
     const [u,v]=scenePoint(avatar.x,avatar.y);
@@ -452,12 +454,19 @@ function stepAvatar(elapsed) {
   if(insideHome && !extraRoom && heldKeys.size && Math.hypot(avatar.x-697,avatar.y-239)<15){
     heldKeys.clear();avatar.x=665;confirmSleep();return;
   }
-  if (dx) avatar.facing = Math.sign(dx);
+  const screenX=.76*dx-.79*dy,screenY=.30*dx+.40*dy;
+  if(Math.abs(screenX)>.01)avatar.facing=Math.sign(screenX);
+  if(Math.abs(screenY)>.01)avatar.back=screenY<0;
   avatar.step += elapsed;
 }
 
 function sprite(ctx, x, y, shirt, hair, step, facing) {
-  paintPerson(ctx,x,y,shirt,hair,step,facing);
+  const frame=step?[1,0,2,0][Math.floor(step/115)%4]:0;
+  const name='hero'+((avatar.back?3:0)+frame);
+  if(!illustrations.has(name)){paintPerson(ctx,x,y,shirt,hair,step,facing);return;}
+  ctx.save();ctx.translate(x,y);ctx.scale(facing<0?-1:1,1);
+  artOval(ctx,1,1,9,2.5,'#29362f55');
+  stamp(ctx,name,0,0,40,47);ctx.restore();
 }
 
 // Traffic stays in the two painted lanes and has no collision or purchase rules.
