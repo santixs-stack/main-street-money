@@ -145,6 +145,7 @@ function paintPip(ctx,progress){
   ctx.save();ctx.translate(Math.round(x),Math.round(y));ctx.scale(dir,1);
   const rect=(a,b,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(a,b,w,h);};
   const gait=withPlayer && avatar.step?Math.floor(avatar.step/100)%2*2:0;
+  if(stamp(ctx,'dog'+((dogIndex%4)*2+(gait?1:0)),0,2,36,26)){ctx.restore();return;}
   const coat=["#b57944","#72594c","#b99c75","#514640"][dogIndex%4];
   const fur=artGradient(ctx,-8,-14,9,16,["#f3cf96",coat,coat]);
   artOval(ctx,0,1,14,2.7,"#32473938");

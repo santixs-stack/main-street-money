@@ -203,16 +203,18 @@ function workItem(ctx,id,index,step,mask=0,detail=false){
   function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(x,y,w,h);}
   function oval(x,y,rx,ry,c){artOval(ctx,x,y,rx,ry,c);}
   function line(x,y,a,b,c,w){ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(a,b);ctx.strokeStyle=c;ctx.lineWidth=w;ctx.stroke();}
-  if(id==="car"){
+  const art={car:index%2?'wagon':'hatch',bike:'cycle',shoes:'sneakers'}[id];
+  const drawn=art && stamp(ctx,art,0,5,110,id==='shoes'?38:54);
+  if(!drawn && id==="car"){
     artPoly(ctx,[[-52,-4],[-49,-18],[-28,-22],[-14,-37],[18,-37],[35,-23],[51,-17],[54,-4]],color);
     artPoly(ctx,[[-21,-23],[-11,-33],[15,-33],[27,-23]],"#c6e0db");
     rect(0,-33,3,11,color);rect(47,-17,6,4,"#ffdf83");
     for(const x of [-32,34]){oval(x,-4,9,9,"#354047");oval(x,-4,4,4,"#9db0ae");}
-  }else if(id==="bike"){
+  }else if(!drawn && id==="bike"){
     for(const x of [-37,36]){oval(x,-3,16,16,"#354047");oval(x,-3,13,13,"#c1d5c5");}
     for(const [x,y,a,b] of [[-37,-3,-19,-26],[-19,-26,-3,-4],[-3,-4,-37,-3],[-3,-4,21,-24],[21,-24,-19,-26],[36,-3,18,-35]])line(x,y,a,b,color,4);
     line(-27,-29,-15,-29,"#3b4042",4);line(17,-36,29,-36,"#3b4042",3);
-  }else if(id==="shoes"){
+  }else if(!drawn && id==="shoes"){
     for(const dx of [-21,24]){ctx.save();ctx.translate(dx,0);artPoly(ctx,[[-20,-3],[-19,-26],[-10,-28],[0,-15],[15,-11],[21,-4],[20,0],[-20,0]],color);rect(-20,-2,42,5,"#f2e8cb");for(let i=0;i<3;i++)rect(-8+i*4,-18+i*2,7,2,"#fff5dc");ctx.restore();}
   }else if(id==="yard"){
     for(let i=0;i<3;i++){

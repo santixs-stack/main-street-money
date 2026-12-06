@@ -100,6 +100,12 @@ function drawResident(ctx,x,y,name,step,facing) {
   const keys=Object.keys(residents);
   const index=Array.from(name).reduce((sum,c)=>sum+c.charCodeAt(0),0)%keys.length;
   const person=residents[name]??residents[keys[index]];
+  const identity=(residents[name]?name:keys[index]).toLowerCase();
+  ctx.save();ctx.translate(x,y);ctx.scale(facing<0?-1:1,1);
+  const bob=step?Math.abs(Math.sin(step/120))*1.6:0;
+  const drawn=stamp(ctx,identity,0,-bob,38,44);
+  ctx.restore();
+  if(drawn)return;
   paintPerson(ctx,x,y,person[0],person[1],step,facing,person);
 }
 function paintPerson(ctx,x,y,shirt,hair,step,facing,person){
