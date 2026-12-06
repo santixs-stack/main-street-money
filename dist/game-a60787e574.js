@@ -290,14 +290,14 @@ function holdings() {
 }
 
 const basics = (meal = state.meal) => housingBill().rent + housingBill().power + meals[meal].cost;
-const homeReserve = (meal = state.meal) => Math.max(0, basics(meal) + state.billsOwed - PAYCHECK)+dailyRent();
+const homeReserve = (meal = state.meal) => Math.max(0, basics(meal) + state.billsOwed - PAYCHECK)+dailyRent()+businessDue();
 const reserved = (meal = state.meal, except) => Object.entries(state.plans).reduce((total, [id, plan]) => id === except ? total : total + estimate(id, plan.price, plan.staff, meal, plan.client).total - (plan.paid ?? 0), 0);
 const ownerLimit = () => state.foodToday==="delivered" ? 2 : state.foodToday==="cooked" ? 1 : 0;
 const ownerCount = except => careerSlots()+Object.entries(state.plans).filter(([id,p])=>id!==except && p.staff==="owner").length;
 const ownerBusy = id => ownerCount(id)>=ownerLimit();
 const shiftStatus = () => ownerLimit() ? ownerCount()+" of "+ownerLimit()+" personal shifts booked today." : "Eat at home before booking your first shift.";
 const spendable = () => Math.max(0, state.cash - reserved() - homeReserve());
-const worth = () => state.cash + businessAssets() + (state.savings??0) + holdings() - state.billsOwed - (state.expense && !state.expense.paid ? state.expense.cost : 0);
+const worth = () => state.cash + businessAssets() + (state.savings??0) + holdings() - businessDue() - state.billsOwed - (state.expense && !state.expense.paid ? state.expense.cost : 0);
 const payday = () => state.day % 7 === 0;
 const canHire = () => state.ownerShifts >= HIRE_SHIFTS && state.cash >= HIRE_CASH;
 const shiftReady = (id, plan) => plan.staff === "machine" || plan.staff === "worker" || (state.work[id] ?? 0) >= 3;
@@ -382,6 +382,7 @@ function closeDay() {
   state.log.unshift(entry);
   if (state.log.length > LOG_DAYS) state.log.pop();
   state.day += 1;
+  deliverShopBill();
   deliverExpense();
   if ((state.day-1)%events.length===0) {state.deck=state.nextDeck??shuffledEvents(state.deck.at(-1));delete state.nextDeck;}
   recordPrices();
@@ -557,9 +558,9 @@ function showDailyReceipt(entry, waking=false){
     if(r.equipment!=null){
       items=receiptRow("Startup · equipment",-r.equipment)+(r.license?receiptRow("Town business license",-r.license):"")+(r.rent?receiptRow("Daily building rent",-r.rent):"")+receiptRow("Daily running costs",-daily);
       if(r.operatingFee!=null){
-        items+=receiptRow(b.model==="inventory"?"Cost of items sold":"Supplies used",-(daily-r.operatingFee-r.wages-(r.rent??0)-(r.autoFee??0)),"receipt-item")+
+        items+=receiptRow(b.model==="inventory"?"Cost of items sold":"Supplies used",-(daily-r.operatingFee-r.wages-(r.rent??0)-(r.autoFee??0)-(r.incident?.cost??0)),"receipt-item")+
           receiptRow(dailyFeeNames[r.id],-r.operatingFee,"receipt-item")+
-          (r.autoFee?receiptRow("Automatic cycle · power and maintenance",-r.autoFee,"receipt-item"):"")+(r.wages?receiptRow("Worker pay",-r.wages,"receipt-item"):"");
+          (r.incident?receiptRow(r.incident.name,-r.incident.cost,"receipt-item"):"")+(r.autoFee?receiptRow("Automatic cycle · power and maintenance",-r.autoFee,"receipt-item"):"")+(r.wages?receiptRow("Worker pay",-r.wages,"receipt-item"):"");
       }
     }
     return `<details class="receipt-shift"><summary>${b.name}<span>${signed(r.profit)}</span></summary>
@@ -666,7 +667,7 @@ function renderBusiness() {
   const visitorCount=service?count:Math.floor(count/10)*4+[0,1,1,1,2,2,3,3,3,3][count%10];
   const shops = Object.entries(businesses).filter(([, item]) => shopFilter === "all" || Boolean(item.tech) === (shopFilter === "tech"));
   return `
-    <h2 class="section-title">Run your businesses</h2><p class="muted">${shiftStatus()} Employees work their own shifts.</p><button class="secondary" data-career="planner">Home work planner</button>${!ownerLimit()?'<button class="secondary" id="visit-home">Go home for lunch</button>':""}<p class="muted">Choose a business to see its costs.</p>
+    <h2 class="section-title">Run your businesses</h2>${state.shopBill?actionButton(businesses[state.shopBill.id].name+" bill · "+money(state.shopBill.cost),"read-shop-bill"):""}<p class="muted">${shiftStatus()} Employees work their own shifts.</p><button class="secondary" data-career="planner">Home work planner</button>${!ownerLimit()?'<button class="secondary" id="visit-home">Go home for lunch</button>':""}<p class="muted">Choose a business to see its costs.</p>
     <div class="shop-filters" aria-label="Filter businesses">${[["all", "Show all"], ["local", "Local"], ["tech", "Tech"]].map(([id, label]) => `<button class="secondary" id="filter-${id}" data-shop-filter="${id}" aria-pressed="${id === shopFilter}">${label}</button>`).join("")}</div>
     <div class="business-grid">${shops.map(([id, item]) => {
       const shift = state.plans[id];

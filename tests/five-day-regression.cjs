@@ -104,3 +104,27 @@ const start=state.cash+state.plans.car.paid;closeDay();const r=state.log[0].busi
 assert.equal(r.autoFee,800);assert.equal(r.wages,0);assert.equal(r.profit,r.sales-65000-1500-950-800-r.sold*160);assert.equal(state.cash,start+r.sales-950-800-r.sold*160);
 log("Machine purchase, independent shift, cycle expense and automatic settlement passed.");
 `,env);
+vm.runInContext(`
+for(const early of [true,false]){
+ state=newRun();recordPrices();resetAvatar();state.opened={car:true};state.nextShopBill=1;deliverShopBill();save();
+ const bill=state.shopBill,cash=state.cash;assert.equal(bill.id,"car");state=load();deliverShopBill();assert.equal(state.shopBill.name,bill.name);
+ if(early){clickD({},"pay-shop-bill");clickD({},"pay-shop-bill");assert.equal(state.cash,cash-bill.cost);}
+ closeDay();const row=state.log[0].businesses[0];assert.equal(row.incident.name,bill.name);assert.equal(row.profit,-bill.cost);assert.equal(state.cash,cash-bill.cost);
+ assert(screen.includes(bill.name));
+}
+state=newRun();state.nextShopBill=1;deliverShopBill();assert(!state.shopBill);
+assert.equal(Object.keys(shopIncidents).length,Object.keys(businesses).length);
+log("Owned-business expense eligibility, save stability, early payment and bedtime accounting passed.");
+`,env);
+vm.runInContext(`
+for(const t of [1,2,3]){
+ state=newRun();recordPrices();resetAvatar();state.opened.cookies=true;state.premises={cookies:t};
+ const names=incidentOptions("cookies").map(e=>e[0]);
+ assert(names.includes("Mixer belt replacement"));
+ assert.equal(names.includes("Display case repair"),t>=2);assert.equal(names.includes("Roof leak repair"),t===3);
+ state.nextShopBill=1;deliverShopBill();assert.equal(state.shopBill.id,"cookies");
+ const cost=state.shopBill.cost,rent=t===2?1200:0;closeDay();const r=state.log[0].businesses[0];
+ assert.equal(r.profit,-cost-rent);assert.equal(r.rent,rent);
+}
+log("Home, rented shop and owned building all keep operating expenses; rent applies only at tier two.");
+`,env);
