@@ -53,11 +53,18 @@ function helperProfit(id){
   const terms=estimate(id,p.price,"worker",state.meal,p.client);
   return businessOutcome(businesses[id],terms,p.price,p.till.target,p.materialSpend).profit;
 }
+function previousBatchNote(id){
+  if(businesses[id].model!=="batch")return "";
+  const previous=state.lastShopShift?.[id]??state.log.flatMap(e=>(e.businesses??[]).filter(r=>r.id===id).map(r=>({...r,day:e.day})))[0];
+  if(!previous)return " This is your first batch. Start small and learn from today’s customers.";
+  const missed=previous.extraWanted??Math.max(0,(previous.demand??previous.sold)-previous.sold);
+  return " Last time (day "+previous.day+(previous.weather?", "+previous.weather:"")+"): made "+(previous.sold+previous.leftover)+", sold "+previous.sold+", left over "+previous.leftover+", unfilled demand "+missed+" "+businesses[id].unit+"."+(previous.unitPrice?" Price was "+money(previous.unitPrice)+" each.":"")+" Today may be different. Compare the weather and your price before choosing.";
+}
 function productionWindow(id){
   const b=businesses[id],existing=state.inventory[id]??0;
   const sizes=[...new Set([existing,Math.max(existing,(id==="cookies"?16:Math.ceil(b.batch*.55))),...(id==="cookies"?[22]:[]),b.batch])].filter(n=>n>0);
   const msg=b.model==="inventory"?"You have "+existing+" on the shelf. How many do you want ready to sell?":"How much will you make today? Leftovers spoil when you close.";
-  npc(b.name,b.model==="inventory"?"Stockroom":"Ingredients",msg+" "+weatherFor(state.day).icon+" "+weatherFor(state.day).name+" today. At your price, plan for about "+expectedRange(requestedUnits(id,state.plans[id].price,false),2)+" "+b.unit+".",sizes.map(size=>'<button class="primary" data-stock-size="'+size+'">'+size+' '+b.unit+' · Pay '+money((size-existing)*b.cost)+'</button>').join(""));
+  npc(b.name,b.model==="inventory"?"Stockroom":"Ingredients",msg+" "+weatherFor(state.day).icon+" "+weatherFor(state.day).name+" today."+previousBatchNote(id),sizes.map(size=>'<button class="primary" data-stock-size="'+size+'">'+size+' '+b.unit+' · Pay '+money((size-existing)*b.cost)+'</button>').join(""));
 }
 function shiftSummary(id){
   const p=state.plans[id],b=businesses[id],t=p.till;
@@ -66,9 +73,13 @@ function shiftSummary(id){
   }
   const terms=estimate(id,p.price,p.staff,state.meal,p.client);
   const r=businessOutcome(b,terms,p.price,t.sold,p.materialSpend);
-  const cost=r.sales-r.profit;
+  const cost=businessFinance(r).costs;
   let message=t.sold+" "+b.unit+" · Sales "+money(r.sales)+" · Costs "+money(cost)+". ";
   message+=r.profit<0?"You lost "+money(-r.profit)+".":"You kept "+money(r.profit)+" in profit.";
+  if(p.siteStage!=null && state.siteJob?.delivered){
+    const project=websiteProjectSummary({...r,equipment:terms.setup});
+    message+=" Across the whole project: client paid "+money(project.sales)+", costs were "+money(project.costs)+", leaving "+signed(project.profit)+" after "+project.shifts+" shifts.";
+  }
   if(b.model==="inventory")message+=" "+r.leftover+" stay on your shelf for tomorrow.";
   if(b.model==="batch"){
     const extra=Math.max(0,requestedUnits(id,p.price,false)-terms.capacity);

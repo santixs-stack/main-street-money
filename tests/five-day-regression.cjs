@@ -1,0 +1,51 @@
+// Run from the project root: node tests/five-day-regression.cjs
+process.chdir(require("node:path").join(__dirname,"../dist"));
+const fs=require("fs"),vm=require("vm"),assert=require("node:assert/strict");
+const buttons=[],els={},storage=new Map();let now=0,seed=1;const math=Object.create(Math);math.random=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/2**32);
+const el=id=>els[id]??=( {addEventListener(){},focus(){},close(){this.open=false},getContext(){return new Proxy({},{get:()=>()=>{}})}});
+const doc={getElementById:el,querySelector:()=>el("q"),addEventListener(n,f){if(n==="click")buttons.push(f)}};
+const env=vm.createContext({document:doc,window:el("window"),Math:math,Date:class extends Date{static now(){return now}},assert,log:console.log,seedIt:n=>seed=n,stepTime:()=>now+=4000,localStorage:{setItem:(k,v)=>storage.set(k,v),getItem:k=>storage.get(k)},clickD:(dataset,id='')=>{const b={dataset,id,closest:s=>s==="button"?b:null};buttons.forEach(f=>f({target:b}));}});
+for(const [,f] of fs.readFileSync("index.html","utf8").matchAll(/src="([^"]+)" defer/g))vm.runInContext(fs.readFileSync(f,"utf8").replace(/startGame\(\);\s*resumeDay\(\);\s*$/,''),env);
+vm.runInContext(`
+let screen;render=()=>{};openTown=()=>byId("modal").close();showModal=s=>{screen=s;byId("modal").open=true};npc=(a,b,c,d)=>showModal(a+c+d);announce=()=>{};
+function playShift(id,client=false){
+ selectBusiness(id,client);clickD({book:id});assert(state.plans[id],"book "+id);const p=state.plans[id];
+ for(let guard=0;state.work[id]!==3 && guard<160;guard++){
+  stepTime();const step=state.work[id]??0;stationAction({id:"station"+step});
+  if(!p.till){clickD({stockSize:id==="cookies"?"22":"30"});continue;}
+  if(id==="dogs" && p.till.betweenWalks)clickD({},"next-dog");
+  if(serviceWork[id])for(let j=0;j<3;j++)clickD({spot:String(j)});
+  if(p.siteStage!=null){if(step===0)clickD({siteBrief:"1"});if(step===1)for(const q of websiteQuestions(state.siteJob))clickD({sitePick:String(q[1])});if(step===2)clickD({siteSubmit:"1"});}
+ }
+ assert.equal(state.work[id],3);if(waitingAfterSellout(id))clickD({},"sold-out-reply");
+}
+function order(k,dir,qty){
+ const before=state.cash;clickD({trade:String(dir),symbol:k});byId("trade-quantity").value=String(qty);byId("trade-quantity").oninput();assert(!byId("confirm-trade").disabled);assert.equal(state.cash,before);byId("confirm-trade").onclick();assert.equal(state.cash,before-dir*qty*state.prices[k]);
+}
+for(const [i,path] of [["food",["dogs","cookies","lemonade","cookies","lemonade"]],["client",["dogs","web","web","web","dogs"]],["investor",["dogs","cookies","dogs","yard","dogs"]]].entries()){
+ const [name,ids]=path;seedIt(876+i);state=newRun();recordPrices();resetAvatar();deliverExpense();const rows=[];
+ for(const id of ids){
+  forecastWindow();assert(!/customer|sales|cups|Cookies|Car washes|Bracelets|Herb plants/i.test(screen));assert(screen.includes("next three days"));
+  const d=state.day;homeVisit({id:"paper"});assert(screen.includes("Main Street Daily"));if(d>1 && state.log[0].marketClose.length)assert(screen.includes("Yesterday’s close"));
+  if(d>1){clickD({},"get-food");homeVisit({id:"stove"});assert.equal(ownerLimit(),1);}
+  if(name==="investor" && d===1){order("PIX",1,2);byId("bank-amount").value="100.00";clickD({bank:"deposit"});assert.equal(state.savings,10000);}
+  if(name==="investor" && d===3)order("PIX",-1,1);
+  playShift(id,id==="web");
+  clickD({},"town-bed");assert.equal(state.day,d+1);const e=state.log[0];rows.push({day:d,shop:id,sales:e.businesses[0].sales,profit:e.businesses[0].profit,cash:e.cash,worth:e.worth,questions:(e.review?.length??0)+(receiptQuestion(e)?1:0),bill:e.home.surprise?.cost??0});
+  const finance=dailyFinance(e);assert.equal(finance.sales-finance.costs,finance.profit);assert.equal(finance.startup+finance.daily+finance.unspecified,finance.costs);
+  const learning=nightlyLearning(e),main=learning.split('<details class="extra-learning">')[0];
+  assert.equal((main.match(/data-money-review=|data-quiz-day=/g)||[]).length,1);
+  assert(!learning.includes('<details class="extra-learning" open'));
+  if(id==="web"){
+    const ps=e.businesses[0].projectSummary;
+    assert.equal(ps.shifts,d-1);assert.equal(ps.costs,5650+(d-2)*750);assert.equal(ps.partial,false);
+    if(d===4){assert.equal(ps.sales,10000);assert.equal(ps.profit,2850);assert(ps.complete);assert(screen.includes('Whole-project profit / loss'));assert(screen.includes('$28.50'));}
+  }
+  if(id==="cookies"||id==="lemonade"){
+    const note=previousBatchNote(id),r=e.businesses[0];assert(note.includes('day '+d));assert(note.includes('sold '+r.sold));assert(note.includes('left over '+r.leftover));assert(note.includes('unfilled demand '));
+  }
+  state=load();assert.equal(state.day,d+1);
+ }
+ log(name+" "+JSON.stringify(rows));
+}
+`,env);

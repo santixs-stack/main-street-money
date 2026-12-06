@@ -43,5 +43,49 @@ dialog:has(.daily-receipt){width:min(420px,calc(100% - 24px));padding:14px;backg
 
 .receipt-quiz{border-top:1px dashed #869481;margin-top:14px}.receipt-quiz p{margin:6px 0}.quiz-answers{display:flex;flex-wrap:wrap;gap:6px}.quiz-answers[hidden]{display:none}.quiz-feedback:empty{display:none}
 
-.forecast-button{position:absolute;top:42px;left:10px;z-index:2;padding:5px 10px}.forecast-day{padding:10px 0;border-top:1px solid var(--line)}.forecast-day summary{cursor:pointer;font-weight:700}.forecast-demand{display:grid;grid-template-columns:1fr auto;gap:4px 18px}.forecast-day p{margin:6px 0}
+.forecast-button{position:absolute;top:42px;left:10px;z-index:2;padding:5px 10px}.forecast-day{padding:10px 0;border-top:1px solid var(--line)}.forecast-day summary{cursor:pointer;font-weight:700}.forecast-day p{margin:6px 0}
 .town-paper{background:#fff6df;padding:14px 18px;color:#263e32}.town-paper header{border-bottom:3px double currentColor;text-align:center}.town-paper h2,.town-paper h3{font-family:Georgia,serif}.town-paper section{padding:12px 0;border-bottom:1px solid #adad95}.town-paper h3,.town-paper p{margin:5px 0}.town-paper small{text-transform:uppercase;letter-spacing:.08em}.investment-chart{grid-column:1/-1}.investment-chart summary{cursor:pointer;font-weight:650}.quote small{display:block}#trade-quantity{font:inherit;width:6em;padding:5px}
+
+/* Phone playfield: landscape, safe-area aware, with scrolling in windows only. */
+html,body{height:100%;overscroll-behavior:none}
+.game-stage{height:100vh;height:100dvh;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+dialog{max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow:auto;overscroll-behavior:contain}
+.game-window{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+button,summary{touch-action:manipulation}
+.rotate-hint{display:none}
+@media (orientation:landscape) and (max-height:500px){
+ .game-stage{grid-template-rows:48px minmax(0,1fr) 48px}
+ .game-hud,.game-stage>.tabs{padding:2px 8px;gap:8px}
+ .game-hud>strong{font-size:16px;max-width:100px;line-height:1.05}
+ #score,.game-hud #score{gap:12px;flex:1;justify-content:flex-end;min-width:0}
+ .game-hud .score-card{display:block;white-space:nowrap}
+ .game-hud .score-card .label{font-size:12px;letter-spacing:0}
+ .game-hud .score-card strong{font-size:16px;line-height:1.1;margin:0}
+ .game-hud .score-card:nth-child(n+3){display:none}
+ .game-hud .score-card:last-child{display:block}
+ .game-hud button{min-height:44px}
+ #scene{display:grid;place-items:center}
+ #town-map{position:static;width:auto;height:calc(100dvh - 96px - env(safe-area-inset-top) - env(safe-area-inset-bottom));max-width:100%;max-height:100%;aspect-ratio:832/480;object-fit:contain}
+ .game-stage>.tabs{justify-content:space-evenly;overflow-x:auto}
+ .game-stage>.tabs button{min-height:44px;padding:6px 10px;font-size:14px;flex-shrink:0}
+ .scene-badge{left:6px;top:4px;padding:5px 8px;font-size:14px;max-width:45%}
+ .forecast-button{left:6px;top:40px;min-height:44px;font-size:14px}
+ .places-menu{right:6px;top:4px;padding:0;max-width:45%;max-height:calc(100% - 8px);overflow:auto}
+ .places-menu summary{padding:12px;min-height:44px;font-size:14px}
+ .places-menu button{min-height:44px;margin:2px 0}
+ .scene-tip{bottom:4px;padding:4px 8px;font-size:14px;max-width:72%;pointer-events:none}
+ .scene-tip:empty{display:none}
+ .hire-assistant{right:6px;top:4px;max-width:45%;min-height:44px;font-size:14px}
+ .game-window{inset:4px max(8px,env(safe-area-inset-right)) 4px max(8px,env(safe-area-inset-left));padding:8px;border-width:2px;border-radius:10px}
+ .game-window #back-map{min-height:44px;box-shadow:0 2px 8px #10271b22}
+ #panel{padding:8px 12px 16px}
+ dialog,dialog:has(.daily-receipt){width:min(620px,calc(100% - 32px - env(safe-area-inset-left) - env(safe-area-inset-right)));max-width:none;max-height:calc(100dvh - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom));padding:14px 18px;border-radius:12px}
+ dialog h2{font-size:22px}dialog p{margin:8px 0;line-height:1.4}
+ dialog button,.game-window button{min-height:44px}
+ dialog .actions{position:sticky;bottom:-14px;background:var(--card);padding:8px 0;margin-top:8px}
+ input,select,.plan select{font-size:16px}
+ .toast{bottom:calc(52px + env(safe-area-inset-bottom));right:max(8px,env(safe-area-inset-right));padding:8px 12px;max-width:65%;pointer-events:none}
+}
+@media (orientation:portrait) and (max-width:600px){
+ .rotate-hint{display:block;position:fixed;z-index:4;bottom:calc(64px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:max-content;max-width:90%;margin:0;padding:10px 16px;background:#233e35;color:#fff0ce;border:1px solid #f5dfaa;border-radius:12px;text-align:center;font-size:14px;pointer-events:none}
+}

@@ -1,9 +1,9 @@
 "use strict";
 
 const weatherTypes={
-  sunny:{name:"Sunny",icon:"☀️",tip:"Warm sidewalks bring out lemonade buyers and drivers looking for a wash.",demand:{lemonade:6,cookies:2,plants:2,crafts:1,car:2}},
-  cloudy:{name:"Cloudy",icon:"☁️",tip:"Cooler weather slows drink sales. Cookie and car wash demand stay near their usual levels.",demand:{lemonade:-3}},
-  rainy:{name:"Rainy",icon:"🌧️",tip:"Fewer shoppers stop at outdoor stands. Drivers often wait for dry weather to wash their cars.",demand:{lemonade:-8,cookies:-3,plants:-2,crafts:-2,car:-3}}
+  sunny:{name:"Sunny",icon:"☀️",tip:"Clear skies and sunshine throughout the day.",demand:{lemonade:6,cookies:2,plants:2,crafts:1,car:2}},
+  cloudy:{name:"Cloudy",icon:"☁️",tip:"Cloud cover with cooler conditions.",demand:{lemonade:-3}},
+  rainy:{name:"Rainy",icon:"🌧️",tip:"Rain showers and wet streets throughout the day.",demand:{lemonade:-8,cookies:-3,plants:-2,crafts:-2,car:-3}}
 };
 
 function forecastEvent(day){
@@ -23,20 +23,12 @@ function localDemandChange(id,day){
   const weather=event<=1?0:(weatherFor(day,event).demand[id]??0);
   return (events[event].demand[id]??0)+weather+(id==="cookies" && day%7===3?8:0);
 }
-function expectedRange(units,spread){
-  return Math.max(0,units-spread)+"–"+(units+spread);
-}
 function forecastWindow(){
   const rows=Array.from({length:4},(_,i)=>{
     const day=state.day+i,w=weatherFor(day);
-    const products=["lemonade","cookies","car","crafts","plants"].map(id=>{
-      const b=businesses[id],expected=Math.max(0,b.demand+localDemandChange(id,day));
-      const spread=id==="car"?1:2;
-      return '<span>'+({lemonade:"Lemonade cups",cookies:"Cookies",car:"Car washes",crafts:"Bracelets",plants:"Herb plants"}[id])+'</span><strong>'+expectedRange(expected,spread)+'</strong>';
-    }).join("");
-    return '<details class="forecast-day" '+(i===0?"open":"")+'><summary>'+w.icon+' '+(i===0?"Today":i===1?"Tomorrow":"Day "+day)+' · '+w.name+'</summary><p>'+w.tip+'</p><div class="forecast-demand">'+products+'</div></details>';
+    return '<details class="forecast-day" '+(i===0?"open":"")+'><summary>'+w.icon+' '+(i===0?"Today":i===1?"Tomorrow":"Day "+day)+' · '+w.name+'</summary><p>'+w.tip+'</p></details>';
   }).join("");
-  showModal('<h2 id="dialog-title">Town forecast</h2><p>Pick a day to see how much shoppers may want at the usual prices. The ranges include local events. Your price and stock affect sales.</p>'+rows+'<button class="primary" id="dismiss">Back home</button>');
+  showModal('<h2 id="dialog-title">Town forecast</h2><p>Weather for today and the next three days.</p>'+rows+'<button class="primary" id="dismiss">Close forecast</button>');
 }
 document.addEventListener("click",e=>{
   if(e.target.closest("button")?.dataset?.forecast==="home")forecastWindow();
