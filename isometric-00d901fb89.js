@@ -77,6 +77,26 @@ function isoLabel(ctx,title,x,y){
   ctx.fillStyle='#e4be78';ctx.fillRect(x-w/2,y+5,w,1);
   ctx.fillStyle='#fff3d9';ctx.fillText(title,x,y+1);ctx.restore();
 }
+// Project painted materials onto the same floor and wall planes as the props.
+function surface(ctx,name,origin,axisX,axisY,width,height,repeat,opacity=1){
+  const img=illustrations.get(name);
+  if(!img){requestArt(name);return false;}
+  const scale=repeat/img.naturalWidth;
+  ctx.save();ctx.globalAlpha*=opacity;
+  ctx.transform(axisX[0]*scale,axisX[1]*scale,axisY[0]*scale,axisY[1]*scale,...origin);
+  ctx.fillStyle=ctx.createPattern(img,'repeat');
+  ctx.fillRect(0,0,width/scale,height/scale);ctx.restore();
+  return true;
+}
+function paving(ctx,name,x,y,w,h,repeat,opacity=1){
+  return surface(ctx,name,scenePoint(x,y),[.76,.30],[-.79,.40],w,h,repeat,opacity);
+}
+function contactShadow(ctx,x,y,w,h){
+  ctx.save();ctx.translate(x,y);ctx.scale(w,h);
+  const g=ctx.createRadialGradient(0,0,.12,0,0,1);
+  g.addColorStop(0,'rgba(49,34,39,.43)');g.addColorStop(.55,'rgba(51,38,42,.19)');g.addColorStop(1,'rgba(54,40,44,0)');
+  artOval(ctx,0,0,1,1,g);ctx.restore();
+}
 function backdrop(ctx,outdoor){
   ctx.fillStyle=artGradient(ctx,0,0,180,480,outdoor?['#aecbc3','#bdd3c4','#8fae9b']:['#404f52','#66716a','#39494c']);
   ctx.fillRect(0,0,832,480);
@@ -94,11 +114,24 @@ function backdrop(ctx,outdoor){
       if(right>x)floorFace(ctx,x,112+row*30,right-x-.6,29.5,0,floor[(col+row*3+5)%4]);
     }
   }
-  groundDetails(ctx,outdoor);
+  const hardFloor=['bay','lab','shop'].includes(kind);
+  const material=outdoor?(kind==='bay'?'asphalt':'turf'):(hardFloor?'stone':kind==='glass'?'stone':'oak');
+  if(outdoor){
+    paving(ctx,material,-1250,-1350,3300,3400,material==='turf'?190:245);
+    // More distant vegetation darkens toward the perimeter of the playable clearing.
+    const light=ctx.createRadialGradient(416,254,100,416,254,520);
+    light.addColorStop(0,'#28362200');light.addColorStop(1,'#263f3c75');
+    ctx.fillStyle=light;ctx.fillRect(0,0,832,480);
+  }else paving(ctx,material,8,112,816,300,material==='oak'?225:178);
+  if(!illustrations.has(material))groundDetails(ctx,outdoor);
   if(!outdoor){
     const wall=insideHome?currentHome().wall:venues[jobsite]?.colors?.[0]||'#e7cbb1';
     block(ctx,8,111,816,5,68,0,'#f4e4c3',wall,'#9b8d7d');
     block(ctx,8,112,5,300,68,0,'#f4e4c3',wall,'#afa48d');
+    const masonry=jobsite==='cookies'||kind==='loft'||kind==='gallery';
+    const finish=masonry?'brickwall':'plaster';
+    surface(ctx,finish,scenePoint(8,116,68),[.76,.30],[0,1],816,68,145,masonry?.85:.68);
+    surface(ctx,finish,scenePoint(13,112,68),[-.79,.40],[0,1],300,68,145,masonry?.76:.58);
     // Timber baseboards and picture rails give the cutaway walls thickness.
     for(const z of [3,8,57]){
       block(ctx,11,117,808,3,2,z,'#dfbf91','#947553','#856d58');
@@ -130,16 +163,35 @@ function backdrop(ctx,outdoor){
   if(town){
     floorFace(ctx,8,217,816,111,1,'#cfba98');
     floorFace(ctx,8,241,816,65,2,'#677876');
-    for(let x=12;x<802;x+=18){
+    paving(ctx,'stone',-650,214,2140,118,166);
+    paving(ctx,'asphalt',-650,241,2140,65,220);
+    for(let x=-650;x<1470;x+=18){
       floorFace(ctx,x,236,17,4,2,x%4?'#dfcfb4':'#c9b597');
       floorFace(ctx,x,306,17,4,2,'#baa98e');
     }
-    for(let x=15;x<805;x+=54)floorFace(ctx,x,272,25,3,3,'#e5c997');
+    for(let x=-633;x<1450;x+=54)floorFace(ctx,x,272,25,3,3,'#e5c997');
   }else if(outdoor){
-    floorFace(ctx,8,237,816,33,1,'#d5bd8b');
+    if(kind!=='bay'){
+      if(jobsite==='dogs'){
+        // The bridge artwork is anchored at its front edge; the deck sits behind that point.
+        for(const [x,y,w,depth] of [[-500,228,700,31],[197,201,45,57],[197,180,300,31],[460,180,42,81],[460,231,770,30]])
+          paving(ctx,'stone',x,y,w,depth,142,.90);
+      }else paving(ctx,'stone',-500,234,1720,43,142,.87);
+    }
     if(jobsite==='dogs'){
-      floorFace(ctx,339,112,50,300,2,'#9c9875');floorFace(ctx,345,112,38,300,3,'#73aeb7');
-      for(let y=116;y<404;y+=11)floorFace(ctx,348+y%13,y,9+y%6,1,4,'#c1e0d5');
+      // Both trails meet on the deck. Follow the same bend when drawing the banks and ripples.
+      const bend=y=>345+13*Math.sin((y-215)/78)+6*Math.sin((y-215)/29);
+      const edge=(y,offset)=>scenePoint(bend(y)+offset,y);
+      const bankRand=artRandom(4419);
+      for(let y=-750;y<1000;y+=10){
+        for(const [half,color] of [[24,'#716d4e'],[20,'#649089'],[15,'#43818a']]){
+          artPoly(ctx,[edge(y,-half),edge(y,half),edge(y+10,half),edge(y+10,-half)],color);
+        }
+        const [u,v]=edge(y,(bankRand()-.5)*24);
+        artOval(ctx,u,v,2+bankRand()*4,.65,'#c0dfcfad');
+        const [a,b]=edge(y,(bankRand()>.5?1:-1)*22);
+        artOval(ctx,a,b,2+bankRand()*3,1.6,'#938b65');
+      }
     }
     if(kind==='bay')for(let x=28;x<805;x+=110){
       floorFace(ctx,x,226,4,105,2,'#f1d8a2');floorFace(ctx,x+12,317,40,8,2,'#556b69');
@@ -172,7 +224,14 @@ function backdrop(ctx,outdoor){
     }
   }else if(insideHome){
     floorFace(ctx,265,264,275,65,1,'#996855');floorFace(ctx,273,269,259,55,2,'#d6aa78');
-    for(let x=281;x<522;x+=24)floorFace(ctx,x,284,13,23,3,'#9c7459');
+    for(let x=267;x<537;x+=5){
+      floorFace(ctx,x,260,2,5,1,'#dbc699');floorFace(ctx,x,329,2,5,1,'#dbc699');
+    }
+    for(let y=274;y<323;y+=4)floorFace(ctx,279,y,247,.8,3,'#91634966');
+    for(let x=286;x<519;x+=21){
+      artPoly(ctx,[[x,298],[x+8,283],[x+16,298],[x+8,313]].map(([a,b])=>scenePoint(a,b,3)),'#92644c');
+      floorFace(ctx,x+6,295,4,6,4,'#e4c89c');
+    }
   }
 }
 function isoShop(ctx,p){
@@ -283,6 +342,11 @@ function makeIsoScene(ctx,outdoor){
     const tile=document.createElement('canvas');tile.width=400;tile.height=360;
     const brush=tile.getContext('2d');brush.scale(2,2);brush.translate(100-u,149-v);
     const spec=illustrationFor(p);
+    if(spec && illustrations.has(spec[0])){
+      const img=illustrations.get(spec[0]);
+      const width=Math.min(spec[1],spec[2]*img.naturalWidth/img.naturalHeight);
+      contactShadow(brush,u+width*.05,v-6,width*.51,Math.max(4,width*.105));
+    }
     const illustrated=spec && stamp(brush,spec[0],u,v-3,spec[1],spec[2]);
     if(illustrated){ /* The moving work items are drawn separately below. */ }
     else if(insideHome)homeProp(brush,p);

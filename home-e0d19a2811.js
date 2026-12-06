@@ -7,8 +7,8 @@ const homeSpots=[
  {id:"stove",name:"Stove",x:246,y:211,box:[191,120,108,94]},
  {id:"phone",name:"Order phone",x:416,y:229,box:[365,139,107,89]},
  {id:"bed",name:"Bed",x:697,y:239,box:[631,102,134,142]},
- {id:"delivery",name:"Delivery mat",x:548,y:336,box:[504,318,89,74]},
- {id:"exit",name:"Front door",x:409,y:354,box:[358,340,100,80]}
+ {id:"delivery",name:"Delivery mat",x:100,y:351,box:[65,318,70,64]},
+ {id:"exit",name:"Front door",x:33,y:340,box:[0,270,68,80]}
 ];
 function lunchPlanner(){
   const food=state.foodToday;
