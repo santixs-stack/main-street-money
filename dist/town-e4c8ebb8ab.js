@@ -345,6 +345,9 @@ function mountTown() {
   scenery.height = canvas.height;
   scenery.getContext("2d").setTransform(canvas.width/832,0,0,canvas.height/480,0,0);
   const outdoors=!insideHome && (!jobsite || ["park","orchard","trail","lawn","bay"].includes(venues[jobsite].kind));
+  byId('scene').style.background=outdoors
+    ?'linear-gradient(150deg,#b8ccc0,#b8cbb9 58%,#9aafa0)'
+    :'linear-gradient(150deg,#465557,#626e68 58%,#3e4d4e)';
   let renderedRevision=artRevision;
   let drawObjects=makeIsoScene(scenery.getContext("2d"),outdoors);
   const weather=weatherFor(state.day);
@@ -414,7 +417,7 @@ function mountTown() {
       }
     }
     drawObjects(ctx,clock,actors);
-    if(!reducedMotion)bakeryTransfer(ctx);
+    if(!reducedMotion){bakeryTransfer(ctx);stationFeedback(ctx);}
     if(outdoors)drawWeather(ctx,weather,clock);
     const dusk=daylightProgress();
     if(dusk>0){ctx.fillStyle="rgba(105,64,109,"+dusk*.12+")";ctx.fillRect(0,0,832,480);}
@@ -484,6 +487,8 @@ function paintTraffic(ctx,now,actors){
     if(x < -60 || x>895)continue;
     const [u,v]=scenePoint(x,vehicle.lane);
     actors.push({depth:v,draw:()=>{ctx.save();ctx.translate(u,v);ctx.scale(Math.sign(vehicle.speed)*.76,.76);
+    const art=vehicle.kind==='bike'?'cyclist':vehicle.kind==='truck'?'truck':vehicle.speed>0?'hatch':'wagon';
+    if(stamp(ctx,art,0,3,vehicle.kind==='bike'?49:97,vehicle.kind==='bike'?41:56)){ctx.restore();return;}
     if(vehicle.kind==="car"){
       workItem(ctx,"car",vehicle.speed>0?1:3,2,7);
     }else if(vehicle.kind==="truck"){
