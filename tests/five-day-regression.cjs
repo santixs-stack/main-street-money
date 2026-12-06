@@ -128,3 +128,13 @@ for(const t of [1,2,3]){
 }
 log("Home, rented shop and owned building all keep operating expenses; rent applies only at tier two.");
 `,env);
+vm.runInContext(`
+for(const id of Object.keys(premises)){
+ for(const [name,base] of shopIncidents[id]){
+  assert.equal(incidentOptions(id,1).find(e=>e[0]===name)[1],base);
+  assert.equal(incidentOptions(id,2).find(e=>e[0]===name)[1],Math.round(base*1.8));
+  assert.equal(incidentOptions(id,3).find(e=>e[0]===name)[1],Math.round(base*2.6));
+ }
+}
+assert.equal(repairRange("cookies",2),"$12.60 to $33.30");log("Tier prices and the pre-purchase repair range match actual bills.");
+`,env);
