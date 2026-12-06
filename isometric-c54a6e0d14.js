@@ -1,5 +1,44 @@
 "use strict";
 
+const illustrations = new Map();
+const illustratedProps = {
+  bed:['bed',126,89], fridge:['fridge',73,102], stove:['stove',76,81],
+  mix:['mix',116,92], oven:['oven',118,124], counter:['counter',124,89],
+  grocer:['grocer',131,125], bank:['bank',138,132], bakery:['bakery',134,132],
+  devices:['tech',130,122], stand:['stand',113,96]
+};
+let artRevision=0;
+if(typeof Image !== 'undefined'){
+  const names=[...new Set([...Object.values(illustratedProps).map(spec=>spec[0]),'tree',...Array.from({length:6},(_,i)=>'hero'+i)])];
+  for(const name of names){
+    const img=new Image();
+    img.onload=()=>{illustrations.set(name,img);artRevision++;};
+    img.src='sprites/'+name+'-v1.png';
+  }
+}
+function stamp(ctx,name,u,v,width,height){
+  const img=illustrations.get(name);
+  if(!img)return false;
+  const scale=Math.min(width/img.naturalWidth,height/img.naturalHeight);
+  const w=img.naturalWidth*scale,h=img.naturalHeight*scale;
+  ctx.drawImage(img,u-w/2,v-h,w,h);
+  return true;
+}
+function groundDetails(ctx,outdoor){
+  const random=artRandom(733);
+  for(let i=0;i<(outdoor?950:520);i++){
+    const x=12+random()*804,y=117+random()*287;
+    if(outdoor){
+      if(y>212&&y<325)continue;
+      const [u,v]=scenePoint(x,y);
+      ctx.fillStyle=i%7===0?'#eadb985c':'#486d4e66';
+      ctx.fillRect(u,v,1,2+random()*2);
+      ctx.fillRect(u+1,v-1,1,2);
+    }else{
+      floorFace(ctx,x,y,3+random()*12,.7,1,i%3?'#74482a38':'#fff2bc66');
+    }
+  }
+}
 // Floor coordinates remain the units used by walking, bookings and saved jobs.
 function scenePoint(x,y,z=0){
   return [416+.76*(x-416)-.79*(y-260),258+.30*(x-416)+.40*(y-260)-z];
@@ -39,25 +78,39 @@ function backdrop(ctx,outdoor){
       if(right>x)floorFace(ctx,x,112+row*30,right-x-.6,29.5,0,floor[(col+row*3+5)%4]);
     }
   }
+  groundDetails(ctx,outdoor);
   if(!outdoor){
     const wall=insideHome?currentHome().wall:venues[jobsite]?.colors?.[0]||'#e7cbb1';
     block(ctx,8,111,816,5,68,0,'#f4e4c3',wall,'#9b8d7d');
     block(ctx,8,112,5,300,68,0,'#f4e4c3',wall,'#afa48d');
+    // Timber baseboards and picture rails give the cutaway walls thickness.
+    for(const z of [3,8,57]){
+      block(ctx,11,117,808,3,2,z,'#dfbf91','#947553','#856d58');
+      block(ctx,13,118,3,289,2,z,'#e1c89e','#ad8764','#89745e');
+    }
+    for(let x=24;x<800;x+=40)block(ctx,x,118,2,2,46,9,'#ae947344','#ba9b7755','#d1b89455');
     for(const x of [105,350,603]){
       block(ctx,x,118,86,4,34,20,'#947e67','#86b7bd','#726657');
       block(ctx,x+40,123,4,2,34,20,'#f3e2c7','#f3e2c7','#ac9580');
       block(ctx,x-4,117,94,11,4,18,'#e7c79d','#a58462','#826e58');
+      block(ctx,x,124,86,1,2,36,'#d6c7a7','#dac9a7','#9e8d78');
+      block(ctx,x-3,120,4,4,38,18,'#e5c79e','#886e52','#735e4d');
+      block(ctx,x+85,120,4,4,38,18,'#e5c79e','#886e52','#735e4d');
       floorFace(ctx,x-16,130,84,87,1,'#fff4bc32');
     }
   }
   if(town){
     floorFace(ctx,8,217,816,111,1,'#cfba98');
     floorFace(ctx,8,241,816,65,2,'#677876');
+    for(let x=12;x<802;x+=18){
+      floorFace(ctx,x,236,17,4,2,x%4?'#dfcfb4':'#c9b597');
+      floorFace(ctx,x,306,17,4,2,'#baa98e');
+    }
     for(let x=15;x<805;x+=54)floorFace(ctx,x,272,25,3,3,'#e5c997');
   }else if(outdoor){
     floorFace(ctx,8,237,816,33,1,'#d5bd8b');
     if(jobsite==='dogs')floorFace(ctx,347,112,38,300,2,'#80b4ba');
-    for(let x=42;x<803;x+=98){const [u,v]=scenePoint(x,123);canopy(ctx,u,v,.62);}
+    for(let x=42;x<803;x+=98){const [u,v]=scenePoint(x,123);if(!stamp(ctx,'tree',u,v,86,93))canopy(ctx,u,v,.62);}
   }else if(insideHome){
     floorFace(ctx,265,264,275,65,1,'#996855');floorFace(ctx,273,269,259,55,2,'#d6aa78');
     for(let x=281;x<522;x+=24)floorFace(ctx,x,284,13,23,3,'#9c7459');
@@ -148,19 +201,40 @@ function makeIsoScene(ctx,outdoor){
     // Isolate each prop so passing behind it can occlude the player.
     const tile=document.createElement('canvas');tile.width=400;tile.height=360;
     const brush=tile.getContext('2d');brush.scale(2,2);brush.translate(100-u,149-v);
-    if(insideHome)homeProp(brush,p);
+    const key=insideHome?p.id:jobsite?(jobsite==='cookies'?p.prop:null):p.venue??p.id;
+    const spec=illustratedProps[key];
+    const illustrated=spec && stamp(brush,spec[0],u,v-3,spec[1],spec[2]);
+    if(illustrated){ /* The moving work items are drawn separately below. */ }
+    else if(insideHome)homeProp(brush,p);
     else if(!jobsite&&!p.direction){
       if(['dogs','yard','garden'].includes(p.venue??p.id)){
         floorFace(brush,p.x-54,p.y-48,106,43,1,'#899864');
-        for(let k=0;k<3;k++){const [a,b]=scenePoint(p.x-35+k*34,p.y-30);canopy(brush,a,b,.35);}
+        for(let k=0;k<3;k++){const [a,b]=scenePoint(p.x-35+k*34,p.y-30);if(!stamp(brush,'tree',a,b,40,48))canopy(brush,a,b,.35);}
       }else isoShop(brush,p);
     }else if(jobsite&&jobsite!=='cookies'&&p.prop){
       brush.save();brush.translate(u,v+3);brush.scale(.82,.82);paintVenue(brush,jobsite,p.prop);brush.restore();
     }
     const title=p.name.length>22?p.name.slice(0,21)+'…':p.name;
     const draw=(clock)=>{
-      if(jobsite==='cookies'&&p.prop)bakeryProp(sceneContext,p,state.work.cookies,clock);
+      if(!illustrated && jobsite==='cookies'&&p.prop)bakeryProp(sceneContext,p,state.work.cookies,clock);
       sceneContext.drawImage(tile,u-100,v-149,200,180);
+      if(illustrated && jobsite==='cookies'){
+        if(p.prop==='oven' && (state.ovenReady || state.plans.cookies?.helperReady)){
+          artOval(sceneContext,u-7,v-49,11,5,'#ffa43b88');
+          for(let j=0;j<3;j++){const phase=(clock/1100+j/3)%1;artOval(sceneContext,u+8+phase*5,v-97-phase*13,2+phase,2,'#f1e6cd82');}
+        }
+        if(p.prop==='mix' && jobAnimation?.id==='cookies' && jobAnimation.step===0 && Date.now()-jobAnimation.at<850){
+          const t=clock/80;artOval(sceneContext,u+Math.sin(t)*7,v-38+Math.cos(t)*2,3,2,'#f4d4a0');
+        }
+        if(p.prop==='counter' && cookieTrayOnCounter(state.plans.cookies)){
+          const plan=state.plans.cookies;
+          floorFace(sceneContext,p.x-35,p.y-28,38,19,32,'#666e69');
+          for(let i=0;i<Math.min(8,(plan.batch??28)-(plan.till?.sold??0));i++){
+            const [a,b]=scenePoint(p.x-31+i%4*9,p.y-24+Math.floor(i/4)*9,34);
+            artOval(sceneContext,a,b,2.8,1.9,'#df9e57');sceneContext.fillStyle='#6e4737';sceneContext.fillRect(a,b-1,1,1);
+          }
+        }
+      }
       isoLabel(sceneContext,title,u,v-4);
     };
     return {depth:v-2,draw};
