@@ -8,7 +8,7 @@ const lessons={
   devices:[["How do you check that a shop tablet uses the right printer?","Print a test label","Change its wallpaper","A test label checks the connection."]]
 };
 const courses={baking:"Baking basics",web:"Website building",tools:"Wash equipment",design:"Graphic design",devices:"Device setup"};
-const kits={lemonade:"pitcher and folding stand",crafts:"loom and bead tools",plants:"pots and potting tools",cookies:"mixer and baking trays",shoes:"brush and drying rack",yard:"rake and yard cart",bike:"bucket and bicycle stand",car:"pressure washer and hoses",web:"refurbished laptop and web tools",design:"drawing tablet and pen",devices:"diagnostic toolkit"};
+const kits={lemonade:"pitcher and folding stand",crafts:"loom and bead tools",plants:"pots and potting tools",cookies:"mixer and baking trays",shoes:"brush and drying rack",yard:"rake and yard cart",bike:"bucket and bicycle stand",car:"wash machine with automatic controls",web:"refurbished laptop and web tools",design:"drawing tablet and pen",devices:"diagnostic toolkit"};
 const tradeSkills={cookies:"baking",web:"web",car:"tools",design:"design",devices:"devices"};
 const jobs={
   cookies:{title:"Bakery helper",employer:"Fern & Flour Bakery",boss:"Fern",skill:"baking",rate:1500,steps:["Mix Fern’s dough at the mixing table.","Load the tray into the oven.","Take the baked tray to the customer counter."]},
@@ -44,6 +44,7 @@ function equipmentPanel(id){
     (spendable()<cost?'<p>Save another '+money(cost-spendable())+' for this kit.</p>':'')+'</div>';
 }
 function jobListing(id){
+  if(tier(id)>1)return "";
   const j=jobs[id],s=state.jobsToday?.[id];
   return '<article><small>'+j.employer+'</small><strong>'+j.title+'</strong><p>'+money(j.rate)+'/hour · 2 hours · '+money(2*j.rate)+' per shift. Learn '+courses[j.skill].toLowerCase()+'. Tools provided.</p><button class="secondary" data-job-visit="'+id+'">'+(s?.done?"Shift finished":s?"Return to work":"Visit employer")+'</button></article>';
 }
@@ -71,7 +72,7 @@ function jobStation(id,place){
 document.addEventListener("click",e=>{
   const b=e.target.closest("button");if(!b||b.disabled)return;
   if(b.id==="find-jobs"){byId("paper-jobs")?.focus();return;}
-  if(b.dataset.jobVisit && jobs[b.dataset.jobVisit]){enterJob(b.dataset.jobVisit,true);jobOffer(jobsite);return;}
+  if(b.dataset.jobVisit && jobs[b.dataset.jobVisit] && tier(b.dataset.jobVisit)===1){enterJob(b.dataset.jobVisit,true);jobOffer(jobsite);return;}
   if(b.id==="career-home" || b.dataset.career==="planner"){resetAvatar();openTown();planner();return;}
   if(b.dataset.career==="paper"){newspaperWindow();return;}
   if(!insideHome && b.id==="take-job" && employeeSite && jobs[jobsite] && !state.jobsToday?.[jobsite] && !ownerBusy()){
@@ -90,9 +91,10 @@ document.addEventListener("click",e=>{
     s.done=true;learn(s.key);state.townActions.push({label:"Studied "+courses[s.key]+" · 1 shift",amount:0});save();openTown();planner();return;
   }
   if(b.id?.startsWith("kit-")){
-    const id=b.id.slice(4);if(!kits[id]||!needsKit(id)||!skilled(id)||spendable()<businesses[id].setup)return;
+    const id=b.id.slice(4);if(!kits[id]||permitDue(id)||!needsKit(id)||!skilled(id)||spendable()<businesses[id].setup)return;
     state.opened[id]=true;(state.kitsToday??={})[id]=businesses[id].setup;
     state.cash-=businesses[id].setup;bookingEffect={amount:businesses[id].setup,start:Date.now()};
+    if(premises[id]){(state.unpacked??={})[id]=true;save();resetAvatar();openTown();announce("Your equipment arrived. Tap the setup box or choose it under At home.");return;}
     save();openTownTab("business",id);announce("Your "+kits[id]+" is ready. Choose a shift when you want to work.");
   }
 });

@@ -36,7 +36,7 @@ function morningAgenda(){
   if(state.expense && !state.expense.paid)tasks.push(state.expense.name+" · "+money(state.expense.cost)+" due at bedtime.");
   if(state.garden && !state.garden.watered && state.garden.water<3)tasks.push("Water your herbs in the garden.");
   if(state.garden?.water>=3)tasks.push("Your herbs are ready to pick and sell.");
-  const labels=owned.map(id=>businesses[id].name+(state.plans[id]?(state.plans[id].staff==="worker"?" · employee booked":shiftReady(id,state.plans[id])?" · finished":" · your shift booked"):""));
+  const labels=owned.map(id=>businesses[id].name+(state.plans[id]?(state.plans[id].staff==="machine"?" · automatic wash booked":state.plans[id].staff==="worker"?" · employee booked":shiftReady(id,state.plans[id])?" · finished":" · your shift booked"):""));
   const buttons=(ready?'<button class="primary" data-town-tab="business">Choose a shift</button>':'<button class="primary" id="agenda-lunch">Plan lunch</button>')+
     (state.siteJob && !state.siteJob.delivered?'<button class="secondary" data-town-tab="clients">See client project</button>':"")+
     (state.expense && !state.expense.paid?'<button class="secondary" id="read-bill">Read bill</button>':"");

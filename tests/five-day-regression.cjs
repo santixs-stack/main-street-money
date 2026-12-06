@@ -11,7 +11,7 @@ let screen;render=()=>{};openTown=()=>byId("modal").close();showModal=s=>{screen
 function playShift(id,client=false){
  selectBusiness(id,client);clickD({book:id});assert(state.plans[id],"book "+id);const p=state.plans[id];
  for(let guard=0;state.work[id]!==3 && guard<160;guard++){
-  stepTime();const step=state.work[id]??0;stationAction({id:"station"+step});
+  stepTime();const step=state.work[id]??0;if(homeShift(id)){visit({id:"phone"});clickD({takeOrder:id});}stationAction({id:"station"+step});
   if(!p.till){clickD({stockSize:id==="cookies"?"22":"30"});continue;}
   if(id==="dogs" && p.till.betweenWalks)clickD({},"next-dog");
   if(serviceWork[id])for(let j=0;j<3;j++)clickD({spot:String(j)});
@@ -25,7 +25,7 @@ function order(k,dir,qty){
 for(const [i,path] of [["food",["dogs","cookies","lemonade","cookies","lemonade"]],["client",["dogs","web","web","web","dogs"]],["investor",["dogs","cookies","dogs","yard","dogs"]]].entries()){
  const [name,ids]=path;seedIt(876+i);state=newRun();recordPrices();resetAvatar();deliverExpense();const rows=[];
  // Exercise returning owners whose equipment was purchased before training was introduced.
- for(const id of ids)if(kits[id])state.opened[id]=true;
+ for(const id of ids)if(kits[id]){state.opened[id]=true;(state.licenses??={})[id]=true;}
  for(const id of ids){
   forecastWindow();assert(!/customer|sales|cups|Cookies|Car washes|Bracelets|Herb plants/i.test(screen));assert(screen.includes("next two days"));
   const d=state.day;homeVisit({id:"paper"});assert(screen.includes("Main Street Daily"));assert(screen.includes("Three-day weather"));assert(screen.includes("Classifieds"));const index=paperMarketData();assert.equal(index.length,5);assert(index.every(p=>Number.isFinite(p.value)));assert(Math.abs(index.at(-1).value-100*["PIX","TRL","SUN"].reduce((n,k)=>n+state.prices[k]/stocks[k].price,0)/3)<0.00001);if(d>1 && state.log[0].marketClose.length)assert(screen.includes("Yesterday’s close"));
@@ -75,10 +75,32 @@ clickD({jobVisit:"cookies"});clickD({},"take-job");assert.equal(ownerCount(),1);
 stationAction({id:"station0"});stationAction({id:"station1"});stepTime();stationAction({id:"station1"});
 stationAction({id:"station2"});stationAction({id:"station2"});assert.equal(state.cash,cash+3000);assert.equal(skillLevel("baking"),1);
 clickD({},"town-bed");assert.equal(state.log[0].businesses.length,0);assert(state.log[0].townActions.some(a=>a.amount===3000));
-state=load();assert.equal(skillLevel("baking"),1);clickD({},"kit-cookies");const paid=state.cash;clickD({},"kit-cookies");assert.equal(state.cash,paid);
+state=load();assert.equal(skillLevel("baking"),1);clickD({},"license-cookies");clickD({},"kit-cookies");assert(setupDue("cookies"));visit({id:"box-cookies"});assert(!setupDue("cookies"));const paid=state.cash;clickD({},"kit-cookies");assert.equal(state.cash,paid);
 state.foodToday="cooked";clickD({},"lesson-web");assert.equal(ownerCount(),1);clickD({studyAnswer:"no"});assert.equal(skillLevel("web"),0);
 state=load();clickD({studyAnswer:"yes"});assert.equal(skillLevel("web"),1);assert(!skilled("web"));
-closeDay();assert.equal(state.log[0].businesses[0].equipment,7800);assert.equal(state.log[0].businesses[0].profit,-7800);
+closeDay();assert.equal(state.log[0].businesses[0].equipment,7800);assert.equal(state.log[0].businesses[0].profit,-9300);
 state.foodToday="cooked";clickD({},"lesson-web");clickD({studyAnswer:"yes"});assert(skilled("web"));assert.equal(bookingFee("cookies"),businesses.cookies.fixed);
 log("Paid employment, training, shift caps, startup expense and save recovery passed.");
+`,env);
+
+vm.runInContext(`
+state=newRun();resetAvatar();recordPrices();state.cash=300000;const initial=state.cash;
+for(const id of ["lemonade","crafts"]){
+  clickD({},"kit-"+id);assert(!state.opened[id]);clickD({},"license-"+id);clickD({},"kit-"+id);
+  assert(setupDue(id));selectBusiness(id);clickD({book:id});assert(!state.plans[id]);visit({id:"box-"+id});assert(!blockedStartup(id));
+}
+state.training={baking:1};clickD({},"license-cookies");clickD({},"kit-cookies");visit({id:"box-cookies"});
+const small=dayDemand("cookies",250,false),v=worth();clickD({},"upgrade-cookies");assert.equal(tier("cookies"),2);assert.equal(worth(),v);assert.equal(dailyRent(),1200);assert(dayDemand("cookies",250,false)>small);
+closeDay();assert.equal(state.log[0].businesses.find(r=>r.id==="cookies").rent,1200);
+state=load();assert.equal(tier("cookies"),2);const pre=worth();clickD({},"upgrade-cookies");assert.equal(tier("cookies"),3);assert.equal(dailyRent(),0);assert.equal(worth(),pre);
+assert.equal(jobListing("cookies"),"");closeDay();assert(!state.log[0].businesses.some(r=>r.rent));log("License, home installation, shop acquisition, idle rent and building ownership passed.");
+`,env);
+vm.runInContext(`
+state=newRun();recordPrices();resetAvatar();clickD({},"license-car");state.training={tools:1};
+clickD({},"kit-car");assert(!state.opened.car);
+state.cash=80000;clickD({},"kit-car");assert.equal(state.cash,15000);
+selectBusiness("car");staff="machine";clickD({book:"car"});assert.equal(state.plans.car.staff,"machine");assert.equal(ownerCount(),0);
+const start=state.cash+state.plans.car.paid;closeDay();const r=state.log[0].businesses.find(r=>r.id==="car");
+assert.equal(r.autoFee,800);assert.equal(r.wages,0);assert.equal(r.profit,r.sales-65000-1500-950-800-r.sold*160);assert.equal(state.cash,start+r.sales-950-800-r.sold*160);
+log("Machine purchase, independent shift, cycle expense and automatic settlement passed.");
 `,env);
