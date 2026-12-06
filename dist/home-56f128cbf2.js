@@ -53,7 +53,7 @@ function finishLunch(food){
   const job=state.lunchStop?.day===state.day ? state.lunchStop.id : state.day<=2 ? "cookies" : null;
   delete state.lunchStop;
   state.noteDay=state.day;save();openTown();
-  if(!job){morningAgenda();return;}
+  if(!job){morningAgenda();actionMotion("cook","Lunch ready");return;}
   const yesterday=state.log[0]?.businesses?.find(b=>b.id==="cookies");
   npc("Lunch is ready!","Apartment kitchen",
     (food==="cooked"?"You cooked lunch. You have time for one shift.":"You picked up lunch. You have time for two shifts.")+
@@ -61,6 +61,7 @@ function finishLunch(food){
     (job==="cookies" && fairDay()?" The park fair brings demand for eight extra cookies today.":"")+
     (job==="cookies" && yesterday?" Yesterday: "+cookieFeedback(yesterday):""),
     '<button class="primary" data-venue="'+job+'">Visit '+(job==="cookies"?"the bakery":venues[job].name)+'</button>');
+  actionMotion(food==="cooked"?"cook":"delivery","Lunch ready");
 }
 function mealMessage(){
   if(daylightProgress()>=1)return "Work is done. Walk to your bed to sleep and see today’s profit.";

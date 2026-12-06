@@ -91,6 +91,7 @@ function tradeTicket(symbol,direction){
     confirm.disabled=true;
     byId("modal").close();
     trade(symbol,direction,Number(input.value));
+    actionMotion("trade",buy?"Shares added":"Shares sold");
   };
   update();
 }

@@ -75,6 +75,7 @@ function finishOrder(id){
   if(id==="dogs")t.betweenWalks=t.sold<t.target;
   delete plan.parkStop;
   save();render();
+  actionMotion("sale","Customer paid");
   if(id==="dogs"){walkReceipt();return;}
   if(state.work[id]===3 && !waitingAfterSellout(id)){shiftSummary(id);return;}
   announce(count+" × "+money(plan.price)+" = "+money(amount)+". Paid into your wallet.");
