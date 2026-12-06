@@ -151,7 +151,7 @@ function newRun() {
   const sunny = deck.indexOf(0);
   [deck[0], deck[sunny]] = [deck[sunny], deck[0]];
   return {
-    foodToday:"cooked", day: 1, cash: START, prices: Object.fromEntries(Object.entries(stocks).map(([symbol, stock]) => [symbol, stock.price])),
+    tutorial:"pending", foodToday:"cooked", day: 1, cash: START, prices: Object.fromEntries(Object.entries(stocks).map(([symbol, stock]) => [symbol, stock.price])),
     shares: emptyStocks(), averageCost: emptyStocks(), changes: emptyStocks(), opened: {}, inventory: {}, plans: {}, deck, log: [], trades: [],
     meal: "cook", desk: false, deskToday: 0, billsOwed: 0,
     goal: FIRST_GOAL, goalsReached: 0, totals: emptyTotals(), clientsServed: {},
@@ -789,7 +789,7 @@ function showHelp() {
     <li><strong>Stock market.</strong> Buy a share, sell one you own, or hold cash. Your total value includes cash, savings and investments and subtracts unpaid bills.</li>
     <li><strong>Finish the day.</strong> Go home and sleep to see your results in the money log. Sales are what customers pay. Profit is what remains after costs.</li></ol>
     <p>Prices and events are simulated in U.S. dollars. The game skips taxes and trading fees.</p>
-    <div class="actions"><button class="primary" id="dismiss">Back to game</button><button class="secondary" id="confirm-reset">Start over</button></div>`);
+    <div class="actions"><button class="primary" id="dismiss">Back to game</button><button class="secondary" data-tutorial="${state.tutorial==="skipped"?"guided":"skipped"}">${state.tutorial==="skipped"?"Turn on guidance":"Skip tutorial"}</button><button class="secondary" id="confirm-reset">Start over</button></div>`);
 }
 
 function showResults() {

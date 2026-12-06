@@ -49,3 +49,16 @@ for(const [i,path] of [["food",["dogs","cookies","lemonade","cookies","lemonade"
  log(name+" "+JSON.stringify(rows));
 }
 `,env);
+
+vm.runInContext(`
+state=newRun();recordPrices();
+const startCash=state.cash;
+openingNote();assert(screen.includes('Skip tutorial'));
+clickD({tutorial:'skipped'});
+assert.equal(state.tutorial,'skipped');assert.equal(state.cash,startCash);assert.equal(state.day,1);assert.equal(state.foodToday,'cooked');
+state=load();screen='unchanged';openingNote();assert.equal(screen,'unchanged');
+state.day=2;state.foodToday=null;screen='unchanged';openingNote();assert.equal(screen,'unchanged');
+clickD({tutorial:'guided'});assert.equal(state.tutorial,'guided');assert(screen.includes('lunch'));
+state=newRun();recordPrices();clickD({tutorial:'guided'});assert(screen.includes('Meet Pip'));assert.equal(state.cash,startCash);
+log('Tutorial choice, skip persistence, unchanged starting resources and guidance restoration passed.');
+`,env);

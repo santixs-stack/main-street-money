@@ -146,6 +146,8 @@ function quickOffer(id){
     (canBook?`<button class="primary" data-accept="${id}">Take this shift</button>`:"")+`<button class="secondary" data-town-business="${id}">Change price or staffing</button>`+(id==="web"?'<button class="secondary" data-town-tab="clients">Website client projects</button>':""));
 }
 function openingNote(){
+  if(state.tutorial==="pending"){tutorialChoice();return;}
+  if(state.tutorial==="skipped" && state.day<=2){state.noteDay=state.day;save();return;}
   if(state.day>=3 && state.noteDay!==state.day && !state.foodToday){
     state.noteDay=state.day;save();morningAgenda();return;
   }
