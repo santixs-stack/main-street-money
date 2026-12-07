@@ -1,23 +1,22 @@
 "use strict";
 const deliveryCost=700;
-const computerDesk={id:"computer",name:"Computer desk",x:644,y:352,box:[599,277,90,75]};
+const computerDesk={id:"computer",name:"Computer desk",x:535,y:204,box:[490,129,90,75]};
 const homeSpots=[
  computerDesk,
- {id:"paper",name:"Newspaper",x:524,y:231,box:[490,132,73,65]},
- {id:"wish",name:"Wish list",x:310,y:306,box:[266,270,90,49]},
+ {id:"paper",name:"Newspaper",x:399,y:210,box:[365,111,73,65]},
+ {id:"wish",name:"Wish list",x:755,y:354,box:[711,318,90,49]},
  {id:"fridge",name:"Fridge",x:102,y:210,box:[65,86,78,130]},
- {id:"stove",name:"Stove",x:246,y:211,box:[191,120,108,94]},
- {id:"phone",name:"Home phone",x:416,y:229,box:[365,139,107,89]},
+ {id:"stove",name:"Stove & oven",x:246,y:211,box:[191,120,108,94]},
+ {id:"phone",name:"Home phone",x:226,y:350,box:[175,260,107,89]},
  {id:"bed",name:"Bed",x:697,y:239,box:[631,102,134,142]},
- {id:"delivery",name:"Delivery mat",x:100,y:351,box:[65,318,70,64]},
  {id:"exit",name:"Front door",x:33,y:340,box:[0,270,68,80]}
 ];
 function lunchPlanner(){
   const food=state.foodToday;
   if(food==="ingredients" || food==="ordered"){
     const cooking=food==="ingredients";
-    npc("Finish your lunch","Day "+state.day,cooking?"Your ingredients are ready. Cook them at the stove.":"Your order is paid for. Pick it up at the delivery mat.",
-      '<button class="primary" data-kitchen-spot="'+(cooking?"stove":"delivery")+'">'+(cooking?"Go to the stove":"Pick up lunch")+'</button>');
+    npc("Finish your lunch","Day "+state.day,cooking?"Your ingredients are ready. Cook them at the stove.":"Your order is paid for. Answer the knock at your front door.",
+      '<button class="primary" data-kitchen-spot="'+(cooking?"stove":"exit")+'">'+(cooking?"Go to the stove":"Answer the door")+'</button>');
     return;
   }
   const affordable=spendable()>=deliveryCost;
@@ -71,7 +70,28 @@ function finishLunch(food){
 }
 function mealMessage(){
   if(daylightProgress()>=1)return "Work is done. Walk to your bed to sleep and see today’s profit.";
-  return ({ingredients:"Carry your ingredients to the stove.",ordered:"Your food is here. Pick it up on the delivery mat.",cooked:"Lunch cooked. Follow the front door to town.",delivered:"Lunch delivered. Follow the front door to town."})[state.foodToday] || "Fridge + stove · $0 extra, 1 shift   |   Phone delivery · $7, 2 shifts";
+  return ({ingredients:"Carry your ingredients to the stove.",ordered:"Lunch is here. Tap your front door to let the courier in.",cooked:"Lunch cooked. Follow the front door to town.",delivered:"Lunch delivered. Follow the front door to town."})[state.foodToday] || "Fridge + stove · $0 extra, 1 shift   |   Phone delivery · $7, 2 shifts";
+}
+function doorPickup(id){
+  if(!homeShift(id))return false;
+  const p=state.plans[id],t=p.till;
+  if(p.staff!=="owner" || !t || p.admittedOrder===t.orders)return false;
+  return waitingAfterSellout(id) || (state.work[id]===2 && t.sold<t.target && p.phoneOrder===t.orders && (id!=="cookies" || cookieTrayOnCounter(p)));
+}
+function doorVisitor(){
+  if(!insideHome || extraRoom)return null;
+  if(state.foodToday==="ordered")return "lunch";
+  return Object.keys(premises).find(doorPickup);
+}
+function answerFrontDoor(visitor){
+  if(visitor==="lunch"){
+    state.courierInside=true;save();openTown();
+    npc("Lunch delivery","Jo · courier","Thanks for letting me in! Here’s the lunch you ordered.",actionButton("Take my lunch","receive-lunch"));return;
+  }
+  const p=state.plans[visitor];
+  p.admittedOrder=p.till.orders;p.till.arrival=Date.now();save();
+  jobsite=visitor;openTown();
+  announce(shoppers[p.till.orders%shoppers.length]+" came in. Meet them at the pickup counter.");
 }
 function homeVisit(place){
   if(place.id==="computer"){
@@ -82,7 +102,7 @@ function homeVisit(place){
     const available=!ownerLimit() && state.foodToday!=="ordered";
     const pickup=Object.keys(premises).find(id=>pendingPickup(id));
     if(pickup){enterJob(pickup);answerOrder(pickup);return;}
-    npc("Home phone","Apartment",available?"Order lunch for delivery.":state.foodToday==="ordered"?"Your lunch is on the delivery mat.":"Lunch is ready. Customer calls come in when your home business opens.",available?actionButton("Order lunch · $7","order-food",spendable()<deliveryCost):"");return;
+    npc("Home phone","Apartment",available?"Order lunch for delivery.":state.foodToday==="ordered"?"Your lunch courier is at the front door.":"Lunch is ready. Customer calls come in when your home business opens.",available?actionButton("Order lunch · $7","order-food",spendable()<deliveryCost):"");return;
   }
   if(place.id==="paper"){newspaperWindow();return;}
   if(place.id==="room" || place.id==="return-room"){
@@ -100,7 +120,6 @@ function homeVisit(place){
       actionButton("Take ingredients","get-food"));return;
   }
   if(place.id==="stove" && food==="ingredients"){finishLunch("cooked");return;}
-  if(place.id==="delivery" && food==="ordered"){finishLunch("delivered");return;}
   announce(mealMessage());
 }
 function paintHome(ctx){
@@ -119,7 +138,6 @@ function paintHome(ctx){
   box(624,89,134,123,wood);box(630,97,122,107,cream);box(640,99,96,22,"#e3d6b9");box(630,133,122,68,teal);for(let y=142;y<199;y+=16)box(632,y,117,4,"#91b6a8");
   box(273,261,290,63,rust);box(279,267,278,51,"#d9a277");for(let x=289;x<550;x+=17)box(x,290,7,5,cream);
   box(350,360,120,57,wood);box(356,364,108,47,"#bc936b");box(502,341,91,43,"#a08059");
-  if(state.foodToday==="ordered"){box(530,322,31,31,"#d7a268");box(535,316,21,7,wood);box(540,333,11,9,cream);}
   if(state.desk){box(73,357,110,11,wood);box(80,367,8,36,ink);box(167,367,8,36,ink);box(107,332,42,24,ink);box(111,335,34,16,teal);}
   // Woven rug, recessed bed frame, and a reading lamp give the room depth.
   for(let x=282;x<556;x+=7){box(x,322,2,4,"#dbc399");}
@@ -141,5 +159,5 @@ function paintHome(ctx){
     box(136,250,19,20,"#a97354");artOval(ctx,145,239,12,14,"#70905d");
   }
   if(state.homeTier>=2){box(757,178,63,78,wood);box(763,184,51,67,ink);box(800,218,4,4,cream);}
-  for(const p of roomSpots())sign(p.name,p.x,p.id==="exit"?398:p.id==="delivery"?379:p.y-15);
+  for(const p of roomSpots())sign(p.name,p.x,p.id==="exit"?398:p.y-15);
 }

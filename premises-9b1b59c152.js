@@ -1,10 +1,10 @@
 "use strict";
 const premises={
-  cookies:{shop:"Fern & Flour Bakery",sale:40000,building:150000,rent:1200,station:"Mixing table",second:"Kitchen oven"},
+  cookies:{shop:"Fern & Flour Bakery",sale:40000,building:150000,rent:1200,station:"Mixing table",second:"Stove & oven"},
   lemonade:{shop:"Sunbeam Lemon Cart",sale:32000,building:110000,rent:850,station:"Citrus press",second:"Icing station"},
   crafts:{shop:"Buttonwood Makers’ Tent",sale:35000,building:125000,rent:900,station:"Bead tray",second:"Bracelet loom"}
 };
-const homeWorktables={cookies:[527,356],lemonade:[218,355],crafts:[780,352]};
+const homeWorktables={cookies:[348,354],lemonade:[485,354],crafts:[615,354]};
 const permitFee=1500;
 const tier=id=>state.premises?.[id]??1;
 const permitDue=id=>!!kits[id] && !state.licenses?.[id] && !state.plans[id];
@@ -47,7 +47,7 @@ function homeBakery(unitPrice=businesses.cookies.standard){
     else if(ownerBusy())line+=" Your shifts are full today. Come back tomorrow.";
     else actions=btn("Study Baking Basics at the desk · 1 shift","desk-baking")+'<button class="secondary" data-job-visit="cookies">Visit Fern for paid training</button>';
   }else if(needsKit(id)){
-    line="Your license and baking training are ready. Buy the mixer and baking trays, then unpack them in your apartment.";
+    line="Your apartment stove has an oven for baking. Buy a mixer and trays, then unpack them at home.";
     if(spendable()<b.setup)line+=" You still need "+money(b.setup-spendable())+".";
     actions=btn("Buy mixer and trays · "+money(b.setup),"kit-cookies",spendable()<b.setup);
   }else if(setupDue(id)){
@@ -57,7 +57,7 @@ function homeBakery(unitPrice=businesses.cookies.standard){
   else if(ownerBusy()){line="Your kitchen is ready. Today’s personal shifts are full. Open tomorrow after lunch.";}
   else{
     const fee=bookingFee(id),budget=estimate(id,unitPrice,"owner").total;
-    line="Open your kitchen for one shift at "+money(unitPrice)+" per cookie. Pay "+money(fee)+" now and keep up to "+money(budget-fee)+" for ingredients. Choose your batch at the mixing table. Pickup calls start after you bake and set the tray down.";
+    line="Open your kitchen for one shift at "+money(unitPrice)+" per cookie. Pay "+money(fee)+" now and keep up to "+money(budget-fee)+" for ingredients. Choose your batch at the mixing table. Bake it in your own oven and set the tray on the pickup counter. Then answer the phone for orders.";
     if(spendable()<budget)line+=" You need "+money(budget-spendable())+" more available.";
     selectBusiness(id,false);staff="owner";price=unitPrice;
     actions='<label>Price per cookie <select id="home-cookie-price">'+b.prices.map(v=>'<option value="'+v+'" '+(v===unitPrice?"selected":"")+'>'+money(v)+'</option>').join("")+'</select></label><button class="primary" data-book="cookies" '+(spendable()<budget?"disabled":"")+'>Open for cookie orders</button>';
@@ -67,12 +67,14 @@ function homeBakery(unitPrice=businesses.cookies.standard){
 function activeStations(id){
   if(deskShift() && id===jobsite)return venues[id].stations.map(([name,x,y,prop])=>[name,computerDesk.x,computerDesk.y,prop]);
   if(!homeShift(id))return venues[id].stations;
-  const p=premises[id];return [[p.station,...homeWorktables[id],venues[id].stations[0][3]],[p.second,245,211,venues[id].stations[1][3]],["Doorstep pickup",100,351,"delivery"]];
+  const p=premises[id],stove=homeSpots.find(spot=>spot.id==="stove");
+  const second=id==="cookies"?[stove.name,stove.x,stove.y,"stove"]:[p.second,348,205,venues[id].stations[1][3]];
+  return [[p.station,...homeWorktables[id],venues[id].stations[0][3]],second,["Pickup counter",121,347,"counter"]];
 }
 function tipHomeWork(id,step){return id==="cookies" && state.ovenReady?(Date.now()<state.ovenReady?"Cookies baking.":"Collect the cookies from the oven."):"Work at the "+activeStations(id)[step][0]+"."; }
 function workRoom(){
   const stations=venueStations(jobsite);
-  return [...stations,...homeSpots.filter(p=>!["stove","delivery"].includes(p.id)).map(p=>p.id==="phone"?{...p,name:"Order phone"}:p)];
+  return [...stations,...homeSpots.filter(p=>(jobsite!=="cookies" || p.id!=="stove")).map(p=>p.id==="phone"?{...p,name:"Order phone"}:p)];
 }
 function installedGear(){
   return Object.keys(premises).filter(id=>state.opened[id] && !setupDue(id) && tier(id)===1).map(id=>{
@@ -102,6 +104,20 @@ function enablePhoneAudio(){
 }
 document.addEventListener("click",enablePhoneAudio,true);
 document.addEventListener("keydown",enablePhoneAudio);
+let lastDoorKnock="";
+function soundDoorKnock(visitor){
+  if(!visitor){lastDoorKnock="";return;}
+  if(!phoneAudio || phoneAudio.state!=="running" || document.hidden || byId("modal").open || (visitor==="lunch" && state.courierInside))return;
+  const key=[state.day,visitor,state.plans[visitor]?.till?.orders].join("/");
+  if(key===lastDoorKnock)return;
+  lastDoorKnock=key;
+  for(const delay of [0,.16,.37]){
+    const start=phoneAudio.currentTime+delay,gain=phoneAudio.createGain(),tone=phoneAudio.createOscillator();
+    tone.type="triangle";tone.frequency.value=134;gain.gain.setValueAtTime(.16,start);gain.gain.linearRampToValueAtTime(0,start+.08);
+    tone.connect(gain);gain.connect(phoneAudio.destination);tone.start(start);tone.stop(start+.08);
+    tone.onended=()=>{tone.disconnect();gain.disconnect();};
+  }
+}
 function ringForPickup(){
   if(jobsite!=="cookies" || !pendingPickup(jobsite) || !phoneAudio || phoneAudio.state!=="running" || document.hidden || byId("modal").open)return;
   const p=state.plans.cookies,n=p.till.orders;
@@ -120,7 +136,7 @@ function ringForPickup(){
 }
 function answerOrder(id){
   const p=state.plans[id];if(!p||!homeShift(id)||p.staff!=="owner")return;
-  if(id==="cookies" && !cookieTrayOnCounter(p)){announce(p.till?"Finish baking and set the tray at the doorstep first.":"Choose your batch at the mixing table first.");return;}
+  if(id==="cookies" && !cookieTrayOnCounter(p)){announce(p.till?"Finish baking and set the tray on the pickup counter first.":"Choose your batch at the mixing table first.");return;}
   const n=p.till?.orders??0,qty=p.till?orderSize(id,p):Math.min(3,dayDemand(id,p.price,false));
   if(!qty || state.work[id]===3){announce("No more calls today.");return;}
   const who=shoppers[n%shoppers.length];
@@ -157,7 +173,7 @@ document.addEventListener("click",e=>{
     (state.premises??={})[id]=t+1;recordTownAction((t===1?"Bought business · ":"Bought property · ")+p.shop,-cost);openTownTab("business",id);return;
   }
   if(b.dataset.takeOrder===jobsite && jobsite && pendingPickup(jobsite)){
-    const p=state.plans[jobsite];p.phoneOrder=p.till?.orders??0;save();openTown();announce("Pickup booked. "+(p.till?"Bring the order to the doorstep.":"Start at the "+premises[jobsite].station+"."));return;
+    const p=state.plans[jobsite];p.phoneOrder=p.till?.orders??0;save();openTown();announce("Pickup booked. "+(doorPickup(jobsite)?"Your customer is knocking. Tap the front door.":"Prepare the order at the "+activeStations(jobsite)[state.work[jobsite]??0][0]+"."));return;
   }
 });
 

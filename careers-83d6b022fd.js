@@ -99,7 +99,7 @@ document.addEventListener("click",e=>{
   const b=e.target.closest("button");if(!b||b.disabled)return;
   if(jobsite==="cookies" && b.dataset.cookieBag){
     const p=bakeryPlan(),t=p?.till;
-    if(!t||!cookieTrayOnCounter(p)||t.sold>=t.target||Date.now()<t.arrival+850)return;
+    if(!t || (homeShift("cookies") && p.admittedOrder!==t.orders) || !cookieTrayOnCounter(p)||t.sold>=t.target||Date.now()<t.arrival+850)return;
     const qty=orderSize("cookies",p);
     if(b.dataset.cookieBag==="add"){p.bag=Math.min(t.target-t.sold,5,(p.bag??0)+1);save();packCookies();return;}
     if(b.dataset.cookieBag==="remove"){p.bag=Math.max(0,(p.bag??0)-1);save();packCookies();return;}
