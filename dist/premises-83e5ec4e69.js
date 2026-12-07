@@ -138,7 +138,7 @@ function pendingPickup(id){
   if(id==="lemonade")return pitcherOnTable(p) && !!t && t.sold<t.target;
   return t?t.sold<t.target:dayDemand(id,p.price,false)>0;
 }
-let phoneAudio,lastRingingPlan,lastRingingOrder;
+let phoneAudio,lastRingingPlan,lastRingingOrder,nextPhoneRing=0,phoneRinger;
 let lastDoorKnock="";
 function soundDoorKnock(visitor){
   if(!visitor){lastDoorKnock="";return;}
@@ -153,19 +153,32 @@ function soundDoorKnock(visitor){
     tone.onended=()=>{tone.disconnect();gain.disconnect();};
   }
 }
+function silencePhone(){
+  if(phoneRinger){phoneRinger.disconnect();phoneRinger=null;}
+}
 function ringForPickup(){
-  if(!jobsite || !soundPrefs.effects || !pendingPickup(jobsite) || !phoneAudio || phoneAudio.state!=="running" || document.hidden || byId("modal").open)return;
-  const p=state.plans[jobsite],n=p.till?.orders??0;
-  if(lastRingingPlan===p && lastRingingOrder===n)return;
-  lastRingingPlan=p;lastRingingOrder=n;quietForCue();
-  const audio=phoneAudio,now=audio.currentTime;
-  for(const offset of [0,.22]){
-    const start=now+offset,end=start+.15,gain=audio.createGain();
-    gain.gain.setValueAtTime(0,start);gain.gain.linearRampToValueAtTime(.045,start+.015);gain.gain.linearRampToValueAtTime(0,end);
-    gain.connect(fxBus||audio.destination);
-    for(const hz of [440,480]){
-      const tone=audio.createOscillator();tone.frequency.value=hz;tone.connect(gain);
-      tone.start(start);tone.stop(end);tone.onended=()=>tone.disconnect();
+  if(!jobsite || !inApartment() || state.bedtimeScene || tab!=="town" || !soundPrefs.effects || !pendingPickup(jobsite) || !phoneAudio || phoneAudio.state!=="running" || document.hidden || byId("modal").open){
+    silencePhone();return;
+  }
+  const p=state.plans[jobsite],n=p.till?.orders??0,audio=phoneAudio,now=audio.currentTime;
+  if(lastRingingPlan===p && lastRingingOrder===n && now<nextPhoneRing)return;
+  lastRingingPlan=p;lastRingingOrder=n;nextPhoneRing=now+5.5;
+  silencePhone();quietForCue();
+  const phone=homeSpots.find(spot=>spot.id==="phone");
+  const distance=Math.hypot(avatar.x-phone.x,avatar.y-phone.y);
+  const bus=audio.createGain();phoneRinger=bus;
+  bus.gain.value=.62/(1+distance/540);bus.connect(fxBus||audio.destination);
+  // Alternating strikes on the two bells inside the telephone.
+  for(let strike=0;strike<10;strike++){
+    const t=now+Math.floor(strike/5)*.47+(strike%5)*.055;
+    const fundamental=strike%2?1268:1042;
+    for(const [ratio,level] of [[1,.11],[2.73,.038],[4.12,.013]]){
+      const tone=audio.createOscillator(),envelope=audio.createGain();
+      tone.frequency.value=fundamental*ratio;
+      envelope.gain.setValueAtTime(0,t);envelope.gain.linearRampToValueAtTime(level,t+.003);
+      envelope.gain.exponentialRampToValueAtTime(.0001,t+.12);
+      tone.connect(envelope);envelope.connect(bus);tone.start(t);tone.stop(t+.13);
+      tone.onended=()=>{tone.disconnect();envelope.disconnect();};
     }
   }
 }
@@ -176,6 +189,7 @@ function answerOrder(id){
   const n=p.till?.orders??0,qty=p.till?orderSize(id,p):Math.min(3,dayDemand(id,p.price,false));
   if(!qty || state.work[id]===3){announce("No more calls today.");return;}
   const who=shoppers[n%shoppers.length];
+  silencePhone();
   npc("Pickup order",who+" · on the phone","Can I pick up "+qty+" "+businesses[id].unit+" at your door? I’ll pay "+money(p.price*qty)+" when I get there.",
     p.phoneOrder===n?"":'<button class="primary" data-take-order="'+id+'">Accept pickup order</button>');
 }
