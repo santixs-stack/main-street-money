@@ -48,10 +48,22 @@ function jobListing(id){
   const j=jobs[id],s=state.jobsToday?.[id];
   return '<article><small>'+j.employer+'</small><strong>'+j.title+'</strong><p>'+money(j.rate)+'/hour · 2 hours · '+money(2*j.rate)+' per shift. Learn '+courses[j.skill].toLowerCase()+'. Tools provided.</p><button class="secondary" data-job-visit="'+id+'">'+(s?.done?"Shift finished":s?"Return to work":"Visit employer")+'</button></article>';
 }
+function bakeryPlan(){return employeeSite?state.jobsToday?.cookies:state.plans.cookies;}
+function packCookies(message=""){
+  const p=bakeryPlan(),t=p?.till;
+  if(!t || !cookieTrayOnCounter(p) || !orderSize("cookies",p))return;
+  if(Date.now()<t.arrival+850){announce("Your next customer is walking up.");return;}
+  const who=customerLook("cookies",p,t.orders),qty=orderSize("cookies",p);
+  npc("Pack the cookie bag",who,(message?message+"<br>":"")+"“Can I have "+qty+" cookies?”<br>In your bag: <strong>"+(p.bag??0)+"</strong><br><span aria-hidden='true' style='font-size:1.5rem'>"+("🍪".repeat(p.bag??0)||"▢")+"</span>",
+    '<button class="primary" data-cookie-bag="add">Add a cookie</button><button class="secondary" data-cookie-bag="remove">Take one out</button><button class="secondary" data-cookie-bag="give">Hand bag to '+who+'</button>');
+}
+function bakeryJobHint(s){
+  return s.trayPlaced && !s.done?"Pack and hand over each order · "+s.till.orders+" of 3 customers served.":jobs.cookies.steps[s.step];
+}
 function jobOffer(id){
   const j=jobs[id],s=state.jobsToday?.[id];
-  npc(j.title,j.boss,s?.done?"You finished today’s shift and earned "+money(j.rate*2)+".":s?j.steps[s.step]:
-    "I’ll pay "+money(j.rate)+" an hour for two hours. I supply the equipment and pay for materials. Finish three tasks to earn "+money(j.rate*2)+" and practice "+courses[j.skill].toLowerCase()+". "+shiftStatus(),
+  npc(j.title,j.boss,s?.done?"You finished today’s shift and earned "+money(j.rate*2)+".":s?(id==="cookies"?bakeryJobHint(s):j.steps[s.step]):
+    "I’ll pay "+money(j.rate)+" an hour for two hours. I supply the equipment and pay for materials. Finish the shift to earn "+money(j.rate*2)+" and practice "+courses[j.skill].toLowerCase()+". "+shiftStatus(),
     s?"":!ownerLimit()?'<button class="primary" data-home-lunch="'+id+'">Go home for lunch</button>':actionButton("Take paid shift","take-job",ownerBusy()));
 }
 function jobStation(id,place){
@@ -62,15 +74,38 @@ function jobStation(id,place){
     if(!s.oven){s.oven=Date.now()+3500;animateJob(id,1,"load");save();announce("Tray in the oven. Return when it’s baked.");return;}
     if(Date.now()<s.oven){announce("The tray is still baking.");return;}
   }
+  if(id==="cookies" && s.step===2){
+    if(s.trayPlaced){packCookies();return;}
+    s.batch=9;s.trayPlaced=true;s.till={orders:0,sold:0,target:9,arrival:Date.now()};
+    animateJob(id,2,"place");save();openTown();announce("Tray ready. Pack a bag for each of Fern’s three customers.");return;
+  }
   animateJob(id,s.step,s.step===2?"handoff":"work");
   s.step++;
   if(s.step<3){save();openTown();announce(j.steps[s.step]);return;}
-  s.done=true;learn(j.skill);recordTownAction(j.employer+" wages · 2 hours",j.rate*2);
+  finishPaidJob(id,s);
+}
+function finishPaidJob(id,s){
+  if(s.done)return;
+  const j=jobs[id];s.step=3;s.done=true;learn(j.skill);recordTownAction(j.employer+" wages · 2 hours",j.rate*2);
   bookingEffect={amount:-j.rate*2,start:Date.now()};
   npc("Shift complete",j.boss,"You earned "+money(j.rate*2)+" for two hours. "+courses[j.skill]+" progress: "+skillLevel(j.skill)+"/"+lessons[j.skill].length+".",'<button class="primary" id="evening-home">Go home</button>');
 }
 document.addEventListener("click",e=>{
   const b=e.target.closest("button");if(!b||b.disabled)return;
+  if(jobsite==="cookies" && b.dataset.cookieBag){
+    const p=bakeryPlan(),t=p?.till;
+    if(!t||!cookieTrayOnCounter(p)||t.sold>=t.target||Date.now()<t.arrival+850)return;
+    const qty=orderSize("cookies",p);
+    if(b.dataset.cookieBag==="add"){p.bag=Math.min(t.target-t.sold,5,(p.bag??0)+1);save();packCookies();return;}
+    if(b.dataset.cookieBag==="remove"){p.bag=Math.max(0,(p.bag??0)-1);save();packCookies();return;}
+    if(b.dataset.cookieBag!=="give")return;
+    if(p.bag!==qty){packCookies("Check the order and adjust the bag.");return;}
+    delete p.bag;openTown();
+    if(!employeeSite){finishOrder("cookies");return;}
+    animateJob("cookies",2,"handoff");t.sold+=qty;t.orders++;t.last={time:Date.now(),count:qty};t.arrival=Date.now();
+    if(t.sold===t.target){finishPaidJob("cookies",p);return;}
+    save();render();announce("Order delivered. Fern keeps the sale. Your wage is paid after the shift.");return;
+  }
   if(b.id==="find-jobs"){byId("paper-jobs")?.focus();return;}
   if(b.dataset.jobVisit && jobs[b.dataset.jobVisit] && tier(b.dataset.jobVisit)===1){enterJob(b.dataset.jobVisit,true);jobOffer(jobsite);return;}
   if(b.id==="career-home" || b.dataset.career==="planner"){resetAvatar();openTown();planner();return;}

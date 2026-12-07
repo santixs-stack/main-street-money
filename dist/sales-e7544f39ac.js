@@ -83,14 +83,14 @@ function finishOrder(id){
   announce(count+" × "+money(plan.price)+" = "+money(amount)+". Paid into your wallet.");
 }
 function drawCustomers(ctx,id,step){
-  if(employeeSite || id==="dogs" || serviceWork[id])return;
-  const plan=state.plans[id],t=plan?.till;if(!t)return;
+  if((employeeSite && id!=="cookies") || id==="dogs" || serviceWork[id])return;
+  const plan=id==="cookies"?bakeryPlan():state.plans[id],t=plan?.till;if(!t)return;
   const service=businesses[id].model==="service",now=Date.now();
   const station=activeStations(id)[2];
   const x=station[1]+34,y=station[2]+8;
   const arrival=Math.min(1,Math.max(0,(now-t.arrival)/850));
   ctx.save();
-  const lastShopper=waitingAfterSellout(id);
+  const lastShopper=!employeeSite && waitingAfterSellout(id);
   if((step===2 && (!homeShift(id) || plan.phoneOrder===t.orders) && (id!=="cookies" || cookieTrayOnCounter(plan))) || lastShopper){
     const px=x+(1-arrival)*(homeShift(id)?-52:820-x),py=y+(1-arrival)*(homeShift(id)?16:336-y);
     drawResident(ctx,px,py,customerLook(id,plan,t.orders),arrival<1?now:0,-1);
@@ -110,6 +110,7 @@ function drawCustomers(ctx,id,step){
   ctx.restore();
 }
 function drawPayment(ctx,id){
+  if(employeeSite)return;
   const t=state.plans[id]?.till;if(!t)return;
   const now=Date.now();ctx.save();
   if(t.last && now-t.last.time<1700){

@@ -401,7 +401,7 @@ function mountTown() {
       (progress+1)+"/3 · "+(jobsite==="cookies"?["Mix dough at the table","Put the dough in the oven","Hand the tray to the customer"][progress]:shiftTasks[jobsite][progress])) :
       near ? near.name+" · Press E to visit" : "Tap a place to walk there · Arrow keys to walk · E to interact";
     const tally=jobsite && !employeeSite?shiftCaption(jobsite,progress):"";
-    const hint=insideHome && jobsite?(progress===3?"Shift finished. Your bed is ready.":!state.plans[jobsite]?"Book your home shift.":dayDemand(jobsite,state.plans[jobsite].price,false)>0 && state.plans[jobsite].phoneOrder!==(state.plans[jobsite].till?.orders??0)?"The home phone is ringing. Tap it to take a pickup order.":progress===2?"Bring the order to the doorstep for pickup.":tipHomeWork(jobsite,progress)):employeeSite?(state.jobsToday?.[jobsite]?.done?"Paid shift finished.":state.jobsToday?.[jobsite]?jobs[jobsite].steps[progress]:"Visit a station to meet your employer."):state.plans[jobsite]?.helperReady ? "Lee is working. Head to the "+activeStations(jobsite)[2][0]+"." : tally ? (state.plans[jobsite]?.till?.betweenWalks || progress===3 || (progress===2 && businesses[jobsite].model!=="service") ? tally : tip+" · "+tally) : tip;
+    const hint=insideHome && jobsite?(progress===3?"Shift finished. Your bed is ready.":!state.plans[jobsite]?"Book your home shift.":dayDemand(jobsite,state.plans[jobsite].price,false)>0 && state.plans[jobsite].phoneOrder!==(state.plans[jobsite].till?.orders??0)?"The home phone is ringing. Tap it to take a pickup order.":progress===2?"Bring the order to the doorstep for pickup.":tipHomeWork(jobsite,progress)):employeeSite?(state.jobsToday?.[jobsite]?.done?"Paid shift finished.":state.jobsToday?.[jobsite]?(jobsite==="cookies"?bakeryJobHint(state.jobsToday.cookies):jobs[jobsite].steps[progress]):"Visit a station to meet your employer."):state.plans[jobsite]?.helperReady ? "Lee is working. Head to the "+activeStations(jobsite)[2][0]+"." : tally ? (state.plans[jobsite]?.till?.betweenWalks || progress===3 || (progress===2 && businesses[jobsite].model!=="service") ? tally : tip+" · "+tally) : tip;
     if (hint!==hover){byId("map-tip").textContent=hint;hover=hint;}
     const width=Math.max(1,canvas.clientWidth),height=Math.max(1,canvas.clientHeight);
     const pixelsW=Math.round(width*density),pixelsH=Math.round(height*density);
@@ -421,7 +421,7 @@ function mountTown() {
       ctx.save();ctx.translate(u,v);ctx.rotate(avatar.facing*reach*.13);
       sprite(ctx,0,0,"#d75540","#3a262b",avatar.step,avatar.facing);
       const p=state.plans.cookies;
-      if(jobsite==="cookies" && progress>0 && progress<3 && (employeeSite?!state.jobsToday?.cookies?.oven || progress===2:!state.ovenReady && !p?.helperReady && !cookieTrayOnCounter(p)) && !(active && jobAnimation.action==="collect")){
+      if(jobsite==="cookies" && progress>0 && progress<3 && (employeeSite?!state.jobsToday?.cookies?.trayPlaced && (!state.jobsToday?.cookies?.oven || progress===2):!state.ovenReady && !p?.helperReady && !cookieTrayOnCounter(p)) && !(active && jobAnimation.action==="collect")){
         ctx.fillStyle="#646c64";ctx.fillRect(4,-15,19,5);
         for(let i=0;i<3;i++)artOval(ctx,7+6*i,-16,3,2,progress===1?"#edd39d":"#c48b53");
       }

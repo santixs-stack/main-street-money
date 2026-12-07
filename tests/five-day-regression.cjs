@@ -13,6 +13,10 @@ function playShift(id,client=false){
  for(let guard=0;state.work[id]!==3 && guard<160;guard++){
   stepTime();const step=state.work[id]??0;if(homeShift(id)){visit({id:"phone"});clickD({takeOrder:id});}stationAction({id:"station"+step});
   if(!p.till){clickD({stockSize:id==="cookies"?"22":"30"});continue;}
+  if(id==="cookies" && step===2 && p.trayPlaced && p.till.sold<p.till.target){
+    for(let i=0;i<orderSize(id,p);i++)clickD({cookieBag:"add"});
+    clickD({cookieBag:"give"});
+  }
   if(id==="dogs" && p.till.betweenWalks)clickD({},"next-dog");
   if(serviceWork[id])for(let j=0;j<3;j++)clickD({spot:String(j)});
   if(p.siteStage!=null){if(step===0)clickD({siteBrief:"1"});if(step===1)for(const q of websiteQuestions(state.siteJob))clickD({sitePick:String(q[1])});if(step===2)clickD({siteSubmit:"1"});}
@@ -73,7 +77,13 @@ selectBusiness("cookies");clickD({book:"cookies"});assert(!state.plans.cookies);
 clickD({},"kit-cookies");assert(!state.opened.cookies);
 clickD({jobVisit:"cookies"});clickD({},"take-job");assert.equal(ownerCount(),1);
 stationAction({id:"station0"});stationAction({id:"station1"});stepTime();stationAction({id:"station1"});
-stationAction({id:"station2"});stationAction({id:"station2"});assert.equal(state.cash,cash+3000);assert.equal(skillLevel("baking"),1);
+stationAction({id:"station2"});assert(state.jobsToday.cookies.trayPlaced);
+for(const qty of [3,2,4]){
+ stepTime();stationAction({id:"station2"});clickD({cookieBag:"give"});assert.equal(state.cash,cash);
+ for(let i=0;i<qty;i++)clickD({cookieBag:"add"});
+ state=load();clickD({cookieBag:"give"});
+}
+stationAction({id:"station2"});assert.equal(state.cash,cash+3000);assert.equal(skillLevel("baking"),1);
 clickD({},"town-bed");assert.equal(state.log[0].businesses.length,0);assert(state.log[0].townActions.some(a=>a.amount===3000));
 state=load();assert.equal(skillLevel("baking"),1);clickD({},"license-cookies");clickD({},"kit-cookies");assert(setupDue("cookies"));visit({id:"box-cookies"});assert(!setupDue("cookies"));const paid=state.cash;clickD({},"kit-cookies");assert.equal(state.cash,paid);
 state.foodToday="cooked";clickD({},"lesson-web");assert.equal(ownerCount(),1);clickD({studyAnswer:"no"});assert.equal(skillLevel("web"),0);

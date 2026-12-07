@@ -153,6 +153,7 @@ function handleWorkStation(id,step){
     animateJob(id,step,"place");p.trayPlaced=true;t.arrival=Date.now();save();render();
     announce("Tray on the counter. Serve the first customer when they arrive.");return;
   }
+  if(id==="cookies" && step===2){packCookies();return;}
   advanceTask(id,step);
 }
 document.addEventListener("click",event=>{
