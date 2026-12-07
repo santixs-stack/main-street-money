@@ -54,7 +54,7 @@ document.addEventListener("click",event=>{
 });
 let lunchCookedAt=-Infinity;
 function finishLunch(food){
-  if(food==="cooked")lunchCookedAt=Date.now();
+  if(food==="cooked"){lunchCookedAt=Date.now();gameSound("stir");}
   state.foodToday=food;
   const job=state.lunchStop?.day===state.day ? state.lunchStop.id : state.day<=2 ? "cookies" : null;
   const atEquipment=state.lunchStop?.day===state.day && state.lunchStop.equipment;

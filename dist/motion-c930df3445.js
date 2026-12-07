@@ -26,6 +26,7 @@ function morningReveal(){
   });
 }
 function actionMotion(kind,label){
+  if(kind==="sale" || kind==="trade")gameSound(kind);
   if(!document.createElement)return;
   const root=byId("modal").open?byId("modal-content"):byId("scene");
   root.querySelector?.('.action-motion')?.remove();

@@ -117,41 +117,30 @@ function pendingPickup(id){
   return t?t.sold<t.target:dayDemand(id,p.price,false)>0;
 }
 let phoneAudio,lastRingingPlan,lastRingingOrder;
-function enablePhoneAudio(){
-  if(!insideHome || document.hidden)return;
-  const Audio=window.AudioContext||window.webkitAudioContext;
-  if(!Audio)return;
-  try{
-    phoneAudio??=new Audio();
-    if(phoneAudio.state==="suspended")phoneAudio.resume().catch(()=>{});
-  }catch{}
-}
-document.addEventListener("click",enablePhoneAudio,true);
-document.addEventListener("keydown",enablePhoneAudio);
 let lastDoorKnock="";
 function soundDoorKnock(visitor){
   if(!visitor){lastDoorKnock="";return;}
-  if(!phoneAudio || phoneAudio.state!=="running" || document.hidden || byId("modal").open || (visitor==="lunch" && state.courierInside))return;
+  if(!soundPrefs.effects || !phoneAudio || phoneAudio.state!=="running" || document.hidden || byId("modal").open || (visitor==="lunch" && state.courierInside))return;
   const key=[state.day,visitor,state.plans[visitor]?.till?.orders].join("/");
   if(key===lastDoorKnock)return;
-  lastDoorKnock=key;
+  lastDoorKnock=key;quietForCue();
   for(const delay of [0,.16,.37]){
     const start=phoneAudio.currentTime+delay,gain=phoneAudio.createGain(),tone=phoneAudio.createOscillator();
     tone.type="triangle";tone.frequency.value=134;gain.gain.setValueAtTime(.16,start);gain.gain.linearRampToValueAtTime(0,start+.08);
-    tone.connect(gain);gain.connect(phoneAudio.destination);tone.start(start);tone.stop(start+.08);
+    tone.connect(gain);gain.connect(fxBus||phoneAudio.destination);tone.start(start);tone.stop(start+.08);
     tone.onended=()=>{tone.disconnect();gain.disconnect();};
   }
 }
 function ringForPickup(){
-  if(!["cookies","lemonade"].includes(jobsite) || !pendingPickup(jobsite) || !phoneAudio || phoneAudio.state!=="running" || document.hidden || byId("modal").open)return;
-  const p=state.plans[jobsite],n=p.till.orders;
+  if(!jobsite || !soundPrefs.effects || !pendingPickup(jobsite) || !phoneAudio || phoneAudio.state!=="running" || document.hidden || byId("modal").open)return;
+  const p=state.plans[jobsite],n=p.till?.orders??0;
   if(lastRingingPlan===p && lastRingingOrder===n)return;
-  lastRingingPlan=p;lastRingingOrder=n;
+  lastRingingPlan=p;lastRingingOrder=n;quietForCue();
   const audio=phoneAudio,now=audio.currentTime;
   for(const offset of [0,.22]){
     const start=now+offset,end=start+.15,gain=audio.createGain();
     gain.gain.setValueAtTime(0,start);gain.gain.linearRampToValueAtTime(.045,start+.015);gain.gain.linearRampToValueAtTime(0,end);
-    gain.connect(audio.destination);
+    gain.connect(fxBus||audio.destination);
     for(const hz of [440,480]){
       const tone=audio.createOscillator();tone.frequency.value=hz;tone.connect(gain);
       tone.start(start);tone.stop(end);tone.onended=()=>tone.disconnect();
