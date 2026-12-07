@@ -173,10 +173,14 @@ function drawWashGround(ctx,x,y,width,markup){
   }
   if(image.naturalWidth)ctx.drawImage(image,x,y,width,width*.14);
 }
+const washBikeHeight=106;
+function drawWashCycle(ctx,x,y){
+  stamp(ctx,"wash-cycle",x,y,195,washBikeHeight);
+}
 function drawWashBike(ctx,x,y,plan,step){
-  const height=106,width=height*100/70,left=Math.round(x-width/2),top=y-height;
+  const height=washBikeHeight,width=height*100/70,left=Math.round(x-width/2),top=y-height;
   drawWashGround(ctx,left,y-9,width,washGround(plan,step));
-  stamp(ctx,"wash-cycle",x,y,195,height);
+  drawWashCycle(ctx,x,y);
   for(let i=0;i<washParts.length;i++){
     const coat=bikeCoat(plan,step,i);
     if(!coat)continue;
