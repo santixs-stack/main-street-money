@@ -39,9 +39,6 @@ function drawWeather(ctx,w,clock){
   ctx.save();
   if(w===weatherTypes.sunny){
     ctx.fillStyle="rgba(255,221,139,.09)";ctx.fillRect(0,0,832,480);
-    ctx.fillStyle="#ffe89e";ctx.beginPath();ctx.arc(735,30,15,0,Math.PI*2);ctx.fill();
-    ctx.strokeStyle="#ffedb5";ctx.lineWidth=2;ctx.beginPath();
-    for(let i=0;i<8;i++){const a=i*Math.PI/4;ctx.moveTo(735+20*Math.cos(a),30+20*Math.sin(a));ctx.lineTo(735+25*Math.cos(a),30+25*Math.sin(a));}ctx.stroke();
   }else{
     const wet=w===weatherTypes.rainy;
     ctx.fillStyle=wet?"rgba(43,63,86,.22)":"rgba(87,104,122,.12)";ctx.fillRect(0,0,832,480);

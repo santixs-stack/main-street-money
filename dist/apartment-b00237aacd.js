@@ -70,13 +70,16 @@ function apartmentCamera(width,height,player){
   const w=width/scale,h=height/scale;
   return {x:w>=832?(832-w)/2:Math.max(0,Math.min(832-w,player[0]-w/2)),y:(384-h)/2,w,h};
 }
-function apartmentCallout(ctx,message,x,y){
+function speechCallout(ctx,message,x,y,view){
   ctx.save();ctx.font="bold 16px ui-monospace,monospace";ctx.textAlign="center";
-  const w=Math.ceil(ctx.measureText(message).width)+18,l=Math.round(x-w/2);
-  const points=[[l+4,y-24],[l+w-4,y-24],[l+w,y-20],[l+w,y-4],[l+w-4,y],[l+27,y],[l+19,y+8],[l+21,y],[l+4,y],[l,y-4],[l,y-20]];
+  const w=Math.ceil(ctx.measureText(message).width)+18;
+  const l=Math.round(view?Math.max(view.x+3,Math.min(view.x+view.w-w-3,x-w/2)):x-w/2);
+  const tail=view?Math.max(l+10,Math.min(l+w-10,x)):l+19;
+  if(view)y=Math.max(view.y+27,y);
+  const points=[[l+4,y-24],[l+w-4,y-24],[l+w,y-20],[l+w,y-4],[l+w-4,y],[tail+6,y],[tail,y+8],[tail-3,y],[l+4,y],[l,y-4],[l,y-20]];
   ctx.beginPath();points.forEach(([a,b],i)=>i?ctx.lineTo(a,b):ctx.moveTo(a,b));ctx.closePath();
   ctx.fillStyle="#fff0d8";ctx.fill();ctx.lineWidth=2;ctx.strokeStyle="#42323e";ctx.stroke();
-  ctx.fillStyle="#392c38";ctx.fillText(message,x,y-6);ctx.restore();
+  ctx.fillStyle="#392c38";ctx.fillText(message,l+w/2,y-6);ctx.restore();
 }
 function kitchenDrink(ctx,x,y,pitcher,iced,level=1){
   const key=pitcher?"lemon-pitcher":"lemon-glass",w=pitcher?36:18,h=pitcher?38:22;
@@ -256,8 +259,8 @@ function apartmentScene(ctx){
       target.fillStyle="rgba(30,37,67,"+(.23*evening)+")";target.fillRect(0,0,832,384);
     }
     const visitor=doorVisitor();
-    if(guest && Date.now()-(state.plans[guest].greetedAt??0)<3600 && !waitingAfterSellout(guest))apartmentCallout(target,"I’m here for my "+businesses[guest].unit+"!",150,116);
-    else if(!guest && visitor)apartmentCallout(target,state.courierInside?"Lunch delivery":"Knock knock!",142,118);
-    else if(jobsite && pendingPickup(jobsite))apartmentCallout(target,"Ringing!",245,101);
+    if(guest && Date.now()-(state.plans[guest].greetedAt??0)<3600 && !waitingAfterSellout(guest))speechCallout(target,"I’m here for my "+businesses[guest].unit+"!",150,116);
+    else if(!guest && visitor)speechCallout(target,state.courierInside?"Lunch delivery":"Knock knock!",142,118);
+    else if(jobsite && pendingPickup(jobsite))speechCallout(target,"Ringing!",245,101);
   };
 }
