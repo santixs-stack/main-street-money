@@ -70,7 +70,7 @@ async function changeScore(key){
   if(!key){fadeScore(activeLoop);activeLoop=null;return;}
   const controller=new AbortController();scoreAbort=controller;
   try{
-    const response=await fetch("audio/"+key+".mp3",{signal:controller.signal});
+    const response=await fetch("audio/"+key+".mp3?v=recorded-lofi",{signal:controller.signal});
     if(!response.ok)throw Error("Track unavailable");
     const buffer=await mixer.decodeAudioData(await response.arrayBuffer());
     if(controller.signal.aborted)return;
@@ -78,7 +78,7 @@ async function changeScore(key){
     source.buffer=buffer;source.loop=true;
     // Cut MP3 encoder padding at the exact end of the composed 16 bars.
     const night=key.endsWith("-night"),part=songbook[key.slice(0,key.lastIndexOf("-"))];
-    const duration=16*part[3]*60/(part[2]*(night?.82:1))*(part[3]===6?.5:1);
+    const duration=16*part[3]*60/((74+(part[2]-85)*.4)*(night?.82:1))*(part[3]===6?.5:1);
     source.loopStart=Math.max(0,Math.min(.05,buffer.duration-duration));
     source.loopEnd=Math.min(buffer.duration,source.loopStart+duration);
     gain.gain.setValueAtTime(0,t);gain.gain.linearRampToValueAtTime(1,t+.75);

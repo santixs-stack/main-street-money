@@ -84,17 +84,13 @@ def voice(word,midi,dur,rng):
     if post and post[-1] in 'szfthk':y+=.06*noise*np.clip((t-dur+.08)/.06,0,1)*np.minimum((dur-t)/.025,1)
     return y*gain*.39
 
-TIMBRES={
-'piano':([1,.46,.32,.13,.12,.06],.008,2.7),'electric':([1,.35,.09,.12,.03,.07],.015,2.1),
-'guitar':([1,.54,.27,.09,.15,.06,.04],.009,4.1),'harp':([1,.32,.24,.09,.06],.012,2.9),
-'pluck':([1,.35,.24,.15,.08,.08],.006,5.7),'marimba':([1,.06,.02,.42,.02,.03],.006,4.9),
-'glass':([1,.03,.25,.01,.13],.018,1.8),'reed':([1,.18,.48,.11,.17,.06],.05,.65),
-'flute':([1,.18,.10,.035],.075,.5),'whistle':([1,.11,.025],.055,.55),
-'bass':([1,.48,.18,.07],.016,3.3)}
+import recorded, tempfile
+
 def render(arg):
     idx,night=arg
     key,title,root,bpm,meter,lead,comp,motif,lyric,words=SONGS[idx]
     rng=np.random.default_rng(621+idx)
+    bpm=round(74+(bpm-85)*.4,1)
     beat=60/(bpm*(.82 if night else 1))*(.5 if meter==6 else 1)
     bar=meter*beat; length=round(16*bar*RATE);mix=np.zeros((length,2))
     root+=-2 if night else 0
@@ -104,17 +100,13 @@ def render(arg):
         l=int(when*RATE)%length;arr=samples[:,None]*np.array([math.sqrt(1-pan),math.sqrt(pan)])*vol
         n=min(len(arr),length-l);mix[l:l+n]+=arr[:n]
         if n<len(arr):mix[:len(arr)-n]+=arr[n:]
-    cache={}
+    # Alternating takes, relaxed attacks and slightly late backbeats.
+    palette={'piano':'keys','guitar':'wood','electric':'amp','harp':'wood','pluck':'amp',
+             'marimba':'keys','glass':'amp','reed':'wood','flute':'keys','whistle':'wood','bass':'bass'}
     def play(what,midi,when,dur,vol,pan):
-        size=int(dur*RATE);key=(what,midi,size)
-        if key not in cache:
-            partials,atk,dec=TIMBRES[what];t=np.arange(size)/RATE;hz=440*2**((midi-69)/12)
-            phase=2*np.pi*hz*t
-            if what in ('flute','reed','whistle'):phase+=.048*np.sin(2*np.pi*5*t)
-            y=sum(w*np.sin((n+1)*phase)*np.exp(-dec*(1+n*.38)*t) for n,w in enumerate(partials))
-            y*=np.minimum(t/atk,1)*np.minimum((dur-t)/min(.12,dur*.32),1)
-            cache[key]=y
-        add(cache[key],when,vol,pan)
+        kind=palette.get(what,what)
+        y=recorded.take(kind,midi,dur,int(rng.integers(2)))
+        add(y,when+rng.uniform(.002,.013),vol*rng.uniform(.89,1.03),pan)
     progressions=[[1,4,6,5,1,2,4,5],[1,6,4,5,3,6,2,5],[1,3,4,1,6,2,5,5],[4,1,2,5,6,4,2,5]]
     motif=list(map(int,motif));timings=([0,.25,.5,.75],[0,.375,.625,.875],[0,.25,.625,.75])[idx%3] if meter==4 else [0,1/3,2/3]
     for j in range(16):
@@ -124,19 +116,26 @@ def render(arg):
         bass=note(chord)-24
         play('bass',bass,base,.44*bar,.19,.5)
         if not night:play('bass',bass+7,base+bar*.63,bar*.25,.095,.53)
-        for k,pos in enumerate(([0,.5,.75] if night else [0,.25,.5,.75]) if meter==4 else [0,1/3,2/3]):
-            play('harp' if night else comp,chordnotes[k%len(chordnotes)],base+bar*pos+.015,bar*.36,.087,.3)
-            if k%2:play('electric' if night else 'guitar',chordnotes[(k+1)%4],base+bar*pos+.032,bar*.30,.055,.73)
-        if not night and j not in (7,15):
-            for pos in ([.25,.75] if meter==4 else [2/3]):
-                t=np.arange(int(.06*RATE))/RATE;noise=rng.normal(0,1,len(t));add(np.diff(noise,prepend=0)*np.exp(-t*83),base+pos*bar,.024,.62)
+        for pos in ([.025,.60] if not night else [.025]):
+            for finger,n in enumerate(chordnotes):
+                play(comp if not night else 'piano', n-12 if n>71 else n,
+                     base+bar*pos+finger*.014,bar*(.44 if not night else .72),.115,.32+finger*.10)
+        play('kick',0,base,.35,.27 if not night else .15,.5)
+        pulse=4 if meter==4 else 3
+        for k in range(pulse):
+            if k%2==1 or (pulse==3 and k==2 and not night):
+                play('snare',0,base+bar*k/pulse+.031,.29,.14 if not night else .058,.55)
+            if not night or k%2==0:
+                play('shake' if idx%3==0 else 'hat',0,base+bar*(k+.57)/pulse,.12,.065,.66)
+        if not night and j%4 in (1,3):
+            play('kick',0,base+bar*.65,.23,.16,.49)
         if 8<=j<=11:
             for k in range(2):
                 answer=ANSWERS[key][3 if night else 1]
                 pos=(j-8)*2+k
                 word=(words+" "+answer).split()[pos]
                 deg=motif[pos] if pos<4 else [motif[4],motif[5],2,1][pos-4]
-                add(voice(word,note(deg),bar*.46,rng),base+bar*k*.5,.28,.5)
+                add(voice(word,note(deg),bar*.46,rng),base+bar*k*.5,.10,.5)
         else:
             for k,pos in enumerate(timings):
                 if j%4==3 and k>0:continue
@@ -146,7 +145,13 @@ def render(arg):
                 dur=bar*(.7 if j%4==3 else (.21 if meter==4 else .30))
                 play(('electric' if lead in ('marimba','pluck','glass') else 'flute') if night else lead,note(deg)+(12 if root<64 else 0),base+pos*bar,dur,.145,.56)
     for delay,gain in [(.071,.094),(.143,.061),(.236,.035)]:mix+=np.roll(mix[:,::-1],int(delay*RATE),axis=0)*gain
-    mix=np.tanh(mix*1.35)
+    # A soft top end and a slow, loop-periodic tape flutter.
+    t=np.arange(length)
+    offset=1.8*np.sin(t*2*np.pi*5/length)+.55*np.sin(t*2*np.pi*143/length)
+    for ch in range(2):
+        mix[:,ch]=np.interp((t+offset)%length,t,mix[:,ch],period=length)
+        mix[:,ch]=.50*mix[:,ch]+.32*np.roll(mix[:,ch],1)+.18*np.roll(mix[:,ch],2)
+    mix=np.tanh(mix*1.45)
     # Preserve dynamics across instruments without extreme volume differences between locations.
     mix*=min(.88/max(.01,np.max(abs(mix))),.132/max(.01,np.sqrt(np.mean(mix**2))))
     dest=ROOT/'dist/audio'/(key+('-night' if night else '-day')+'.mp3')
@@ -170,4 +175,7 @@ def encode_mp3(dest,pcm):
             file.write(buf.raw[:count])
     finally:lib.lame_close(enc)
 if __name__=='__main__':
-    with ProcessPoolExecutor(max_workers=4) as pool:list(pool.map(render,[(i,n) for i in range(len(SONGS)) for n in (False,True)]))
+    with tempfile.TemporaryDirectory() as tmp:
+        os.environ['MAIN_STREET_SAMPLE_BANK']=str(Path(tmp)/'recordings.npz')
+        recorded.prepare(os.environ['MAIN_STREET_SAMPLE_BANK'])
+        with ProcessPoolExecutor(max_workers=4) as pool:list(pool.map(render,[(i,n) for i in range(len(SONGS)) for n in (False,True)]))
