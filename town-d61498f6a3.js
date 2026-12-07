@@ -174,7 +174,7 @@ function renderTown() {
     <details><summary>Help &amp; settings</summary><button class="secondary" id="map-help">Help</button><button class="secondary" id="town-radio">Music &amp; sounds</button></details>
     <details><summary>Walk to a place</summary>${places().map(p=>`<button class="secondary" data-travel="${p.id}">${p.name}</button>`).join("")}</details></div></details>
     <details class="map-menu wallet-menu"><summary aria-label="Wallet ${money(state.cash)}, open balances"><img src="sprites/wallet.png" alt=""> ${money(state.cash)}</summary>
-    <div><strong>Wallet</strong><p>Cash <b>${money(state.cash)}</b></p><p>Savings <b>${money(state.savings??0)}</b></p><p>Investments <b>${money(holdings())}</b></p><p>Total value <b>${money(worth())}</b></p>
+    <div><strong>Cash you can spend</strong><p class="wallet-available">${money(spendable())}</p><p>Cash balance <b>${money(state.cash)}</b></p><p>Savings <b>${money(state.savings??0)}</b></p><p>Investments <b>${money(holdings())}</b></p><p>Total value <b>${money(worth())}</b></p>
     <button class="secondary" data-town-tab="market">Stock market</button><button class="secondary" data-town-tab="ledger">Money log</button></div></details>
   <canvas id="town-map" width="832" height="480" tabindex="0" aria-label="Walk with arrow keys. Press E at a station or choose a destination."></canvas>
   ${jobsite && !employeeSite && helperJobs[jobsite] && state.plans[jobsite]?.siteStage==null && state.plans[jobsite]?.staff==="owner" && state.plans[jobsite].till && !state.plans[jobsite].helper && (state.work[jobsite]??0)<2 && canHire() && spendable()>=WORKER_PAY ? '<button class="secondary hire-assistant" id="hire-assistant">Hire Lee to '+helperJobs[jobsite]+' · '+money(WORKER_PAY)+' · Expected shift result '+signed(helperProfit(jobsite))+'</button>' : ""}
@@ -195,6 +195,7 @@ function openTownTab(next, business) {
     shopFilter = "all";
     selectBusiness(business);
   }
+  if(next==="business" && !business)filterBusinesses(Object.keys(businesses).some(id=>state.opened[id] || state.plans[id])?"owned":"all");
   tab = next;
   render();
   byId("tab-" + next)?.focus({ preventScroll:true });
@@ -203,7 +204,7 @@ function openTownTab(next, business) {
 function npc(title, speaker, line, actions) {
   heldKeys.clear();
   showModal(`<p class="npc-speaker">${speaker}</p><h2 id="dialog-title">${title}</h2><p>${line}</p>
-    <div class="actions">${actions}<button class="secondary" id="dismiss">Close</button></div>`);
+    <div class="actions">${actions}</div><button class="secondary npc-close" id="dismiss" aria-label="Close window">Close ×</button>`);
   const name=Object.keys(residents).find(person=>speaker.includes(person));
   if(name && document.createElement){
     const portrait=document.createElement("canvas");

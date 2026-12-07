@@ -283,3 +283,17 @@ body:has(.toast:not(:empty)) .scene-tip{visibility:hidden}
 .bike-workbench .bike-part:disabled{opacity:1}
 #modal .actions:has(.bike-workbench){position:static}
 @media (max-height:500px){.bike-workbench>div{max-width:180px}}
+
+.planner-selects{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.planner-selects label{display:flex;align-items:center;gap:6px}
+.wallet-available{font-size:1.35rem;font-weight:800;color:#365b49}
+#modal-content:has(.npc-close){position:relative}
+#modal-content .npc-close{position:absolute;right:0;top:0;min-height:40px}
+#modal-content:has(.npc-close)>.npc-speaker,#modal-content:has(.npc-close)>h2{padding-right:88px}
+#modal [data-bike="leave"]{color:#783b37;margin-left:auto}
+#modal .station-oven,#modal .pour-scene{flex-basis:100%}
+#panel .plan>footer:first-child{margin-top:0}
+
+#modal .station-view{height:clamp(88px,23vh,145px)}
+#modal .station-oven .sample-cookie{width:clamp(64px,11vw,96px);height:auto;aspect-ratio:4/3}
+#modal .actions:has(.packing-board){position:static}
