@@ -168,6 +168,8 @@ function washGround(p,step){
   ).join("");
   return `<g class="wash-ground" transform="translate(50 0) scale(${scale} 1) translate(-50 0)"><path d="${washWaterShape}" fill="#729aab" fill-opacity=".54"/><path d="M15 8h8m15 1h6m18-3h7m8 2h6" fill="none" stroke="#d7e4db" stroke-width=".7"/>${foam}</g>`;
 }
+// Backdrop coordinates: the front edge of the metal footplate is at y=298.
+const washFloor={x:319,y:291,width:154};
 const groundImages=new Map();
 function drawWashGround(ctx,x,y,width,markup){
   if(!markup)return;
@@ -185,7 +187,7 @@ function drawWashCycle(ctx,x,y,rider){
 }
 function drawWashBike(ctx,x,y,plan,step){
   const height=washBikeHeight,width=height*100/70,left=Math.round(x-width/2),top=y-height;
-  drawWashGround(ctx,left,y-9,width,washGround(plan,step));
+  drawWashGround(ctx,washFloor.x,washFloor.y,washFloor.width,washGround(plan,step));
   const rider=customerLook("bike",plan,plan.till?.orders??0);
   drawWashCycle(ctx,x,y,rider);
   for(let i=0;i<washParts.length;i++){
@@ -229,7 +231,7 @@ function bikeWindow(p,step,justCleaned=false){
   const glints=justCleaned?[[17,42],[55,39],[87,49]].map(([x,y],i)=>
     `<g transform="translate(${x} ${y})"><path class="bike-glint" style="animation-delay:${i*130}ms" d="M0 -5 L1 -1 L5 0 L1 1 L0 5 L-1 1 L-5 0 L-1 -1 Z"/></g>`
   ).join(""):"";
-  const picture=`<div class="bike-workbench"><div class="bike-display"><svg class="wash-picture" aria-hidden="true" viewBox="0 0 100 78"><g transform="translate(0 63)">${washGround(p,step)}</g><image href="sprites/wash-${riderBikeColor(rider)}-v1.png" width="100" height="70"/>${layers.join("")}${glints}</svg><div class="bike-targets">${buttons.join("")}</div></div></div>`;
+  const picture=`<div class="bike-workbench"><svg class="bike-backdrop" aria-hidden="true" width="832" height="384" viewBox="0 0 832 384"><image href="scenes/bike-empty.jpg" width="832" height="384"/><g transform="translate(${washFloor.x} ${washFloor.y}) scale(${washFloor.width/100})">${washGround(p,step)}</g></svg><div class="bike-display"><svg class="wash-picture" aria-hidden="true" viewBox="0 0 100 78"><image href="sprites/wash-${riderBikeColor(rider)}-v1.png" width="100" height="70"/>${layers.join("")}${glints}</svg><div class="bike-targets">${buttons.join("")}</div></div></div>`;
   npc(finished?"Bike is clean!":verb+" the bike","Bicycle stand",finished?"Take the clean bike back to its rider.":rinse?"Tap the suds on each part to rinse them away.":"Tap each muddy part to scrub the spots.",picture+(finished?button("ready","Take bike to pickup"):"")+leave);
 }
 document.addEventListener("click",event=>{
