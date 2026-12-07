@@ -77,7 +77,7 @@ function finishLunch(food){
 }
 function mealMessage(){
   if(daylightProgress()>=1)return "Work is done. Walk to your bed to sleep and see today’s profit.";
-  return ({ingredients:"Carry your ingredients to the stove.",ordered:"Lunch is here. Tap your front door to let the courier in.",cooked:"Lunch cooked. Follow the front door to town.",delivered:"Lunch delivered. Follow the front door to town."})[state.foodToday] || "Fridge + stove · $0 extra, 1 shift   |   Phone delivery · $7, 2 shifts";
+  return ({ingredients:"Tap the stove to cook the ingredients you’re holding.",ordered:"Lunch is here. Tap your front door to let the courier in.",cooked:"Lunch is ready. You can work one shift. Tap the front door to head into town.",delivered:"Lunch is ready. You can work two shifts. Tap the front door to head into town."})[state.foodToday] || "First, choose lunch. Tap the fridge to cook for free and work one shift. Or tap the phone to order for $7 and work two shifts.";
 }
 function doorPickup(id){
   if(!homeShift(id))return false;
