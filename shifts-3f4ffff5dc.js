@@ -145,7 +145,7 @@ function handleWorkStation(id,step){
   const t=beginCustomers(id);
   if(step===0 && b.model!=="service")buySupplies(id,p);
   save();
-  if(!t.target){render();shiftSummary(id);return;}
+  if(!t.target && !(id==="cookies" && homeShift(id))){render();shiftSummary(id);return;}
   if(serviceWork[id] || workOrders[id]){render();taskWindow(id,step);return;}
   if(step===1 && id==="cookies"){
     if(!p.helper){if(!state.ovenReady){animateJob(id,step,"load");state.ovenReady=Date.now()+3500;save();}ovenGame(p);return;}
@@ -159,7 +159,8 @@ function handleWorkStation(id,step){
   }
   if(id==="cookies" && step===2 && !cookieTrayOnCounter(p)){
     animateJob(id,step,"place");p.trayPlaced=true;t.arrival=Date.now();save();render();
-    announce("Tray on the counter. Serve the first customer when they arrive.");return;
+    if(!t.target){state.work[id]=3;save();render();shiftSummary(id);return;}
+    announce(pendingPickup(id)?"Cookies ready! Answer the ringing phone.":"Tray ready for pickup.");return;
   }
   if(id==="cookies" && step===2){packCookies();return;}
   advanceTask(id,step);

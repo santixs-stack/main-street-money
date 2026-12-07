@@ -80,7 +80,7 @@ function homeVisit(place){
   }
   if(place.id==="phone"){
     const available=!ownerLimit() && state.foodToday!=="ordered";
-    const pickup=Object.keys(premises).find(id=>tier(id)===1 && state.plans[id]?.staff==="owner" && (state.work[id]??0)<3);
+    const pickup=Object.keys(premises).find(id=>pendingPickup(id));
     if(pickup){enterJob(pickup);answerOrder(pickup);return;}
     npc("Home phone","Apartment",available?"Order lunch for delivery.":state.foodToday==="ordered"?"Your lunch is on the delivery mat.":"Lunch is ready. Customer calls come in when your home business opens.",available?actionButton("Order lunch · $7","order-food",spendable()<deliveryCost):"");return;
   }
