@@ -47,6 +47,16 @@ function paperMarketChart(){
 function paperIllustration(){
   return '<img class="paper-illustration" src="sprites/daily-town.png" width="200" height="72" alt="Pixel illustration of the grocer, bank and bakery on Main Street">';
 }
+const neighborhoodAds=[
+  ["Lost & found","One left mitten","Found on the creek bridge. Tell me what color it is. Please hurry. My other hand is cold."],
+  ["Free","Box for a cat","Excellent box. Cat in photo is for scale. Cat has since claimed the box. Offer withdrawn."],
+  ["Announcement","Correction from the bird club","Yesterday’s rare yellow bird was a tennis ball. We thank everyone who brought binoculars."],
+  ["For trade","Two identical rocks","Will trade one for a different rock. Please point to the one you want. I keep mixing them up."],
+  ["Club news","Quietest whistle contest","Three people entered. Nobody heard who won."],
+  ["Lost & found","Tiny hat, green felt","Found beside a garden gnome. The gnome declined to comment."],
+  ["Free","Jigsaw puzzle, almost complete","All 499 pieces are here. The picture on the box shows a very small hole in the sky."],
+  ["Announcement","Please stop watering my cactus","It’s made of yarn. Grandma says thanks for thinking of it."]
+];
 function newspaperWindow(){
   gameSound("paper");
   const day=state.day,id=forecastEvent(day),last=state.log[0];
@@ -55,11 +65,16 @@ function newspaperWindow(){
   const weather=Array.from({length:3},(_,i)=>{const w=weatherFor(day+i);return '<div><img width="24" height="24" alt="" src="sprites/weather-'+w.name.toLowerCase()+'.png"><strong>'+(i===0?'Today':i===1?'Tomorrow':'Day '+(day+i))+'</strong><p>'+w.name+'</p></div>';}).join("");
   const recap=(last?.marketClose??[]).map(r=>{const move=(r.close-r.open)*r.qty;return '<p><strong>'+r.symbol+'</strong>: '+(move===0?'unchanged':(move>0?'gained ':'lost ')+money(Math.abs(move)))+' in value across your '+r.qty+' shares. '+r.explanation+'</p>';}).join("");
   const client=clientFor("web");
+  const notices=Array.from({length:2},(_,i)=>{
+    const [category,title,body]=neighborhoodAds[((day-1)*3+i)%neighborhoodAds.length];
+    return `<article><small>${category}</small><strong>${title}</strong><p>${body}</p></article>`;
+  }).join("");
   showModal(`<article class="town-paper"><header><div class="paper-dateline"><span>Your neighborhood newspaper</span><span>Day ${day} · Issue ${String(day).padStart(3,"0")}</span></div><h2 id="dialog-title" tabindex="-1" autofocus>Main Street Daily</h2><p>Town news • Business • Weather</p><button class="secondary" id="find-jobs">Help Wanted · ${Object.keys(jobs).filter(id=>tier(id)===1).length} local opening(s)</button></header>
     <div class="paper-columns"><section class="paper-lead"><small>Around town</small><h3>${lead}</h3>${paperIllustration()}<p>${brief}</p><details><summary>Read the story</summary><p>${report}</p></details></section>
     <section><small>Business desk · ${symbol}</small><h3>${headline}</h3><p>${story}</p><details><summary>Think like an owner</summary><p>What could change this company’s income or costs? A headline is one clue. Check the numbers before making your own decision.</p></details>${recap?'<details class="paper-recap"><summary>Yesterday’s close · your shares</summary>'+recap+'</details>':''}</section>
     <section class="paper-sidebar"><h3>Three-day weather</h3><div class="paper-weather">${weather}</div>${paperMarketChart()}<button class="secondary" data-town-tab="market">Open stock market</button></section></div>
-    <section class="paper-classifieds"><h3>Classifieds</h3><div><article><small>Client project</small><strong>${client.name}</strong><p>${client.task} Pays ${money(client.budget)} on completion.</p><button class="secondary" data-town-tab="clients">View projects</button></article></div></section><section class="paper-classifieds"><h3 tabindex="-1" id="paper-jobs">Help Wanted</h3><div>${Object.keys(jobs).map(jobListing).join("")}</div></section>
+    <section class="paper-classifieds"><h3 tabindex="-1" id="paper-jobs">Help Wanted</h3><div>${Object.keys(jobs).map(jobListing).join("")}</div></section>
+    <section class="paper-classifieds"><h3>Classifieds</h3><div><article><small>Client project</small><strong>${client.name}</strong><p>${client.task} Pays ${money(client.budget)} on completion.</p><button class="secondary" data-town-tab="clients">View projects</button></article>${notices}</div></section>
     </article><div class="paper-footer"><span>Morning edition · Read at your pace</span><button class="secondary" id="dismiss">Fold paper</button></div>`);
 }
 
