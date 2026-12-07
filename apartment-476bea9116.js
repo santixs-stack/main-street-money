@@ -187,7 +187,7 @@ function apartmentScene(ctx){
     }});
     if((state.opened.cookies && !setupDue("cookies") && tier("cookies")===1) || jobsite==="cookies")item("mixer-top",373,134,34,36,190);
     if((state.opened.lemonade && !setupDue("lemonade") && tier("lemonade")===1) || jobsite==="lemonade")props.push({depth:190,draw:()=>countertopPress(target)});
-    if(jobsite==="lemonade" && jobAnimation?.id==="lemonade" && jobAnimation.step===1 && !reducedMotion){
+    if(jobsite==="lemonade" && jobAnimation?.id==="lemonade" && jobAnimation.step===1 && clock>0){
       const t=(Date.now()-jobAnimation.at)/650;
       if(t>=0 && t<1)props.push({depth:211,draw:()=>{
         for(let i=0;i<3;i++){
