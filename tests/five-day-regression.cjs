@@ -329,14 +329,14 @@ for(const paid of [false,true]){
     clickD({bike:"pump"});state=load();stationAction({id:"station0"});
     assert(screen.includes("1 of 3 pumps"));clickD({bike:"pump"});clickD({bike:"pump"});
     assert.equal(stage(),1);assert.equal(state.cash,cash-(paid?0:businesses.bike.cost));
-    stationAction({id:"station1"});assert(screen.includes("Soap the bike"));assert.equal(screen.split("sprites/wash-cycle-v1.png").length-1,1);assert.equal((screen.match(/bike-dirt-spots\.png/g)||[]).length,3);
+    stationAction({id:"station1"});assert(screen.includes("Soap the bike"));assert.equal(screen.split("sprites/wash-"+riderBikeColor(customerLook("bike",bikeShift(),bikeShift().till?.orders??0))+"-v1.png").length-1,1);assert.equal((screen.match(/bike-dirt-spots\.png/g)||[]).length,3);
     assert.equal(washGround({},0),"");assert.equal(washGround({},1),"");
     assert(washGround({spots:1},1).includes("<circle"));
     assert(washGround({spots:7,rinsed:7},1).includes("wash-ground"));assert(!washGround({spots:7,rinsed:7},1).includes("<circle"));
     clickD({bike:"rinse0"});assert.equal(bikeShift().rinsed,undefined);
     for(let i=0;i<3;i++)clickD({bike:"soap"+i});
     assert(screen.includes("Rinse the bike"));clickD({bike:"rinse1"});state=load();
-    stationAction({id:"station1"});assert.equal((screen.match(/bike-suds-spots\.png/g)||[]).length,2);
+    stationAction({id:"station1"});assert.equal((screen.match(/wash-foam-(?:teal|coral|blue|plum)\.png/g)||[]).length,2);
     const previousSound=gameSound,cues=[];gameSound=cue=>cues.push(cue);
     clickD({bike:"rinse0"});assert(!screen.includes("bike-glint"));
     clickD({bike:"rinse2"});assert(screen.includes("bike-glint"));
@@ -363,7 +363,7 @@ for(const paid of [false,true]){
   stationAction({id:"station2"});clickD({bike:"greet"});
   stationAction({id:"station0"});for(let i=0;i<3;i++)clickD({bike:"pump"});
   stationAction({id:"station1"});clickD({bike:"leave"});clickD({bike:"continue"});
-  assert(screen.includes("Soap the bike"));assert.equal(screen.split("sprites/wash-cycle-v1.png").length-1,1);
+  assert(screen.includes("Soap the bike"));assert.equal(screen.split("sprites/wash-"+riderBikeColor(customerLook("bike",bikeShift(),bikeShift().till?.orders??0))+"-v1.png").length-1,1);
   const before=state.cash;
   clickD({bike:"leave"});clickD({bike:"stop"});clickD({bike:"stop"});
   assert.equal(state.cash,before+(paid?933:0));

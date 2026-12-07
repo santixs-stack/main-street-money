@@ -501,7 +501,7 @@ function mountTown() {
           const x=770+walk*180,y=285+walk*12;
           actors.push({depth:y,draw:()=>{
             drawResident(ctx,x,y,departure.who,walk>0?Date.now():0,1,standingHeight(y));
-            drawWashCycle(ctx,x-34,y+5);
+            drawWashCycle(ctx,x-34,y+5,departure.who);
           }});
         }else if(shift && (employeeSite || shift.staff==="owner") && progress<3){
           const riderX=770,riderY=285;
