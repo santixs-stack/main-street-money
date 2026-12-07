@@ -53,7 +53,7 @@ function venueDoor(id){
 }
 const shiftTasks = {
   lemonade:["Mix a pitcher","Pour a cup for Maya","Serve the next customer"],
-  bike:["Fill the wash bucket","Scrub the bike frame","Return the bike to the rider"],
+  bike:["Fill the wash bucket","Soap and rinse the bike","Return the bike to the rider"],
   crafts:["Sort the beads","String a bracelet","Help a customer pick a color"],
   cookies:["Mix the dough","Bake the cookies at the oven","Carry the baked tray to the customer counter"],
   dogs:["Collect the leash","Walk around the park","Return the dog to its owner"],
@@ -485,21 +485,15 @@ function mountTown() {
       actors.push({depth:scenePoint(x,y)[1],draw:()=>anchored(ctx,x,y,()=>drawResident(ctx,x,y,"Jo",0,1))});
     }
     if(onStreet())paintTraffic(ctx,clock,actors);
-    if(deskShift()){const [x,y]=scenePoint(computerDesk.x,computerDesk.y);if(progress<3 && !inApartment())drawWorkTile(ctx,x,y,clock);}
-    else if(jobsite){
+    if(jobsite && !deskShift()){
       const p=state.plans[jobsite],stations=activeStations(jobsite);
-      if(progress<3&&(employeeSite?state.jobsToday?.[jobsite]:p?.staff==="owner")){
-        const target=visitor?homeSpots.find(p=>p.id==="exit"):pendingPickup(jobsite)?places().find(spot=>spot.id==="phone"):places()[bikeGreeting || (p?.helperReady && jobsite!=="cookies")?2:progress];
-        const [a,b]=scenePoint(target.x,target.y);
-        if(!inApartment())drawWorkTile(ctx,a,b,clock);
-      }
       if(jobsite==="bike"){
         const shift=bikeShift();
         if(shift && (employeeSite || shift.staff==="owner") && progress<3){
           const riderX=770,riderY=285;
           const waiting=riderNeedsGreeting(shift,progress);
           const bikeX=waiting?592:393,bikeY=waiting?275:244;
-          actors.push({depth:bikeY,draw:()=>stamp(ctx,"cycle",bikeX,bikeY,195,106)});
+          actors.push({depth:bikeY,draw:()=>drawWashBike(ctx,bikeX,bikeY,shift,progress)});
           actors.push({depth:riderY,draw:()=>drawResident(ctx,riderX,riderY,customerLook("bike",shift,shift.till?.orders??0),0,-1,standingHeight(riderY))});
         }
       }

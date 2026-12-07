@@ -12,7 +12,7 @@ const kits={lemonade:"countertop lemon squeezer and pitcher",crafts:"loom and be
 const tradeSkills={cookies:"baking",web:"web",car:"tools",design:"design",devices:"devices"};
 const jobs={
   cookies:{title:"Bakery helper",employer:"Fern & Flour Bakery",boss:"Fern",skill:"baking",rate:1500,steps:["Mix Fern’s dough at the mixing table.","Load the tray into the oven.","Take the baked tray to the customer counter."]},
-  bike:{title:"Bike wash helper",employer:"Trailhead Cycle Wash",boss:"Trailhead crew",skill:"tools",rate:1400,steps:["Fill the bucket at the pump.","Scrub the frame at the bike stand.","Return the clean bike at rider pickup."]}
+  bike:{title:"Bike wash helper",employer:"Trailhead Cycle Wash",boss:"Trailhead crew",skill:"tools",rate:1400,steps:["Fill the bucket at the pump.","Soap and rinse the bike at the stand.","Return the clean bike at rider pickup."]}
 };
 let employeeSite=false;
 const skillLevel=key=>state.training?.[key]??0;

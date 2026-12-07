@@ -274,3 +274,12 @@ body:has(.toast:not(:empty)) .scene-tip{visibility:hidden}
   #panel select,#panel details>summary{min-height:44px}
   .game-window #panel{padding:8px 8px 16px}
 }
+
+.bike-workbench{flex:1 0 100%;display:grid;place-items:center;background:#cbd7c7;border:2px solid #665b55;border-radius:4px;padding:6px}
+.bike-workbench>div{display:flex;width:min(100%,232px)}
+.bike-workbench .bike-part{min-width:0;padding:0;border:0;background:transparent;color:#302832;display:grid;align-content:end;gap:4px}
+.bike-part svg{display:block;width:100%;image-rendering:pixelated}
+.bike-part span{font:700 12px/1.25 system-ui;text-align:center}
+.bike-workbench .bike-part:disabled{opacity:1}
+#modal .actions:has(.bike-workbench){position:static}
+@media (max-height:500px){.bike-workbench>div{max-width:180px}}
