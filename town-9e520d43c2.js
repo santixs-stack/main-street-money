@@ -632,9 +632,10 @@ function paintTraffic(ctx,now,actors){
   for(const vehicle of roadVehicles){
     const position=vehicle.start+district*209+now*.001*vehicle.speed;
     const x=((position%loop)+loop)%loop-80;
-    if(x < -60 || x>895)continue;
+    if(x < -80 || x>912)continue;
     const [u,v]=scenePoint(x,vehicle.lane);
-    actors.push({depth:v,draw:()=>{ctx.save();ctx.translate(u,v);ctx.scale(Math.sign(vehicle.speed)*.76,.76);
+    const scale=(vehicle.lane<270?1.08:1.2)*(vehicle.kind==="truck"?1.2:1);
+    actors.push({depth:v,draw:()=>{ctx.save();ctx.translate(u,v);ctx.scale(Math.sign(vehicle.speed)*scale,scale);
     const art=vehicle.kind==='bike'?'cyclist':vehicle.kind==='truck'?'truck':vehicle.speed>0?'hatch':'wagon';
     if(stamp(ctx,art,0,3,vehicle.kind==='bike'?49:97,vehicle.kind==='bike'?41:56)){ctx.restore();return;}
     if(vehicle.kind==="car"){
