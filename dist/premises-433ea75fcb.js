@@ -28,7 +28,7 @@ function premisesPanel(id){
   return '<div class="plan"><h3>Tier '+t+' · '+(t===1?"Home business":p.shop)+'</h3><p>'+(t===1?'Take phone orders and serve neighbors at your door. Buy '+p.shop+' to reach more customers. Building rent is '+money(p.rent)+' every day, including days you close.':t===2?'You own the business and rent the premises for '+money(p.rent)+' per day. Equipment and shop repairs can still come up. Buying the property ends the rent.':'You own the business and the property. There is no rent. You cover equipment, shop and building repairs.')+'</p>'+
     '<p>Possible surprise bills here: '+repairRange(id,t)+'.'+(t<3?' After upgrading: '+repairRange(id,t+1)+' per bill.':'')+'</p>'+(t<3?actionButton((t===1?'Buy the business':'Buy the property')+' · '+money(cost),'upgrade-'+id,!!state.plans[id]||!!state.jobsToday?.[id]||spendable()<cost)+(state.plans[id]||state.jobsToday?.[id]?'<p>Change locations before booking a shift on another day.</p>':''):'')+'</div>';
 }
-function homeBakery(){
+function homeBakery(unitPrice=businesses.cookies.standard){
   if(!insideHome || tier("cookies")!==1)return;
   const id="cookies",p=state.plans.cookies,b=businesses.cookies;
   const btn=(label,key,disabled=false)=>actionButton(label,key,disabled);
@@ -56,11 +56,11 @@ function homeBakery(){
   }else if(!ownerLimit()){line="Your kitchen is ready. Make or order lunch before opening.";actions=btn("Plan lunch","agenda-lunch");}
   else if(ownerBusy()){line="Your kitchen is ready. Today’s personal shifts are full. Open tomorrow after lunch.";}
   else{
-    const fee=bookingFee(id),budget=estimate(id,b.standard,"owner").total;
-    line="Open your kitchen for one shift at "+money(b.standard)+" per cookie. Pay "+money(fee)+" now and keep up to "+money(budget-fee)+" for ingredients. Answer the home phone for pickup orders.";
+    const fee=bookingFee(id),budget=estimate(id,unitPrice,"owner").total;
+    line="Open your kitchen for one shift at "+money(unitPrice)+" per cookie. Pay "+money(fee)+" now and keep up to "+money(budget-fee)+" for ingredients. Answer the home phone for pickup orders.";
     if(spendable()<budget)line+=" You need "+money(budget-spendable())+" more available.";
-    selectBusiness(id,false);staff="owner";
-    actions='<button class="primary" data-book="cookies" '+(spendable()<budget?"disabled":"")+'>Open for cookie orders</button><button class="secondary" data-town-business="cookies">Set my own price</button>';
+    selectBusiness(id,false);staff="owner";price=unitPrice;
+    actions='<label>Price per cookie <select id="home-cookie-price">'+b.prices.map(v=>'<option value="'+v+'" '+(v===unitPrice?"selected":"")+'>'+money(v)+'</option>').join("")+'</select></label><button class="primary" data-book="cookies" '+(spendable()<budget?"disabled":"")+'>Open for cookie orders</button>';
   }
   npc("My home bakery","Apartment kitchen",line,actions);
 }
@@ -122,4 +122,10 @@ document.addEventListener("click",e=>{
   if(b.dataset.takeOrder===jobsite && jobsite && homeShift(jobsite)){
     const p=state.plans[jobsite];p.phoneOrder=p.till?.orders??0;save();openTown();announce("Pickup booked. "+(p.till?"Bring the order to the doorstep.":"Start at the "+premises[jobsite].station+"."));return;
   }
+});
+
+document.addEventListener("change",event=>{
+  if(event.target.id!=="home-cookie-price")return;
+  const value=Number(event.target.value);
+  if(businesses.cookies.prices.includes(value))homeBakery(value);
 });

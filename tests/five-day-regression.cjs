@@ -184,7 +184,7 @@ clickD({},"lesson-baking");clickD({studyAnswer:"yes"});assert(screen.includes("B
 clickD({},"kit-cookies");assert(screen.includes("Walk to the equipment box"));visit(boxes()[0]);
 assert(screen.includes("shifts are full"));closeDay();state.foodToday="cooked";resetAvatar();
 const idle=installedGear().find(p=>p.id==="gear-cookies");
-clickD({},"home-bakery");assert(screen.includes("Open for cookie orders"));clickD({book:"cookies"});
+visit(idle);assert(screen.includes("My home bakery"));assert(screen.includes("home-cookie-price"));assert(screen.includes("Open for cookie orders"));clickD({book:"cookies"});
 assert.equal(insideHome,true);assert.equal(jobsite,"cookies");const table=places()[0];
 assert.deepEqual([idle.x,idle.y],[table.x,table.y]);
 for(const id of ["station0","station1","wish","phone"]){

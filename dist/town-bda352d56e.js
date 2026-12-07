@@ -222,6 +222,7 @@ function workDialogue(id) {
 }
 
 function visit(place) {
+  if(insideHome && place.id==="gear-cookies"){homeBakery();return;}
   if(insideHome && place.id.startsWith("gear-")){const id=place.id.slice(5);if(state.plans[id]?.staff==="owner")enterJob(id);else openTownTab("business",id);return;}
   if(insideHome && place.id.startsWith("box-")){
     const id=place.id.slice(4);if(setupDue(id)){delete state.unpacked[id];save();if(id==="cookies"){openTown();homeBakery();return;}openTownTab("business",id);announce("Equipment installed. You can book your first shift.");}return;
