@@ -39,7 +39,9 @@ function morningAgenda(){
   if(state.garden && !state.garden.watered && state.garden.water<3)tasks.push("Water your herbs in the garden.");
   if(state.garden?.water>=3)tasks.push("Your herbs are ready to pick and sell.");
   const labels=owned.map(id=>businesses[id].name+(state.plans[id]?(state.plans[id].staff==="machine"?" · automatic wash booked":state.plans[id].staff==="worker"?" · employee booked":shiftReady(id,state.plans[id])?" · finished":" · your shift booked"):""));
-  const buttons=(ready?'<button class="primary" data-town-tab="business">Choose a shift</button>':'<button class="primary" id="agenda-lunch">Plan lunch</button>')+
+  const homeGear=installedGear();
+  if(ready && homeGear.length)tasks.push("Tap your "+homeGear.map(p=>p.name.toLowerCase()).join(" or ")+" to work at home.");
+  const buttons=(ready && homeGear.length?'':ready?'<button class="primary" data-town-tab="business">Choose a shift</button>':'<button class="primary" id="agenda-lunch">Plan lunch</button>')+
     (state.siteJob && !state.siteJob.delivered?'<button class="secondary" data-town-tab="clients">See client project</button>':"")+
     (state.expense && !state.expense.paid?'<button class="secondary" id="read-bill">Read bill</button>':"");
   npc("Your day "+state.day+" plan","Morning at home",
@@ -53,10 +55,12 @@ document.addEventListener("click",event=>{
 function finishLunch(food){
   state.foodToday=food;
   const job=state.lunchStop?.day===state.day ? state.lunchStop.id : state.day<=2 ? "cookies" : null;
+  const atEquipment=state.lunchStop?.day===state.day && state.lunchStop.equipment;
   delete state.lunchStop;
   state.noteDay=state.day;save();openTown();
+  if(atEquipment && premises[job] && tier(job)===1){homeBusiness(job);actionMotion(food==="cooked"?"cook":"delivery","Lunch ready");return;}
   if(state.day===2 && job==="cookies" && state.licenses?.cookies && tier("cookies")===1){
-    homeBakery();actionMotion(food==="cooked"?"cook":"delivery","Lunch ready");return;
+    homeBusiness("cookies");actionMotion(food==="cooked"?"cook":"delivery","Lunch ready");return;
   }
   if(state.tutorial==="skipped" && state.day<=2){announce("Lunch is ready. Choose a business to visit.");actionMotion("cook","Lunch ready");return;}
   if(!job){morningAgenda();actionMotion("cook","Lunch ready");return;}
@@ -113,7 +117,7 @@ function answerFrontDoor(visitor){
   if(!first)announce(doorstepHint(visitor));
 }
 function homeVisit(place){
-  if(place.id==="packing"){if(tier("cookies")===1)homeBakery();else announce("Your work table is ready for packing orders.");return;}
+  if(place.id==="packing"){if(tier("cookies")===1)homeBusiness("cookies");else announce("Your work table is ready for packing orders.");return;}
   if(place.id==="computer"){
     if(place.studyBaking && !skilled("cookies")){studyMenu();return;}
     planner();return;

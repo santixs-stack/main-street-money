@@ -675,13 +675,13 @@ function renderBusiness() {
   const breakEven = Math.ceil(service ? (plan.total - plan.supplies) / (price - business.cost) : plan.total / price);
   const isBooked = booking?.till || booking?.price === price && booking.staff === staff && Boolean(booking.client) === useClient;
   const visitorCount=service?count:Math.floor(count/10)*4+[0,1,1,1,2,2,3,3,3,3][count%10];
-  const shops = Object.entries(businesses).filter(([, item]) => shopFilter === "all" || Boolean(item.tech) === (shopFilter === "tech"));
+  const shops = Object.entries(businesses).filter(([id,item]) => shopFilter==="owned" ? state.opened[id] || state.plans[id] : shopFilter==="all" || Boolean(item.tech)===(shopFilter==="tech"));
   return `
-    <h2 class="section-title">Run your businesses</h2>${state.shopBill?actionButton(businesses[state.shopBill.id].name+" bill · "+money(state.shopBill.cost),"read-shop-bill"):""}<p class="muted">${shiftStatus()} Employees work their own shifts.</p><button class="secondary" data-career="planner">Home work planner</button>${!ownerLimit()?'<button class="secondary" id="visit-home">Go home for lunch</button>':""}<p class="muted">Choose a business to see its costs.</p>
-    <div class="shop-filters" aria-label="Filter businesses">${[["all", "Show all"], ["local", "Local"], ["tech", "Tech"]].map(([id, label]) => `<button class="secondary" id="filter-${id}" data-shop-filter="${id}" aria-pressed="${id === shopFilter}">${label}</button>`).join("")}</div>
+    <h2 class="section-title">Business planner</h2>${state.shopBill?actionButton(businesses[state.shopBill.id].name+" bill · "+money(state.shopBill.cost),"read-shop-bill"):""}<p class="muted">${shiftStatus()} Employees work their own shifts.</p><button class="secondary" data-career="planner">Home work planner</button>${!ownerLimit()?'<button class="secondary" id="visit-home">Go home for lunch</button>':""}<p class="muted">Compare startup costs, hire workers, or buy a shop here. At home, tap your equipment to open or resume your shift.</p>
+    <div class="shop-filters" aria-label="Filter businesses">${[["all", "All businesses"], ["owned", "My businesses"], ["local", "Local"], ["tech", "Tech"]].map(([id, label]) => `<button class="secondary" id="filter-${id}" data-shop-filter="${id}" ${id==="owned" && !Object.keys(businesses).some(key=>state.opened[key] || state.plans[key])?"disabled":""} aria-pressed="${id === shopFilter}">${label}</button>`).join("")}</div>
     <div class="business-grid">${shops.map(([id, item]) => {
       const shift = state.plans[id];
-      return `<button class="business" id="biz-${id}" data-business="${id}" data-model="${item.model}" aria-pressed="${id === selected}"><span class="icon" aria-hidden="true"><img width="30" height="30" src="sprites/${venues[id].stations[0][3]}-v1.png?v=pixel2" alt=""></span><strong>${item.name}</strong><small class="booking-state${shift ? " booked" : ""}">${shift ? (shift.staff === "owner" ? "Booked · You" : shift.staff==="machine"?"Booked · Machine":"Booked · Worker") : "Unbooked"}</small>${!shift && !state.opened[id] ? `<small>${money(item.setup)} to start</small>` : ""}</button>`;
+      return `<button class="business" id="biz-${id}" data-business="${id}" data-model="${item.model}" aria-pressed="${id === selected}"><span class="icon" aria-hidden="true"><img width="30" height="30" src="sprites/${venues[id].stations[0][3]}-v1.png?v=pixel2" alt=""></span><strong>${item.name}</strong><small class="booking-state${shift ? " booked" : ""}">${shift ? (shift.staff === "owner" ? "Booked · You" : shift.staff==="machine"?"Booked · Machine":"Booked · Worker") : state.opened[id] ? "Owned · available" : "Start a business"}</small>${!shift && !state.opened[id] ? `<small>${money(item.setup)} to start</small>` : ""}</button>`;
     }).join("")}</div>
     ${premisesPanel(selected)}
     ${blockedStartup(selected) ? startupPanel(selected) : booking?.till ? `<div class="plan"><h3>${business.name}</h3><p>${shiftCaption(selected,state.work[selected]??0)}</p><p>Prices are set for this shift. Return to the jobsite to serve customers.</p><button class="secondary" id="go-work">Enter jobsite</button></div>` : `<div class="plan">
@@ -807,7 +807,7 @@ function showModal(html) {
 function showHelp() {
   showModal(`<h2 id="dialog-title">How to play</h2><p>You start with ${money(START)}. Play as many days as you like. Your first money goal is ${money(FIRST_GOAL)} and the next target rises as you grow.</p>
     <ol><li><strong>Town.</strong> Tap a place to walk there, or use WASD or the arrows and press E to talk. Visit the grocer, garden, bakery, and bank.</li><li><strong>Home &amp; food.</strong> Walk to the fridge and stove for a home-cooked lunch and one shift. Order by phone and pick up a $7 delivery for two shifts. Your paycheck and regular household bills settle every seventh day.</li>
-    <li><strong>Storefront.</strong> Book a shift and enter its jobsite. Walk to each station in order. Finish three owner shifts and keep $100 cash to hire employees. They earn wages even if sales are slow.</li>
+    <li><strong>Business planner.</strong> Compare costs, schedule workers and buy shops. To work at home, tap your mixer, lemon squeezer or bead tray. Walk to each station in order. Finish three owner shifts and keep $100 cash to hire employees. They earn wages even if sales are slow.</li>
     <li><strong>Clients.</strong> Quote tech projects for local shops. A quote within budget books the shift, and your client pays when you deliver the project.</li>
     <li><strong>Stock market.</strong> Buy a share, sell one you own, or hold cash. Your total value includes cash, savings and investments and subtracts unpaid bills.</li>
     <li><strong>Finish the day.</strong> Go home and sleep to see your results in the money log. Sales are what customers pay. Profit is what remains after costs.</li></ol>
@@ -885,6 +885,10 @@ document.addEventListener("click", event => {
     announce("You bought the secondhand desk for " + money(DESK) + ".");
   } else if (button.dataset.shopFilter) {
     shopFilter = button.dataset.shopFilter;
+    if(shopFilter==="owned" && !state.opened[selected] && !state.plans[selected]){
+      const first=Object.keys(businesses).find(id=>state.opened[id] || state.plans[id]);
+      if(first)selectBusiness(first);else shopFilter="all";
+    }
     if (shopFilter === "tech" && !businesses[selected].tech) selectBusiness("web");
     if (shopFilter === "local" && businesses[selected].tech) selectBusiness("lemonade");
     render();
@@ -917,7 +921,13 @@ document.addEventListener("click", event => {
     const prior = state.plans[id];
     if (prior && (prior.staff !== staff || Boolean(prior.client) !== useClient)) delete state.work[id];
     bookShift(id, { price, staff, client: useClient });
-    if (staff === "owner") enterJob(id,false,insideHome && ["web","design"].includes(id)); else openTown();
+    if (staff === "owner") {
+      enterJob(id,false,insideHome && ["web","design"].includes(id));
+      if(button.dataset.atEquipment && homeShift(id)){
+        [avatar.x,avatar.y]=homeWorktables[id];
+        if(!pendingPickup(id))stationAction({id:"station0"});
+      }
+    } else openTown();
     announce(project ? project.name + " accepted your quote for " + businesses[id].name + "." : businesses[id].name + " booked for day " + state.day + ".");
   } else if (button.dataset.cancel) {
     const id = button.dataset.cancel;

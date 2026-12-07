@@ -155,7 +155,7 @@ function renderTown() {
     <div><strong>${location}</strong>
     ${insideHome?'<button class="secondary" data-forecast="home">Read the newspaper</button>':""}
     ${insideHome && !jobsite && tier("cookies")===1?'<button class="secondary" id="home-bakery">My home bakery</button>':""}
-    <button class="secondary" data-town-tab="business">Storefront</button><button class="secondary" data-town-tab="clients">Clients</button>
+    <button class="secondary" data-town-tab="business">Business planner</button><button class="secondary" data-town-tab="clients">Clients</button>
     <button class="secondary" data-town-tab="home">Home &amp; food</button><button class="secondary" id="map-help">Help</button>
     <details><summary>Walk to a place</summary>${places().map(p=>`<button class="secondary" data-travel="${p.id}">${p.name}</button>`).join("")}</details></div></details>
     <details class="map-menu wallet-menu"><summary aria-label="Wallet ${money(state.cash)}, open balances"><img src="sprites/wallet.png" alt=""> ${money(state.cash)}</summary>
@@ -244,10 +244,9 @@ function visit(place) {
   if(inApartment() && place.id==="packing" && waitingAtDoor()){
     jobsite=waitingAtDoor();openTown();stationAction({id:"station2"});return;
   }
-  if(insideHome && place.id==="gear-cookies"){homeBakery();return;}
-  if(insideHome && place.id.startsWith("gear-")){const id=place.id.slice(5);if(state.plans[id]?.staff==="owner")enterJob(id);else openTownTab("business",id);return;}
+  if(inApartment() && place.id.startsWith("gear-")){homeBusiness(place.id.slice(5));return;}
   if(insideHome && place.id.startsWith("box-")){
-    const id=place.id.slice(4);if(setupDue(id)){delete state.unpacked[id];save();if(id==="cookies"){openTown();homeBakery();return;}openTownTab("business",id);announce("Equipment installed. You can book your first shift.");}return;
+    const id=place.id.slice(4);if(setupDue(id)){delete state.unpacked[id];save();openTown();homeBusiness(id);}return;
   }
   if(deskShift()){
     if(place.id==="computer"){stationAction({id:"station"+(state.work[jobsite]??0)});return;}
