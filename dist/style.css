@@ -298,3 +298,7 @@ body:has(.toast:not(:empty)) .scene-tip{visibility:hidden}
 #modal .station-view{height:clamp(88px,23vh,145px)}
 #modal .station-oven .sample-cookie{width:clamp(64px,11vw,96px);height:auto;aspect-ratio:4/3}
 #modal .actions:has(.packing-board){position:static}
+
+.bike-glint{fill:#fff8d6;stroke:#ae864b;stroke-width:.45;opacity:0;animation:bike-shine .65s ease-out both}
+@keyframes bike-shine{0%,100%{opacity:0;transform:scale(.45)}35%{opacity:1;transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){.bike-glint{animation:none;opacity:.9}}

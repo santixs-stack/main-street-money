@@ -332,7 +332,11 @@ for(const paid of [false,true]){
     for(let i=0;i<3;i++)clickD({bike:"soap"+i});
     assert(screen.includes("Rinse the bike"));clickD({bike:"rinse1"});state=load();
     stationAction({id:"station1"});assert.equal((screen.match(/bike-suds-spots\.png/g)||[]).length,2);
-    for(const i of [0,2])clickD({bike:"rinse"+i});
+    const previousSound=gameSound,cues=[];gameSound=cue=>cues.push(cue);
+    clickD({bike:"rinse0"});assert(!screen.includes("bike-glint"));
+    clickD({bike:"rinse2"});assert(screen.includes("bike-glint"));
+    clickD({bike:"rinse2"});stationAction({id:"station1"});
+    assert(!screen.includes("bike-glint"));assert.deepEqual(cues.filter(c=>c==="bike-clean"),["bike-clean"]);gameSound=previousSound;
     assert(screen.includes("Bike is clean!"));clickD({bike:"ready"});
     assert.equal(stage(),2);stationAction({id:"station2"});clickD({bike:"return"});
     assert.equal(stage(),order===washes-1?3:0);
