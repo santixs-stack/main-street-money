@@ -68,7 +68,8 @@ const shiftTasks = {
 const SEED_COST = 800;
 const HERB_SALE = 1800;
 const SNACK_COST = 400;
-const avatar = { x:221, y:300, target:null, place:null, facing:-1, step:0 };
+const bedside=homeSpots.find(spot=>spot.id==="bed");
+const avatar = { x:bedside.x, y:bedside.y, target:null, place:null, facing:-1, step:0 };
 const townKeys = new Map([["arrowleft",[-1,0]],["a",[-1,0]],["arrowright",[1,0]],["d",[1,0]],["arrowup",[0,-1]],["w",[0,-1]],["arrowdown",[0,1]],["s",[0,1]]]);
 const heldKeys = new Set();
 let townFrame;
@@ -144,9 +145,9 @@ function daylightProgress(){
   return Math.min(1,progress/Math.max(1,ownerLimit()));
 }
 
-function resetAvatar() {
+function resetAvatar(waking=false) {
   civicRoom=null;employeeSite=false;district=1; jobsite=null; insideHome=true; extraRoom=false;
-  Object.assign(avatar, { x:221, y:300, target:null, place:null, facing:-1, step:0 });
+  Object.assign(avatar, { x:waking?bedside.x:221, y:waking?bedside.y:300, route:[], target:null, place:null, facing:-1, step:0 });
   heldKeys.clear();
 }
 
@@ -155,9 +156,10 @@ function renderTown() {
   return `<details class="map-menu day-menu"><summary aria-label="Day ${state.day}, open game menu"><img src="sprites/weather-${weatherFor(state.day).name.toLowerCase()}.png" alt=""> Day ${state.day}</summary>
     <div><strong>${location}</strong>
     ${insideHome?'<button class="secondary" data-forecast="home">Read the newspaper</button>':""}
-    ${insideHome && !jobsite && tier("cookies")===1?'<button class="secondary" id="home-bakery">My home bakery</button>':""}
-    <button class="secondary" data-town-tab="business">Business planner</button><button class="secondary" data-town-tab="clients">Clients</button>
-    <button class="secondary" data-town-tab="home">Home &amp; food</button><button class="secondary" id="map-help">Help</button><button class="secondary" id="town-radio">Music &amp; sounds</button>
+    ${insideHome && !jobsite && tier("cookies")===1 && (state.opened.cookies || state.plans.cookies) && !setupDue("cookies")?'<button class="secondary" id="home-bakery">My home bakery</button>':""}
+    <button class="secondary" data-town-tab="business">Business planner</button>
+    <button class="secondary" data-town-tab="home">Home &amp; food</button>
+    <details><summary>Help &amp; settings</summary><button class="secondary" id="map-help">Help</button><button class="secondary" id="town-radio">Music &amp; sounds</button></details>
     <details><summary>Walk to a place</summary>${places().map(p=>`<button class="secondary" data-travel="${p.id}">${p.name}</button>`).join("")}</details></div></details>
     <details class="map-menu wallet-menu"><summary aria-label="Wallet ${money(state.cash)}, open balances"><img src="sprites/wallet.png" alt=""> ${money(state.cash)}</summary>
     <div><strong>Wallet</strong><p>Cash <b>${money(state.cash)}</b></p><p>Savings <b>${money(state.savings??0)}</b></p><p>Investments <b>${money(holdings())}</b></p><p>Total value <b>${money(worth())}</b></p>

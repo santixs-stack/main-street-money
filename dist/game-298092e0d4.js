@@ -408,7 +408,7 @@ function closeDay() {
   state.snackToday = false;
   if (state.garden) state.garden.watered = false;
   save();
-  resetAvatar();
+  resetAvatar(true);
   openTown();
   showDailyReceipt(entry, true);
 }
@@ -677,14 +677,15 @@ function renderBusiness() {
   const visitorCount=service?count:Math.floor(count/10)*4+[0,1,1,1,2,2,3,3,3,3][count%10];
   const shops = Object.entries(businesses).filter(([id,item]) => shopFilter==="owned" ? state.opened[id] || state.plans[id] : shopFilter==="all" || Boolean(item.tech)===(shopFilter==="tech"));
   return `
-    <h2 class="section-title">Business planner</h2>${state.shopBill?actionButton(businesses[state.shopBill.id].name+" bill · "+money(state.shopBill.cost),"read-shop-bill"):""}<p class="muted">${shiftStatus()} Employees work their own shifts.</p><button class="secondary" data-career="planner">Home work planner</button>${!ownerLimit()?'<button class="secondary" id="visit-home">Go home for lunch</button>':""}<p class="muted">Compare startup costs, hire workers, or buy a shop here. At home, tap your equipment to open or resume your shift.</p>
+    <h2 class="section-title">Business planner</h2>
+    <label for="planner-business">Choose a business <select id="planner-business">${shops.map(([id,item])=>`<option value="${id}" ${id===selected?"selected":""}>${item.name}${state.plans[id]?" · Booked":state.opened[id]?" · Owned":""}</option>`).join("")}</select></label>
+    ${permitDue(selected)?startupPanel(selected):kits[selected]?'<p class="hint"><strong>Business license</strong> · Registered for '+business.name+'</p>':'<p class="hint">This business can start without a license.</p>'}
     <div class="shop-filters" aria-label="Filter businesses">${[["all", "All businesses"], ["owned", "My businesses"], ["local", "Local"], ["tech", "Tech"]].map(([id, label]) => `<button class="secondary" id="filter-${id}" data-shop-filter="${id}" ${id==="owned" && !Object.keys(businesses).some(key=>state.opened[key] || state.plans[key])?"disabled":""} aria-pressed="${id === shopFilter}">${label}</button>`).join("")}</div>
-    <div class="business-grid">${shops.map(([id, item]) => {
-      const shift = state.plans[id];
-      return `<button class="business" id="biz-${id}" data-business="${id}" data-model="${item.model}" aria-pressed="${id === selected}"><span class="icon" aria-hidden="true"><img width="30" height="30" src="sprites/${venues[id].stations[0][3]}-v1.png?v=pixel2" alt=""></span><strong>${item.name}</strong><small class="booking-state${shift ? " booked" : ""}">${shift ? (shift.staff === "owner" ? "Booked · You" : shift.staff==="machine"?"Booked · Machine":"Booked · Worker") : state.opened[id] ? "Owned · available" : "Start a business"}</small>${!shift && !state.opened[id] ? `<small>${money(item.setup)} to start</small>` : ""}</button>`;
-    }).join("")}</div>
+    ${state.shopBill?actionButton(businesses[state.shopBill.id].name+" bill · "+money(state.shopBill.cost),"read-shop-bill"):""}
+    <p class="muted">${shiftStatus()}</p>
+    <details><summary>Planning tools</summary><button class="secondary" data-career="planner">Home work planner</button><button class="secondary" data-town-tab="clients">Client projects</button>${!ownerLimit()?'<button class="secondary" id="visit-home">Go home for lunch</button>':""}</details>
     ${premisesPanel(selected)}
-    ${blockedStartup(selected) ? startupPanel(selected) : booking?.till ? `<div class="plan"><h3>${business.name}</h3><p>${shiftCaption(selected,state.work[selected]??0)}</p><p>Prices are set for this shift. Return to the jobsite to serve customers.</p><button class="secondary" id="go-work">Enter jobsite</button></div>` : `<div class="plan">
+    ${permitDue(selected) ? "" : blockedStartup(selected) ? startupPanel(selected) : booking?.till ? `<div class="plan"><h3>${business.name}</h3><p>${shiftCaption(selected,state.work[selected]??0)}</p><p>Prices are set for this shift. Return to the jobsite to serve customers.</p><button class="secondary" id="go-work">Enter jobsite</button></div>` : `<div class="plan">
       <div class="plan-top"><h3>${business.name}</h3>${project && selected==="web" ? "<strong>"+money(project.budget)+" website project</strong>" : `<label for="price">Price each <select id="price">${business.prices.map(value => '<option value="' + value + '"' + (value === price ? " selected" : "") + '>' + money(value) + '</option>').join("")}</select></label>`}</div>
       <p class="hint">${business.description}</p>
       ${business.tech ? `<div class="staff-picker project-box">${project ? `<h3>${project.name}</h3><p class="hint">${project.task}</p><p class="hint">${project.units} ${business.unit} ${selected==="web"?"across three personal shifts. Plan the site, connect the pages, then test and launch. Collect "+money(project.budget)+" at launch.":"at "+money(price)+" each. Budget "+money(project.budget)+"."}</p><button class="secondary" id="walk-ins">Switch to regular orders</button>` : '<p class="hint">Take regular orders or quote a project for a client.</p><button class="secondary" id="open-clients">See client projects</button>'}</div>` : ""}
@@ -955,7 +956,7 @@ function resetRun() {
   state = newRun();
   deliverExpense();
   recordPrices();
-  resetAvatar();
+  resetAvatar(true);
   selected = "lemonade";
   price = businesses.lemonade.standard;
   staff = "owner";
@@ -969,7 +970,8 @@ function resetRun() {
 }
 
 byId("panel").addEventListener("change", event => {
-  if (event.target.id === "price") price = Number(event.target.value);
+  if (event.target.id === "planner-business") selectBusiness(event.target.value);
+  else if (event.target.id === "price") price = Number(event.target.value);
   else if (event.target.id === "staff") staff = event.target.value;
   else return;
   render();
