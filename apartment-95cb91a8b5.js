@@ -157,7 +157,7 @@ function apartmentScene(ctx){
       kitchenDrink(target,436,229,true,true,Math.max(0,(p.batch-(p.waste??0)-p.till.sold)/p.batch));
     }
     if(jobsite==="cookies" && cookieTrayOnCounter(bakeryPlan())){
-      const p=bakeryPlan(),left=Math.min(8,(p.batch??28)-(p.waste??0)-(p.till?.sold??0));
+      const p=bakeryPlan(),left=Math.min(8,cookiesLeft(p));
       if(left>0){
         if(p.parcelOrder!==p.till?.orders){
         // A paper bag is set out when the batch is ready for callers.

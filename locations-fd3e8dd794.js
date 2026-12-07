@@ -63,7 +63,7 @@ function locationScene(ctx){
       const p=bakeryPlan();
       if(p && cookieTrayOnCounter(p)){
         const [x,y]=bakerySurface;
-        const left=Math.min(8,(p.batch??28)-(p.waste??0)-(p.till?.sold??0));
+        const left=Math.min(8,cookiesLeft(p));
         if(left>0){target.fillStyle="#514451";target.fillRect(x,y,53,15);target.fillStyle="#cfbea6";target.fillRect(x+2,y+2,49,11);
           for(let i=0;i<left;i++)artOval(target,x+8+i%4*12,y+5+Math.floor(i/4)*5,4,2.4,"#ca8946");}
       }

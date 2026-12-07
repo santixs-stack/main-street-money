@@ -336,9 +336,10 @@ function closeDay() {
     const sold = till?.sold ?? dayDemand(id,unitPrice,client);
     const result = businessOutcome(business, plan, unitPrice, sold,state.plans[id].materialSpend);
     if(id==="cookies" || id==="lemonade"){
-      result.waste=state.plans[id].waste??0;result.leftover=Math.max(0,result.leftover-result.waste);
+      result.gifts=till?.gifts??0;result.short=till?.short??0;
+      result.waste=state.plans[id].waste??0;result.leftover=Math.max(0,result.leftover-result.waste-result.gifts);
       result.demand=requestedUnits(id,unitPrice,client);
-      if(result.leftover===0)result.extraWanted=Math.max(0,result.demand-sold);
+      if(result.leftover===0)result.extraWanted=Math.max(0,result.demand-sold-result.short);
     }
     if (business.model === "inventory") state.inventory[id] = result.leftover;
     state.cash += (state.plans[id].paid ?? 0) + result.cashChange - (till ? result.sales : 0);
@@ -519,7 +520,7 @@ function receiptQuestion(entry){
   const batches=shifts.filter(r=>(r.id==="cookies" || r.id==="lemonade") && Number.isInteger(r.demand));
   if(batches.length){
     const r=batches[entry.day%batches.length],unit=businesses[r.id].unit;
-    const made=r.sold+r.leftover,wanted=r.demand;
+    const made=r.sold+(r.gifts??0)+r.leftover,wanted=r.demand;
     const options=[...new Set([made,wanted,Math.max(0,wanted-4),wanted+4, wanted+8])].slice(0,3);
     choices.push({
       prompt:"You made "+made+" "+unit+". Shoppers wanted "+wanted+". If demand stays the same, how many would cover every order with none left over?",
@@ -603,8 +604,8 @@ function showDailyReceipt(entry, waking=false){
     ${entry.savings?receiptRow("Savings balance",entry.savings):""}${entry.billsOwed?receiptRow("Bills still owed",entry.billsOwed):""}
     ${receiptRow("Cash in your wallet",entry.cash,"receipt-total")}</dl>
     ${nightlyLearning(entry)}
-    ${entry.day===state.day-1?shifts.filter(r=>["cookies","lemonade"].includes(r.id) && r.sold+r.leftover>0).map(r=>{
-      const made=r.sold+r.leftover+(r.waste??0);
+    ${entry.day===state.day-1?shifts.filter(r=>["cookies","lemonade"].includes(r.id) && r.sold+(r.gifts??0)+r.leftover>0).map(r=>{
+      const made=r.sold+(r.gifts??0)+r.leftover+(r.waste??0);
       return `<details><summary>Plan tomorrow’s ${r.id==="cookies"?"cookies":"lemonade"}</summary><p>You made ${made} and sold ${r.sold}. How many would you like to make on day ${state.day}?</p>${[...new Set([Math.max(1,r.sold),made])].map(q=>`<button class="secondary" data-batch-plan="${r.id}" data-qty="${q}">Plan ${q} ${businesses[r.id].unit}</button>`).join("")}<p role="status" data-plan-note="${r.id}">${state.batchPlan?.[r.id]?.day===state.day?"Planned: "+state.batchPlan[r.id].qty:""}</p></details>`;
     }).join(""):""}</article><button class="primary receipt-next" id="${waking?"wake-note":"dismiss"}">${waking?"Start day "+state.day:"Back to money log"}</button>`);
 }

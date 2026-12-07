@@ -8,6 +8,9 @@ try{
 let radioStarted=0,radioPlayer;
 let mixer,scoreBus,fxBus,activeLoop,scoreRequest="",scoreAbort,retryAfter=0,previousRoom,lastOvenCue;
 let lastAudioTick=-Infinity,lastBirdAt=0,noiseSeed=391;
+function mixGain(key){
+  return soundPrefs[key]/100*(key==="music"?.5:1.5);
+}
 function openMixer(){
   if(document.hidden || radioStarted)return;
   const Ctx=window.AudioContext||window.webkitAudioContext;
@@ -16,7 +19,7 @@ function openMixer(){
     if(!mixer){
       mixer=new Ctx();
       scoreBus=mixer.createGain();fxBus=mixer.createGain();
-      scoreBus.gain.value=soundPrefs.music/100;fxBus.gain.value=soundPrefs.effects/100;
+      scoreBus.gain.value=mixGain("music");fxBus.gain.value=mixGain("effects");
       scoreBus.connect(mixer.destination);fxBus.connect(mixer.destination);
       phoneAudio=mixer;
     }
@@ -129,7 +132,7 @@ function tickSound(now){
 }
 function quietForCue(oven=false){
   if(!scoreBus || mixer.state!=="running")return;
-  const t=mixer.currentTime,level=soundPrefs.music/100;
+  const t=mixer.currentTime,level=mixGain("music");
   scoreBus.gain.cancelScheduledValues(t);
   scoreBus.gain.setTargetAtTime(level*(oven?.05:.55),t,.035);
   scoreBus.gain.setTargetAtTime(level,t+(oven?.92:.55),.23);
@@ -201,7 +204,7 @@ function beginRadio(opening=false){
   if(radioStarted)return;
   radioStarted=Date.now();ambientBed(null);changeScore("");
   showModal('<h2 id="dialog-title">Town Radio</h2><section class="radio-player"></section><div class="actions"><button id="radio-return" class="primary">Back to game</button><a href="radio.html'+(opening?'#opening':'')+'" target="_blank" rel="noopener">Standalone player</a></div>');
-  radioPlayer=mountRadio(byId("modal-content").querySelector(".radio-player"),{opening,volume:soundPrefs.music/100});radioPlayer.play();
+  radioPlayer=mountRadio(byId("modal-content").querySelector(".radio-player"),{opening,volume:mixGain("music")});radioPlayer.play();
 }
 function endRadio(){
   if(!radioStarted)return;
@@ -228,6 +231,6 @@ document.addEventListener("input",event=>{
   try{localStorage.setItem("main-street-sound",JSON.stringify(soundPrefs));}catch{}
   if(mixer){
     const volume=(key==="music"?scoreBus:fxBus).gain;
-    volume.cancelScheduledValues(mixer.currentTime);volume.setTargetAtTime(soundPrefs[key]/100,mixer.currentTime,.04);syncSound();
+    volume.cancelScheduledValues(mixer.currentTime);volume.setTargetAtTime(mixGain(key),mixer.currentTime,.04);syncSound();
   }
 });

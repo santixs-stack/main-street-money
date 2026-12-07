@@ -40,7 +40,7 @@ for(const [place,[room,day,night]] of Object.entries(sceneScores)){
 function trackFile(key){if(key==="room-home-night")return "audio/room-home-night.m4a?v=slow-night";return "audio/"+key+(recordings.has(key)?".m4a?v=lyria-town-2":".mp3?v=town-sessions");}
 const broadcasts=["saturday-on-main","fern-and-flour",...Array.from(recordings.keys()).filter(k=>k!=="saturday-on-main" && k!=="fern-and-flour")].map(k=>[recordings.get(k).title,k]);
 broadcasts.push(["Flour on My Sleeves (After Closing)","cookies-night-radio"],["Meet Me on Main (Town Session)","mainstreet-day-radio"],["Kettle by the Window (Last Light)","home-night-radio"],["Opening Day at Fern’s · 12 seconds","opening"]);
-function mountRadio(panel,{opening=false,volume=.25,track=""}={}){
+function mountRadio(panel,{opening=false,volume=.125,track=""}={}){
   const openingIndex=broadcasts.findIndex(([,key])=>key==="opening");
   const initial=opening?openingIndex:Math.max(0,broadcasts.findIndex(([,key])=>key===track));
   panel.innerHTML='<div class="radio-art" aria-hidden="true"><img class="radio-fern" src="sprites/fern-v1.png" alt=""><span class="open-sign">Open</span><img class="radio-visitor" src="sprites/sam-v1.png" alt=""></div><label class="radio-label">On air <select aria-label="Choose a recording"></select></label><small class="session-credit"></small><audio controls preload="metadata" playsinline></audio>';

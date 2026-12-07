@@ -55,6 +55,10 @@ function jobListing(id){
   return '<article><small>'+j.employer+'</small><strong>'+j.title+'</strong><p>'+money(j.rate)+'/hour · 2 hours · '+money(2*j.rate)+' per shift. Learn '+courses[j.skill].toLowerCase()+'. Tools provided.</p><button class="secondary" data-job-visit="'+id+'">'+(s?.done?"Shift finished":s?"Return to work":"Visit employer")+'</button></article>';
 }
 function bakeryPlan(){return employeeSite?state.jobsToday?.cookies:state.plans.cookies;}
+function cookiesForBag(p){
+  const reserve=employeeSite?Math.max(0,2-p.till.orders):0;
+  return Math.max(0,cookiesLeft(p)-reserve);
+}
 function packCookies(message=""){
   const p=bakeryPlan(),t=p?.till;
   if(!t || !cookieTrayOnCounter(p) || !orderSize("cookies",p))return;
@@ -62,10 +66,10 @@ function packCookies(message=""){
   const who=customerLook("cookies",p,t.orders),qty=orderSize("cookies",p);
   const home=homeShift("cookies");
   {
-    const packed=p.bag??0,available=Math.max(0,p.batch-(p.waste??0)-t.sold-packed);
-    const tray='<button class="cookie-tray" data-cookie-bag="add" aria-label="Take a cookie from the tray" '+(!available || packed>=5?'disabled':'')+'>'+('<i class="sample-cookie"></i>'.repeat(Math.min(8,available)))+'</button>';
+    const packed=p.bag??0,available=Math.max(0,cookiesForBag(p)-packed);
+    const tray='<button class="cookie-tray" data-cookie-bag="add" aria-label="Take a cookie from the tray" '+(!available?'disabled':'')+'>'+('<i class="sample-cookie"></i>'.repeat(Math.min(8,available)))+'</button>';
     const bag='<button class="paper-bag" data-cookie-bag="remove" aria-label="Return one cookie to the tray" '+(!packed?'disabled':'')+'><strong>'+packed+'</strong></button>';
-    showModal('<h2 id="dialog-title">Pack the order</h2><p>Order slip · '+qty+' '+(qty===1?'cookie':'cookies')+'</p><div class="packing-board">'+tray+bag+'</div><p aria-live="polite">'+(message || 'Tap the tray to add a cookie. Tap the bag to take one out.')+'</p><div class="actions"><button class="primary" data-cookie-bag="give" '+(packed!==qty?'disabled':'')+'>'+(home?'Close bag and carry it':'Hand bag to '+who)+'</button><button class="secondary" id="dismiss">Close</button></div>');
+    showModal('<h2 id="dialog-title">Pack the order</h2><p>Order slip · '+qty+' '+(qty===1?'cookie':'cookies')+'</p><div class="packing-board">'+tray+bag+'</div><p aria-live="polite">'+(message || 'Tap the tray to add a cookie. Tap the bag to take one out.')+'</p><div class="actions"><button class="primary" data-cookie-bag="give">'+(home?'Close bag and carry it':'Hand bag to '+who)+'</button><button class="secondary" id="dismiss">Close</button></div>');
 
   }
 }
@@ -104,8 +108,9 @@ function finishPaidJob(id,s){
   paidJobReceipt(id);
 }
 function paidJobReceipt(id){
+  const reaction=state.jobsToday?.[id]?.till?.last?.reaction;
   const j=jobs[id];
-  npc("Shift complete",j.boss,"You earned "+money(j.rate*2)+" for two hours. "+courses[j.skill]+" progress: "+skillLevel(j.skill)+"/"+lessons[j.skill].length+".",'<button class="primary" id="evening-home">Go home</button>');
+  npc("Shift complete",j.boss,(reaction?reaction+" ":"")+"You earned "+money(j.rate*2)+" for two hours. "+courses[j.skill]+" progress: "+skillLevel(j.skill)+"/"+lessons[j.skill].length+".",'<button class="primary" id="evening-home">Go home</button>');
 }
 document.addEventListener("click",e=>{
   const b=e.target.closest("button");if(!b||b.disabled)return;
@@ -114,15 +119,20 @@ document.addEventListener("click",e=>{
     if(!t || (homeShift("cookies") && p.admittedOrder!==t.orders) || !cookieTrayOnCounter(p)||t.sold>=t.target||Date.now()<t.arrival+850)return;
     if(homeShift("cookies") && p.parcelOrder===t.orders)return;
     const qty=orderSize("cookies",p);
-    if(b.dataset.cookieBag==="add"){p.bag=Math.min(t.target-t.sold,5,(p.bag??0)+1);save();packCookies();return;}
+    if(b.dataset.cookieBag==="add"){p.bag=Math.min(cookiesForBag(p),(p.bag??0)+1);save();packCookies();return;}
     if(b.dataset.cookieBag==="remove"){p.bag=Math.max(0,(p.bag??0)-1);save();packCookies();return;}
-    if(b.dataset.cookieBag!=="give")return;
-    if(p.bag!==qty){packCookies("Check the order and adjust the bag.");return;}
-    delete p.bag;openTown();
+    if(b.dataset.cookieBag==="back"){packCookies();return;}
+    if(!["give","empty"].includes(b.dataset.cookieBag))return;
+    if(!p.bag && b.dataset.cookieBag==="give"){
+      npc("The bag is empty","Order slip","Hand it over empty? The customer will pay nothing.",'<button class="primary" data-cookie-bag="back">Keep packing</button><button class="secondary" data-cookie-bag="empty">Hand over empty bag</button>');return;
+    }
+    p.bag??=0;
+    openTown();
     if(!employeeSite){finishOrder("cookies");return;}
-    animateJob("cookies",2,"handoff");gameSound("bag");t.sold+=qty;t.orders++;t.last={time:Date.now(),count:qty};t.arrival=Date.now();
+    const {paid,reaction}=settleCookieBag(p,qty);
+    animateJob("cookies",2,"handoff");gameSound("bag");t.sold+=paid;t.orders++;t.last={time:Date.now(),count:paid,reaction};t.arrival=Date.now();
     if(t.sold===t.target){finishPaidJob("cookies",p);return;}
-    save();render();announce("Order delivered. Fern keeps the sale. Your wage is paid after the shift.");return;
+    save();render();announce((reaction?reaction+" ":"")+"Order delivered. Fern keeps the sale. Your wage is paid after the shift.");return;
   }
   if(b.id==="desk-baking"){walkToComputer(true);return;}
   const remote=b.dataset.deskWork;
