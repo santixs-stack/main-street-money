@@ -50,7 +50,7 @@ function kitchenConflict(id){
   const current=counterTool();
   return ownsKitchenTool(id) && current && current!==id;
 }
-function homeBusiness(id,unitPrice=businesses[id].standard){
+function homeBusiness(id,unitPrice=shopPrice(id)){
   if(!insideHome || !premises[id] || tier(id)!==1)return;
   if(kitchenConflict(id)){kitchenCupboard();return;}
   if(ownsKitchenTool(id) && !counterTool()){state.counterTool=id;save();}
