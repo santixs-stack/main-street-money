@@ -148,7 +148,13 @@ function bikeCoat(plan,step,i){
   if(step>=2 || ((plan.rinsed??0)&bit))return "";
   return (plan.spots??0)&bit?"foam":"mud";
 }
-const bikeTextures={mud:"sprites/bike-dirt-spots.png",foam:"sprites/bike-suds-spots.png"};
+const bikeColors=["teal","coral","blue","plum"];
+function riderBikeColor(rider){
+  return bikeColors[Math.max(0,shoppers.indexOf(rider))%bikeColors.length];
+}
+function bikeTexture(coat,rider){
+  return coat==="mud"?"sprites/bike-dirt-spots.png":"sprites/wash-foam-"+riderBikeColor(rider)+".png";
+}
 const bikeCoats={};
 const washWaterShape="M5 8 Q9 5 20 6 Q27 3 39 5 Q46 2 54 4 Q60 5 69 4 Q79 3 85 6 Q96 6 94 8 Q92 10 80 9 Q73 13 62 11 Q51 13 41 11 Q31 13 22 10 Q10 11 5 8Z";
 const groundBubbles=[[20,8,1.5],[23,7,1],[31,9,.85],[46,6,1.4],[49,5,1],[57,8,.85],[73,7,1.45],[76,6,1],[84,8,.85]];
@@ -174,20 +180,22 @@ function drawWashGround(ctx,x,y,width,markup){
   if(image.naturalWidth)ctx.drawImage(image,x,y,width,width*.14);
 }
 const washBikeHeight=106;
-function drawWashCycle(ctx,x,y){
-  stamp(ctx,"wash-cycle",x,y,195,washBikeHeight);
+function drawWashCycle(ctx,x,y,rider){
+  stamp(ctx,"wash-"+riderBikeColor(rider),x,y,195,washBikeHeight);
 }
 function drawWashBike(ctx,x,y,plan,step){
   const height=washBikeHeight,width=height*100/70,left=Math.round(x-width/2),top=y-height;
   drawWashGround(ctx,left,y-9,width,washGround(plan,step));
-  drawWashCycle(ctx,x,y);
+  const rider=customerLook("bike",plan,plan.till?.orders??0);
+  drawWashCycle(ctx,x,y,rider);
   for(let i=0;i<washParts.length;i++){
     const coat=bikeCoat(plan,step,i);
     if(!coat)continue;
-    if(!bikeCoats[coat]){
-      const img=new Image();img.src=bikeTextures[coat];bikeCoats[coat]=img;
+    const texture=bikeTexture(coat,rider);
+    if(!bikeCoats[texture]){
+      const img=new Image();img.src=texture;bikeCoats[texture]=img;
     }
-    const img=bikeCoats[coat],start=bikeCuts[i],w=bikeCuts[i+1]-start;
+    const img=bikeCoats[texture],start=bikeCuts[i],w=bikeCuts[i+1]-start;
     if(img.naturalWidth)ctx.drawImage(img,start,0,w,70,left+start*width/100,top,w*width/100,height);
   }
 }
@@ -214,14 +222,14 @@ function bikeWindow(p,step,justCleaned=false){
   const layers=[],buttons=[];
   washParts.forEach((name,i)=>{
     const coat=bikeCoat(p,step,i),start=bikeCuts[i],width=bikeCuts[i+1]-start;
-    if(coat)layers.push(`<svg x="${start}" width="${width}" height="70" viewBox="${start} 0 ${width} 70" overflow="hidden"><image href="${bikeTextures[coat]}" width="100" height="70"/></svg>`);
+    if(coat)layers.push(`<svg x="${start}" width="${width}" height="70" viewBox="${start} 0 ${width} 70" overflow="hidden"><image href="${bikeTexture(coat,rider)}" width="100" height="70"/></svg>`);
     const done=rinse?!coat:coat==="foam";
     buttons.push(`<button class="bike-part" data-bike="${rinse?"rinse":"soap"}${i}" aria-label="${verb} ${name}" ${done?"disabled":""}><span>${name}</span><small aria-hidden="true">${done?"✓":"&nbsp;"}</small></button>`);
   });
   const glints=justCleaned?[[17,42],[55,39],[87,49]].map(([x,y],i)=>
     `<g transform="translate(${x} ${y})"><path class="bike-glint" style="animation-delay:${i*130}ms" d="M0 -5 L1 -1 L5 0 L1 1 L0 5 L-1 1 L-5 0 L-1 -1 Z"/></g>`
   ).join(""):"";
-  const picture=`<div class="bike-workbench"><div class="bike-display"><svg class="wash-picture" aria-hidden="true" viewBox="0 0 100 78"><g transform="translate(0 63)">${washGround(p,step)}</g><image href="sprites/wash-cycle-v1.png" width="100" height="70"/>${layers.join("")}${glints}</svg><div class="bike-targets">${buttons.join("")}</div></div></div>`;
+  const picture=`<div class="bike-workbench"><div class="bike-display"><svg class="wash-picture" aria-hidden="true" viewBox="0 0 100 78"><g transform="translate(0 63)">${washGround(p,step)}</g><image href="sprites/wash-${riderBikeColor(rider)}-v1.png" width="100" height="70"/>${layers.join("")}${glints}</svg><div class="bike-targets">${buttons.join("")}</div></div></div>`;
   npc(finished?"Bike is clean!":verb+" the bike","Bicycle stand",finished?"Take the clean bike back to its rider.":rinse?"Tap the suds on each part to rinse them away.":"Tap each muddy part to scrub the spots.",picture+(finished?button("ready","Take bike to pickup"):"")+leave);
 }
 document.addEventListener("click",event=>{
