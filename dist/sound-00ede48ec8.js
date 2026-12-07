@@ -28,10 +28,11 @@ try{
   const saved=JSON.parse(localStorage.getItem("main-street-sound")||"{}");
   for(const key of Object.keys(soundPrefs))if(Number.isFinite(saved[key]))soundPrefs[key]=Math.min(100,Math.max(0,saved[key]));
 }catch{}
+let radioStarted=0,radioPlayer;
 let mixer,scoreBus,fxBus,activeLoop,scoreRequest="",scoreAbort,retryAfter=0,previousRoom,lastOvenCue;
 let lastAudioTick=-Infinity,lastBirdAt=0,noiseSeed=391;
 function openMixer(){
-  if(document.hidden)return;
+  if(document.hidden || radioStarted)return;
   const Ctx=window.AudioContext||window.webkitAudioContext;
   if(!Ctx)return;
   try{
@@ -55,7 +56,8 @@ document.addEventListener("visibilitychange",()=>{
   else openMixer();
 });
 function musicLocation(){
-  if(insideHome && jobsite && songbook[jobsite])return jobsite;
+  if(tab==="market")return "bank";
+  if(insideHome && (deskShift() || state.studyToday?.some(s=>!s.done) && extraRoom))return "study";
   return locationKey()||"home";
 }
 function fadeScore(loop){
@@ -65,32 +67,42 @@ function fadeScore(loop){
   loop.gain.gain.setTargetAtTime(0,t,.15);
   loop.source.stop(t+.8);
 }
+function scoreEdition(room){
+  if(room==="home" && ["cookies","lemonade"].includes(jobsite) && state.plans[jobsite]?.till && state.work[jobsite]===0 && !state.ovenReady)return "-prep";
+  if(room==="cookies" && (employeeSite?state.jobsToday?.cookies?.trayPlaced:state.plans.cookies?.trayPlaced) && (employeeSite?!state.jobsToday.cookies.done:state.work.cookies!==3))return "-rush";
+  if(room==="dogs" && state.work.dogs===1)return "-creek";
+  if(room==="car" && state.work.car!==1)return "-idle";
+  return "";
+}
 async function changeScore(key){
   scoreAbort?.abort();scoreAbort=null;scoreRequest=key;
   if(!key){fadeScore(activeLoop);activeLoop=null;return;}
   const controller=new AbortController();scoreAbort=controller;
   try{
-    const response=await fetch("audio/"+key+".mp3?v=recorded-lofi",{signal:controller.signal});
+    const response=await fetch("audio/"+key+".mp3?v=town-sessions",{signal:controller.signal});
     if(!response.ok)throw Error("Track unavailable");
     const buffer=await mixer.decodeAudioData(await response.arrayBuffer());
     if(controller.signal.aborted)return;
     const source=mixer.createBufferSource(),gain=mixer.createGain(),t=mixer.currentTime;
     source.buffer=buffer;source.loop=true;
     // Cut MP3 encoder padding at the exact end of the composed 16 bars.
-    const night=key.endsWith("-night"),part=songbook[key.slice(0,key.lastIndexOf("-"))];
-    const duration=16*part[3]*60/((74+(part[2]-85)*.4)*(night?.82:1))*(part[3]===6?.5:1);
+    const [place,phase]=key.split("-"),night=phase==="night",part=songbook[place];
+    const duration=16*part[3]*60/((74+(part[2]-85)*.4)*(night?({home:.92,cookies:.89,mainstreet:.98,dogs:.94}[place]??.84):1))*(part[3]===6?.5:1);
     source.loopStart=Math.max(0,Math.min(.05,buffer.duration-duration));
     source.loopEnd=Math.min(buffer.duration,source.loopStart+duration);
     gain.gain.setValueAtTime(0,t);gain.gain.linearRampToValueAtTime(1,t+.75);
     source.connect(gain);gain.connect(scoreBus);
     source.onended=()=>{source.disconnect();gain.disconnect();};
-    source.start(t,source.loopStart);fadeScore(activeLoop);activeLoop={source,gain};
+    const family=place+"-"+phase;
+    const origin=activeLoop?.family===family?activeLoop.origin:t;
+    source.start(t,source.loopStart+(t-origin)%duration);
+    fadeScore(activeLoop);activeLoop={source,gain,family,origin};
   }catch{
     if(!controller.signal.aborted){scoreRequest="";retryAfter=Date.now()+5000;}
   }
 }
 function syncSound(){
-  if(!mixer || mixer.state!=="running" || document.hidden)return;
+  if(radioStarted || !mixer || mixer.state!=="running" || document.hidden)return;
   const room=locationKey()||"home";
   if(previousRoom && room!==previousRoom){
     if(room==="cookies")gameSound("bakery-door");
@@ -103,10 +115,33 @@ function syncSound(){
     lastBirdAt=mixer.currentTime;
     if(weatherFor(state.day).name!=="Rainy")gameSound(daylightProgress()>=.68?"cricket":"bird");
   }
-  const key=soundPrefs.music?musicLocation()+(daylightProgress()>=.68?"-night":"-day"):"";
+  const place=musicLocation();
+  ambientBed(room==="dogs" && state.work.dogs===1?"creek":weatherFor(state.day).name==="Rainy" && (insideHome || onStreet())?"rain":null);
+  const key=soundPrefs.music?place+(daylightProgress()>=.68?"-night":"-day")+scoreEdition(place):"";
   if(key!==scoreRequest && Date.now()>=retryAfter)changeScore(key);
   const oven=jobsite==="cookies" && (employeeSite?state.jobsToday?.cookies?.oven:state.ovenReady);
   if(oven && Date.now()>=oven && oven!==lastOvenCue){lastOvenCue=oven;gameSound("oven");}
+}
+let ambience=null;
+function ambientBed(kind){
+  if(ambience?.kind===kind || !ambience && !kind)return;
+  if(ambience){
+    ambience.gain.gain.setTargetAtTime(0,mixer.currentTime,.18);
+    ambience.source.stop(mixer.currentTime+1);ambience=null;
+  }
+  if(!kind)return;
+  const count=mixer.sampleRate*3,buffer=mixer.createBuffer(1,count,mixer.sampleRate),data=buffer.getChannelData(0);
+  let smooth=0;
+  for(let i=0;i<count;i++){
+    noiseSeed=(Math.imul(noiseSeed,1664525)+1013904223)>>>0;
+    smooth=.965*smooth+.035*(noiseSeed/2147483648-1);
+    data[i]=smooth*(kind==="creek"?1+.3*Math.sin(2*Math.PI*i/count):1);
+  }
+  const source=mixer.createBufferSource(),gain=mixer.createGain(),filter=mixer.createBiquadFilter();
+  filter.type="lowpass";filter.frequency.value=kind==="creek"?1300:3000;
+  source.buffer=buffer;source.loop=true;gain.gain.value=0;gain.gain.setTargetAtTime(kind==="creek"?.55:.33,mixer.currentTime,.3);
+  source.connect(filter);filter.connect(gain);gain.connect(fxBus);source.start();
+  source.onended=()=>{source.disconnect();filter.disconnect();gain.disconnect();};ambience={source,gain,kind};
 }
 function tickSound(now){
   if(now-lastAudioTick<180)return;
@@ -151,7 +186,8 @@ function gameSound(kind){
     case "oven":for(const d of [0,.19,.38])tone(d,1640,1640,.12,.12);break;
     case "bark":for(const d of [0,.25]){tone(d,410,145,.17,.22,"sawtooth",1100);tone(d+.012,610,230,.12,.08,"triangle");noise(d,.12,1150,.16);}break;
     case "sale":bell(0,987,.10);bell(.09,1480,.11);break;
-    case "trade":tone(0,660,880,.09,.11);tone(.08,988,1175,.14,.10);break;
+    case "trade":noise(0,.055,780,.11);break;
+    case "bag":noise(0,.14,1800,.11);noise(.13,.09,1100,.08);break;
     case "ice":bell(0,2050,.065);bell(.07,2470,.045);tone(.14,440,180,.11,.10);break;
     case "spray":noise(0,.32,2300,.25);break;
     case "pour":noise(0,.24,1150,.14);tone(.03,510,730,.09,.06);tone(.12,580,810,.09,.05);break;
@@ -169,8 +205,40 @@ function gameSound(kind){
 function soundSettings(){
   const song=songbook[musicLocation()],phase=daylightProgress()>=.68?"Evening":"Daytime";
   const sliders=Object.keys(soundPrefs).map(key=>'<label class="sound-level">'+(key==="music"?"Music":"Sound effects")+' <input type="range" min="0" max="100" value="'+soundPrefs[key]+'" data-sound-level="'+key+'"><output>'+soundPrefs[key]+'%</output></label>').join("");
-  showModal('<h2 id="dialog-title">Town radio</h2><p><strong>'+song[0]+'</strong> · '+phase+'</p><p>“'+song[1]+'<br>'+song[phase==="Evening"?5:4]+'”</p>'+sliders+'<button class="secondary" id="dismiss">Close</button>');
+  showModal('<h2 id="dialog-title">Town radio</h2><p><strong>'+song[0]+'</strong> · '+phase+'</p>'+sliders+'<button class="primary" id="listen-radio">Listen to Town Radio</button><button class="secondary" id="dismiss">Close</button>');
 }
+function musicAccent(name){
+  if(!mixer || radioStarted || !soundPrefs.music)return;
+  const context=mixer;
+  fetch("audio/"+name+".mp3").then(r=>r.arrayBuffer()).then(b=>context.decodeAudioData(b)).then(buffer=>{
+    if(radioStarted || document.hidden || context.state!=="running")return;
+    const src=context.createBufferSource();src.buffer=buffer;src.connect(scoreBus);src.start();src.onended=()=>src.disconnect();
+  }).catch(()=>{});
+}
+function beginRadio(opening=false){
+  if(radioStarted)return;
+  radioStarted=Date.now();ambientBed(null);changeScore("");
+  showModal('<h2 id="dialog-title">Town Radio</h2><section class="radio-player"></section><div class="actions"><button id="radio-return" class="primary">Back to game</button><a href="radio.html'+(opening?'#opening':'')+'" target="_blank" rel="noopener">Standalone player</a></div>');
+  radioPlayer=mountRadio(byId("modal-content").querySelector(".radio-player"),{opening,volume:soundPrefs.music/100});radioPlayer.play();
+}
+function endRadio(){
+  if(!radioStarted)return;
+  radioPlayer.audio.pause();
+  const elapsed=Date.now()-radioStarted;
+  function shift(obj,key){if(obj?.[key])obj[key]+=elapsed;}
+  shift(state,"ovenReady");
+  for(const plan of [...Object.values(state.plans),...Object.values(state.jobsToday??{})]){
+    shift(plan,"oven");shift(plan,"helperReady");shift(plan?.till,"arrival");
+  }
+  radioStarted=0;radioPlayer=null;save();openMixer();
+}
+document.addEventListener("close",event=>{if(event.target.id==="modal")endRadio();},true);
+document.addEventListener("click",event=>{
+  const id=event.target.closest("button")?.id;
+  if(id==="listen-radio")beginRadio();
+  if(id==="bakery-opening")beginRadio(true);
+  if(id==="radio-return"){byId("modal").close();endRadio();}
+});
 document.addEventListener("click",event=>{if(event.target.closest("button")?.id==="town-radio")soundSettings();});
 document.addEventListener("input",event=>{
   const key=event.target.dataset?.soundLevel;if(!Object.hasOwn(soundPrefs,key))return;

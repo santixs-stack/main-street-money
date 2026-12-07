@@ -420,6 +420,7 @@ function mountTown() {
 
   function tick(now) {
     if (!canvas.isConnected) return;
+    if(radioStarted){previous=now;townFrame=requestAnimationFrame(tick);return;}
     tickSound(now);
     const elapsed = Math.min(40, now - (previous ?? now));
     previous = now;

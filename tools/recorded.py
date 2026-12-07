@@ -50,13 +50,14 @@ def prepare(dest):
             bank[slot] = y / max(.02,np.max(abs(y)))
             if drums and sum(k.startswith(kind+'_') for k in bank)==2: break
     with tempfile.TemporaryDirectory() as tmp:
-        for i,path in enumerate(sorted(BASS.glob('YTK*'))):
+        for i,path in enumerate(sorted(BASS.glob('YTK*')) + sorted((BASS.parent/'Alto Sax').glob('YT*'))):
             wav=Path(tmp)/f'{i}.wav'
             subprocess.run(['afconvert','-f','WAVE','-d','LEI16@22050',str(path),str(wav)],check=True)
             with wave.open(str(wav)) as w:
                 y=np.frombuffer(w.readframes(w.getnframes()),'<i2').reshape(-1,w.getnchannels()).mean(axis=1)/32768
             midi=pitch(y)
-            if midi is not None:bank[f'bass_{midi}_{i%2}']=(y/max(.02,np.max(abs(y)))).astype('f4')
+            kind='bass' if path.parent==BASS else 'sax'
+            if midi is not None:bank[f'{kind}_{midi}_{i%2}']=(y/max(.02,np.max(abs(y)))).astype('f4')
     for kind in ('keys','wood','amp','bass','kick','snare','hat','shake'):
         assert any(k.startswith(kind+'_') for k in bank),kind
     np.savez(dest,**bank)
