@@ -222,7 +222,7 @@ function drawBookingCost(ctx) {
   ctx.strokeStyle = "#451823";
   ctx.fillStyle = bookingEffect.amount<0?"#a6f1ad":"#ff9290";
   const label = (bookingEffect.amount<0?"+":"−")+money(Math.abs(bookingEffect.amount));
-  const x = Math.min(780,Math.max(52,avatar.x)), y = Math.max(27,avatar.y-43-progress*24);
+  const x = Math.min(780,Math.max(52,avatar.x)), y = Math.max(27,avatar.y-standingHeight(avatar.y)-5-progress*24);
   ctx.strokeText(label,x,y);
   ctx.fillText(label,x,y);
   ctx.restore();

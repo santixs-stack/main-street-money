@@ -7,6 +7,20 @@ function locationKey(){
   if(insideHome)return extraRoom?(state.homeTier===3?"sunroom":"study"):null;
   return jobsite || civicRoom || districtArt[district];
 }
+// Standing height in backdrop pixels at floor y=300, gauged against the
+// painted doors, worktops, park gate and wash bay in each illustration.
+const venueStandingHeight={
+  cookies:148,lemonade:140,crafts:146,plants:142,
+  web:133,design:134,devices:132,shoes:132,
+  car:116,bike:151,dogs:105,yard:120,
+  bank:141,grocer:145,garden:124,workshop:123,study:139,sunroom:145
+};
+function standingHeight(floorY){
+  const base=venueStandingHeight[locationKey()];
+  if(!base)return insideHome?86:46;
+  const depth=Math.max(-120,Math.min(80,floorY-300));
+  return base*(1+depth*.00125);
+}
 function onStreet(){return !insideHome && !jobsite && !civicRoom;}
 const streetExit={id:"exit",name:"Back to town",x:54,y:352,box:[20,322,69,45]};
 function locationPlace(p,key=locationKey()){
