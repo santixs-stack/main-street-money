@@ -44,7 +44,7 @@ document.addEventListener("click",event=>{
   save();resetAvatar();openTown();announce("Welcome to your "+h.name.toLowerCase()+"!");
 });
 let extraRoom=false;
-const roomDoor={id:"room",name:"Study",x:780,y:269,box:[760,200,66,88]};
+const roomDoor={id:"room",name:"Study",x:778,y:320,box:[760,200,66,88]};
 const returnDoor={id:"return-room",name:"Kitchen",x:410,y:345,box:[358,320,102,65]};
 const officeDesk={id:"office",name:"Check stocks",x:234,y:222,box:[155,117,160,110]};
 function roomSpots(){

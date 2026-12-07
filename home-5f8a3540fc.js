@@ -1,15 +1,16 @@
 "use strict";
 const deliveryCost=700;
-const computerDesk={id:"computer",name:"Computer desk",x:535,y:204,box:[490,129,90,75]};
+const computerDesk={id:"computer",name:"Computer desk",x:667,y:264,box:[490,129,90,75]};
 const homeSpots=[
  computerDesk,
- {id:"paper",name:"Newspaper",x:399,y:210,box:[365,111,73,65]},
- {id:"wish",name:"Wish list",x:755,y:354,box:[711,318,90,49]},
- {id:"fridge",name:"Fridge",x:102,y:210,box:[65,86,78,130]},
- {id:"stove",name:"Stove & oven",x:246,y:211,box:[191,120,108,94]},
- {id:"phone",name:"Home phone",x:226,y:350,box:[175,260,107,89]},
- {id:"bed",name:"Bed",x:697,y:239,box:[631,102,134,142]},
- {id:"exit",name:"Front door",x:33,y:340,box:[0,270,68,80]}
+ {id:"paper",name:"Newspaper",x:334,y:263,box:[365,111,73,65]},
+ {id:"wish",name:"Wish list",x:712,y:326,box:[711,318,90,49]},
+ {id:"fridge",name:"Fridge",x:463,y:201,box:[65,86,78,130]},
+ {id:"stove",name:"Stove & oven",x:319,y:225,box:[191,120,108,94]},
+ {id:"phone",name:"Home phone",x:244,y:237,box:[175,260,107,89]},
+ {id:"bed",name:"Bed",x:697,y:328,box:[631,102,134,142]},
+ {id:"packing",name:"Packing table",x:430,y:308,box:[334,205,183,105]},
+ {id:"exit",name:"Front door",x:115,y:281,box:[0,270,68,80]}
 ];
 function lunchPlanner(){
   const food=state.foodToday;
@@ -94,6 +95,7 @@ function answerFrontDoor(visitor){
   announce(shoppers[p.till.orders%shoppers.length]+" came in. Meet them at the pickup counter.");
 }
 function homeVisit(place){
+  if(place.id==="packing"){if(tier("cookies")===1)homeBakery();else announce("Your work table is ready for packing orders.");return;}
   if(place.id==="computer"){
     if(place.studyBaking && !skilled("cookies")){studyMenu();return;}
     planner();return;
