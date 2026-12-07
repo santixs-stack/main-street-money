@@ -64,7 +64,7 @@ function productionWindow(id){
   const b=businesses[id],existing=state.inventory[id]??0;
   const sizes=[...new Set([existing,...(homeShift(id)?[6,12].filter(n=>n>=existing):[]),Math.max(existing,(id==="cookies"?16:Math.ceil(b.batch*.55))),...(id==="cookies"?[22]:[]),estimate(id,state.plans[id].price,"owner").capacity])].filter(n=>n>0);
   const msg=b.model==="inventory"?"You have "+existing+" on the shelf. How many do you want ready to sell?":"How much will you make today? Leftovers spoil when you close.";
-  npc(id==="lemonade" && homeShift(id)?"Squeeze a batch of lemonade":b.name,b.model==="inventory"?"Stockroom":"Ingredients",msg+" "+weatherFor(state.day).icon+" "+weatherFor(state.day).name+" today."+previousBatchNote(id),stationView(id,venues[id].stations[0][3])+sizes.map(size=>'<button class="primary" data-stock-size="'+size+'">'+size+' '+b.unit+' · Pay '+money((size-existing)*b.cost)+'</button>').join(""));
+  npc(id==="lemonade" && homeShift(id)?"Squeeze a batch of lemonade":b.name,b.model==="inventory"?"Stockroom":"Ingredients",msg+" "+weatherFor(state.day).icon+" "+weatherFor(state.day).name+" today."+previousBatchNote(id),stationView(id,id==="lemonade" && homeShift(id)?"counter-juicer":venues[id].stations[0][3])+sizes.map(size=>'<button class="primary" data-stock-size="'+size+'">'+size+' '+b.unit+' · Pay '+money((size-existing)*b.cost)+'</button>').join(""));
 }
 function shiftSummary(id){
   const p=state.plans[id],b=businesses[id],t=p.till;
