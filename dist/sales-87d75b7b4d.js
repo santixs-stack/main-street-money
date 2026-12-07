@@ -66,6 +66,7 @@ function walkReceipt(){
 }
 function finishOrder(id){
   const plan=state.plans[id],t=plan.till;
+  if(homeShift(id) && plan.admittedOrder!==t.orders)return;
   if(Date.now()<t.arrival+850){announce("Your next customer is coming.");return;}
   const count=orderSize(id,plan);
   if(count<=0)return;
@@ -91,7 +92,7 @@ function drawCustomers(ctx,id,step){
   const arrival=Math.min(1,Math.max(0,(now-t.arrival)/850));
   ctx.save();
   const lastShopper=!employeeSite && waitingAfterSellout(id);
-  if((step===2 && (!homeShift(id) || plan.phoneOrder===t.orders) && (id!=="cookies" || cookieTrayOnCounter(plan))) || lastShopper){
+  if((!homeShift(id) || plan.admittedOrder===t.orders) && ((step===2 && (!homeShift(id) || plan.phoneOrder===t.orders) && (id!=="cookies" || cookieTrayOnCounter(plan))) || lastShopper)){
     const px=x+(1-arrival)*(homeShift(id)?-52:820-x),py=y+(1-arrival)*(homeShift(id)?16:336-y);
     drawResident(ctx,px,py,customerLook(id,plan,t.orders),arrival<1?now:0,-1);
     if(id==="car"){
@@ -182,7 +183,7 @@ document.addEventListener("click",e=>{
     if(spot){openTown();walkTo(spot.x,spot.y,spot);}return;
   }
   if(b.id==="evening-home"){resetAvatar();openTown();return;}
-  if(b.id==="sold-out-reply" && waitingAfterSellout(jobsite)){
+  if(b.id==="sold-out-reply" && waitingAfterSellout(jobsite) && !doorPickup(jobsite)){
     state.plans[jobsite].till.answered=true;save();openTown();shiftSummary(jobsite);return;
   }
   if(b.id==="next-dog" && jobsite==="dogs" && state.plans.dogs?.till?.betweenWalks){

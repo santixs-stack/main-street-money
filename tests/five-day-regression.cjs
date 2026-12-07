@@ -11,7 +11,7 @@ let screen;render=()=>{};openTown=()=>byId("modal").close();showModal=s=>{screen
 function playShift(id,client=false){
  selectBusiness(id,client);clickD({book:id});assert(state.plans[id],"book "+id);const p=state.plans[id];
  for(let guard=0;state.work[id]!==3 && guard<160;guard++){
-  stepTime();const step=state.work[id]??0;if(pendingPickup(id)){visit({id:"phone"});clickD({takeOrder:id});}stationAction({id:"station"+step});
+  stepTime();const step=state.work[id]??0;if(pendingPickup(id)){visit({id:"phone"});clickD({takeOrder:id});}if(doorPickup(id)){visit({id:"exit"});stepTime();}stationAction({id:"station"+step});
   if(id==="dogs" && step===1 && !p.parkStop){clickD({mini:"calm"});clickD({mini:"walk"});}
   if(id==="cookies" && step===1 && state.ovenReady)clickD({mini:"pull"});
   if(id==="lemonade" && step===2 && p.till && (p.cups??0)<orderSize(id,p)){
@@ -27,7 +27,7 @@ function playShift(id,client=false){
   if(serviceWork[id])for(let j=0;j<3;j++)clickD({spot:String(j)});
   if(p.siteStage!=null){if(step===0)clickD({siteBrief:"1"});if(step===1)for(const q of websiteQuestions(state.siteJob))clickD({sitePick:String(q[1])});if(step===2)clickD({siteSubmit:"1"});}
  }
- assert.equal(state.work[id],3);if(waitingAfterSellout(id))clickD({},"sold-out-reply");
+ assert.equal(state.work[id],3);if(waitingAfterSellout(id)){if(doorPickup(id))visit({id:"exit"});clickD({},"sold-out-reply");}
 }
 function order(k,dir,qty){
  const before=state.cash;clickD({trade:String(dir),symbol:k});byId("trade-quantity").value=String(qty);byId("trade-quantity").oninput();assert(!byId("confirm-trade").disabled);assert.equal(state.cash,before);byId("confirm-trade").onclick();assert.equal(state.cash,before-dir*qty*state.prices[k]);
@@ -199,6 +199,18 @@ let tones=0;
 phoneAudio={state:"running",currentTime:1,createGain:()=>({gain:{setValueAtTime(){},linearRampToValueAtTime(){}},connect(){}}),createOscillator:()=>({frequency:{},connect(){},start(){tones++;},stop(){}})};
 ringForPickup();ringForPickup();assert.equal(tones,4);
 visit({id:"phone"});assert(screen.includes("Accept pickup order"));clickD({takeOrder:"cookies"});assert(!pendingPickup("cookies"));
+const homeOven=places().find(p=>p.id==="station1"),stove=homeSpots.find(p=>p.id==="stove");
+assert.deepEqual([homeOven.x,homeOven.y,homeOven.prop],[stove.x,stove.y,"stove"]);
+assert.equal(illustrationFor(homeOven)[0],illustrationFor(stove)[0]);
+assert.equal(places().filter(p=>p.prop==="oven" || p.prop==="stove" || p.id==="stove").length,1);
+for(const spot of places()){const [u,v]=spotAnchor(spot);assert.equal(isoPick(u,v-12)?.id,spot.id,"tap "+spot.id);}
+assert.equal(doorVisitor(),"cookies");
+const cashBefore=state.cash;
+stepTime();visit({id:"station2"});clickD({cookieBag:"add"});assert(!state.plans.cookies.bag);
+visit({id:"exit"});assert(insideHome);assert(!doorVisitor());stepTime();visit({id:"station2"});
+for(let i=0;i<orderSize("cookies",state.plans.cookies);i++)clickD({cookieBag:"add"});
+clickD({cookieBag:"give"});assert(state.cash>cashBefore);
+log("Front door admission, pickup payment and shared kitchen stove passed.");
 log("Licensed first-time owner reached home orders; table, oven, phone and wish list have distinct tap targets.");
 `,env);
 vm.runInContext(`
@@ -208,4 +220,14 @@ assert(screen.includes("My home bakery"));clickD({},"desk-baking");assert.equal(
 state.opened.design=true;state.licenses.design=true;selectBusiness("design");clickD({book:"design"});
 assert(deskShift());visit(computerDesk);assert(screen.includes("Take the brief"));clickD({review:"yes"});assert.equal(state.work.design,1);
 log("Day 2 bakery guidance, computer lessons, desk work and phone separation passed.");
+`,env);
+
+vm.runInContext(`
+state=newRun();resetAvatar();state.day=2;state.foodToday=null;
+const lunchCash=state.cash;clickD({},"order-food");assert.equal(doorVisitor(),"lunch");
+visit({id:"exit"});assert(insideHome && state.courierInside);assert(screen.includes("Take my lunch"));
+openTown();visit({id:"exit"});clickD({},"receive-lunch");clickD({},"receive-lunch");
+assert.equal(state.cash,lunchCash-deliveryCost);assert.equal(state.foodToday,"delivered");
+assert(!doorVisitor());visit({id:"exit"});assert(!insideHome);
+log("Lunch courier entered once, handed over lunch and left the door free for town.");
 `,env);

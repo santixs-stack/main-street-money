@@ -225,7 +225,13 @@ function backdrop(ctx,outdoor){
       if(jobsite==='dogs' && x>338 && x<393)continue;
       floorFace(ctx,x,y,1+pathRand()*4,1,2,'#8a764c42');
     }
-  }else if(insideHome){
+  }else if(insideHome && !extraRoom){
+    // Washable kitchen tiles, a runner for visitors and a quiet bedroom corner.
+    for(let row=0;row<4;row++)for(let col=0;col<12;col++)
+      floorFace(ctx,48+col*23,151+row*22,22,21,1,(row+col)%2?'#b7b8a0':'#d9d6b6');
+    floorFace(ctx,16,314,168,48,1,'#426b65');floorFace(ctx,22,319,156,38,2,'#88aaa0');
+    for(let x=31;x<169;x+=16)floorFace(ctx,x,322,3,32,3,'#e9ddbb');
+    floorFace(ctx,629,175,158,90,1,'#887d90');floorFace(ctx,636,181,144,78,2,'#c4acac');
     floorFace(ctx,265,264,275,65,1,'#996855');floorFace(ctx,273,269,259,55,2,'#d6aa78');
     for(let x=267;x<537;x+=5){
       floorFace(ctx,x,260,2,5,1,'#dbc699');floorFace(ctx,x,329,2,5,1,'#dbc699');
@@ -261,6 +267,7 @@ function homeProp(ctx,p){
     floorFace(ctx,x,y+12,56,28,2,p.id==='wish'?'#f8dda2':'#866b51');
     if(p.id==='delivery'&&state.foodToday==='ordered')box(13,14,25,16,19,2,wood);return;
   }
+  if(p.prop==='stove')p={...p,id:'stove'};
   if(p.id==='fridge'){box(-4,-6,50,36,63,0,['#dae9dc','#b6cfc2','#8ba69e']);box(31,30,3,3,15,22,wood);return;}
   box(-6,-5,67,34,24,0,wood);
   const colors=p.id==='stove'?['#667773','#364a46','#2f403c']:p.id==='paper'?['#fff1cf','#e6d4af','#beac8b']:['#798f91','#495e60','#344749'];
@@ -363,10 +370,10 @@ function makeIsoScene(ctx,outdoor){
     }
     const title=p.name.length>22?p.name.slice(0,21)+'…':p.name;
     const draw=(clock)=>{
-      if(!illustrated && jobsite==='cookies'&&p.prop)bakeryProp(sceneContext,p,state.work.cookies,clock);
+      if(!illustrated && jobsite==='cookies'&&p.prop && p.prop!=='stove')bakeryProp(sceneContext,p,state.work.cookies,clock);
       sceneContext.drawImage(tile,u-100,v-149,200,180);
       if(illustrated && jobsite==='cookies'){
-        if(p.prop==='oven' && (employeeSite?state.jobsToday?.cookies?.step===1 && state.jobsToday.cookies.oven:state.ovenReady || state.plans.cookies?.helperReady)){
+        if((p.prop==='oven' || p.prop==='stove') && (employeeSite?state.jobsToday?.cookies?.step===1 && state.jobsToday.cookies.oven:state.ovenReady || state.plans.cookies?.helperReady)){
           artOval(sceneContext,u-7,v-49,11,5,'#ffa43b88');
           for(let j=0;j<3;j++){const phase=(clock/1100+j/3)%1;artOval(sceneContext,u+8+phase*5,v-97-phase*13,2+phase,2,'#f1e6cd82');}
         }
@@ -382,8 +389,7 @@ function makeIsoScene(ctx,outdoor){
           }
         }
       }
-      if(insideHome && p.id==='delivery' && state.foodToday==='ordered')stamp(sceneContext,'lunchbag',u+3,v-6,24,26);
-      isoLabel(sceneContext,p.id==="phone" && jobsite==="cookies" && pendingPickup(jobsite)?"☎ Ringing":title,u,v+(jobsite?15:4));
+      isoLabel(sceneContext,p.id==="exit" && doorVisitor()?(state.foodToday==="ordered" && state.courierInside?"Lunch delivery":"Knock knock!") : p.id==="phone" && jobsite==="cookies" && pendingPickup(jobsite)?"☎ Ringing":title,u,v+(jobsite?15:4));
     };
     return {depth:v-2,draw};
   });
@@ -391,7 +397,7 @@ function makeIsoScene(ctx,outdoor){
     const extras=[];
     if(extraRoom && state.homeTier===3)extras.push(['sunroom',540,200,99,68]);
     if(!extraRoom && state.rewards?.tank)extras.push(['tank',600,157,63,54]);
-    if(!extraRoom && state.rewards?.bike)extras.push(['cycle',60,310,62,43]);
+    if(!extraRoom && state.rewards?.bike)extras.push(['cycle',48,180,54,38]);
     for(const [name,x,y,w,h] of extras){
       const [u,v]=scenePoint(x,y);
       props.push({depth:v,draw:()=>stamp(sceneContext,name,u,v,w,h)});
