@@ -62,9 +62,11 @@ function previousBatchNote(id){
 }
 function productionWindow(id){
   const b=businesses[id],existing=state.inventory[id]??0;
-  const sizes=[...new Set([existing,...(homeShift(id)?[6,12].filter(n=>n>=existing):[]),Math.max(existing,(id==="cookies"?16:Math.ceil(b.batch*.55))),...(id==="cookies"?[22]:[]),estimate(id,state.plans[id].price,"owner").capacity])].filter(n=>n>0);
+  const suggested=state.batchPlan?.[id];
+  const planned=suggested?.day===state.day && suggested.qty<=estimate(id,state.plans[id].price,"owner").capacity?suggested.qty:0;
+  const sizes=[...new Set([planned,existing,...(homeShift(id)?[6,12].filter(n=>n>=existing):[]),Math.max(existing,(id==="cookies"?16:Math.ceil(b.batch*.55))),...(id==="cookies"?[22]:[]),estimate(id,state.plans[id].price,"owner").capacity])].filter(n=>n>0);
   const msg=b.model==="inventory"?"You have "+existing+" on the shelf. How many do you want ready to sell?":"How much will you make today? Leftovers spoil when you close.";
-  npc(id==="lemonade" && homeShift(id)?"Squeeze a batch of lemonade":b.name,b.model==="inventory"?"Stockroom":"Ingredients",msg+" "+weatherFor(state.day).icon+" "+weatherFor(state.day).name+" today."+previousBatchNote(id),stationView(id,id==="lemonade" && homeShift(id)?"counter-juicer":venues[id].stations[0][3])+sizes.map(size=>'<button class="primary" data-stock-size="'+size+'">'+size+' '+b.unit+' · Pay '+money((size-existing)*b.cost)+'</button>').join(""));
+  npc(id==="lemonade" && homeShift(id)?"Squeeze a batch of lemonade":b.name,b.model==="inventory"?"Stockroom":"Ingredients",msg+" "+weatherFor(state.day).icon+" "+weatherFor(state.day).name+" today."+previousBatchNote(id),stationView(id,id==="lemonade" && homeShift(id)?"counter-juicer":venues[id].stations[0][3])+sizes.map(size=>'<button class="primary" data-stock-size="'+size+'">'+size+' '+b.unit+(size===planned?' · Your plan':'')+' · Pay '+money((size-existing)*b.cost)+'</button>').join(""));
 }
 function shiftSummary(id){
   const p=state.plans[id],b=businesses[id],t=p.till;
@@ -152,7 +154,11 @@ function bikeWindow(p,step){
   const button=(key,label)=>'<button class="primary" data-bike="'+key+'">'+label+'</button>';
   const leave='<button class="secondary" data-bike="leave">End shift early</button>';
   if(riderNeedsGreeting(p,step)){
-    npc("Meet your rider",rider,"Hi! Could you wash my bike?",button("greet","Greet rider and take bike")+leave);return;
+    const phase=state.day%7;
+    const greeting=rider==="Maya" && phase===4?"Could you wash my bike? My little brother and I are riding in Saturday’s parade.":
+      rider==="Maya" && phase===6?(state.mayaWashDay<state.day?"You washed my bike before! I brought my little brother to the parade today.":"We just rode in the parade! Could you wash my muddy bike?"):
+      rider==="Sam" && phase===6?"My sister Maya rode with me! Can you get the mud off my wheels?":"Hi! Could you wash my bike?";
+    npc("Meet your rider",rider,greeting,button("greet","Greet rider and take bike")+leave);return;
   }
   if(step===0){
     const level=p.bucketPumps??0;
@@ -210,6 +216,7 @@ document.addEventListener("click",event=>{
   }else if(step===1 && key==="ready" && p.rinsed===7){
     delete p.rinsed;delete p.spots;
   }else if(step!==2 || key!=="return")return;
+  if(step===2 && customerLook("bike",p,p.till?.orders??0)==="Maya")state.mayaWashDay=state.day;
   if(employeeSite){
     if(step===2){finishPaidJob("bike",p);return;}
     animateJob("bike",step);p.step++;save();openTown();announce(jobs.bike.steps[p.step]);return;

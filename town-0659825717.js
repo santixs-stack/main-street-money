@@ -623,6 +623,10 @@ function paintTraffic(ctx,now,actors){
     {kind:"bike",speed:29,start:583,lane:300,color:"#e0b34e"},
     {kind:"car",speed:-44,start:218,lane:254,color:"#7c91b6"}
   ];
+  if(paradeDay(state.day) && daylightProgress()<1){
+    for(const [i,start] of [390,324,266,194].entries())
+      roadVehicles.push({kind:"bike",speed:29,start,lane:302+i%2*9,parade:i+1});
+  }
   const loop=1330;
   for(const vehicle of roadVehicles){
     const position=vehicle.start+district*209+now*.001*vehicle.speed;
@@ -632,6 +636,11 @@ function paintTraffic(ctx,now,actors){
     const scale=(vehicle.lane<270?1.08:1.2)*(vehicle.kind==="truck"?1.2:1);
     actors.push({depth:v,draw:()=>{ctx.save();ctx.translate(u,v);ctx.scale(Math.sign(vehicle.speed)*scale,scale);
     const art=vehicle.kind==='bike'?'cyclist':vehicle.kind==='truck'?'truck':vehicle.speed>0?'hatch':'wagon';
+    if(vehicle.parade){
+      ctx.strokeStyle="#58473e";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(-14,-12);ctx.lineTo(-14,-42);ctx.stroke();
+      artPoly(ctx,[[-14,-42],[-25,-40],[-14,-36]],["#cf634d","#e5b540","#6194a7","#83a467"][vehicle.parade-1]);
+      if(vehicle.parade===2)ctx.scale(.83,.83);
+    }
     if(stamp(ctx,art,0,3,vehicle.kind==='bike'?49:97,vehicle.kind==='bike'?41:56)){ctx.restore();return;}
     if(vehicle.kind==="car"){
       workItem(ctx,"car",vehicle.speed>0?1:3,2,7);

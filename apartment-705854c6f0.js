@@ -88,7 +88,7 @@ function kitchenDrink(ctx,x,y,pitcher,iced,level=1){
   ctx.clip();stamp(ctx,key+(iced?"-full":"-juice"),u,v,w,h);ctx.restore();
 }
 // Pane masks follow the apartment illustration, leaving the sash and curtains visible.
-function paintNightWindow(ctx){
+function clipApartmentWindow(ctx){
   ctx.save();ctx.beginPath();
   for(const pane of [
     [[585,29],[625,45],[625,90],[585,75]],
@@ -99,6 +99,9 @@ function paintNightWindow(ctx){
     pane.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();
   }
   ctx.clip();
+}
+function paintNightWindow(ctx){
+  clipApartmentWindow(ctx);
   const sky=ctx.createLinearGradient(0,29,0,149);
   sky.addColorStop(0,"#182444");sky.addColorStop(.65,"#38476a");sky.addColorStop(1,"#716982");
   ctx.fillStyle=sky;ctx.fillRect(583,27,81,136);
@@ -149,6 +152,14 @@ function apartmentScene(ctx){
   }
   return (target,clock,actors)=>{
     const evening=Math.min(1,Math.max(0,(daylightProgress()-apartmentDuskStart)/(1-apartmentDuskStart)));
+    if(room && paradeDay(state.day) && daylightProgress()<1){
+      clipApartmentWindow(target);
+      for(const [i,offset] of [0,21,38].entries()){
+        const x=568+(clock*.016+offset)%127;
+        stamp(target,"cyclist",x,122+(x-585)*.38,i===1?13:17,i===1?11:14);
+      }
+      target.restore();
+    }
     if(evening>0 && room){
       target.save();target.globalAlpha=evening;
       paintNightWindow(target);
