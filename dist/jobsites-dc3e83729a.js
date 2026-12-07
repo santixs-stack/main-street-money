@@ -140,10 +140,11 @@ function paintPip(ctx,progress){
   const withPlayer=progress===1||progress===2;
   const dir=withPlayer ? avatar.facing : 1;
   const stand=sceneFixtures.dogs[home?"porch":"gate"];
-  const x=withPlayer ? avatar.x-dir*25 : stand[4]+16;
+  const scale=standingHeight(withPlayer?avatar.y:stand[5])/68;
+  const x=withPlayer ? avatar.x-dir*25*scale : stand[4]+16;
   const y=withPlayer ? avatar.y+7 : stand[5]+3;
-  if(withPlayer){ctx.strokeStyle="#6c493d";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(avatar.x-dir*7,avatar.y-10);ctx.lineTo(x+dir*8,y-9);ctx.stroke();}
-  ctx.save();ctx.translate(Math.round(x),Math.round(y));ctx.scale(dir,1);
+  if(withPlayer){ctx.strokeStyle="#6c493d";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(avatar.x-dir*7*scale,avatar.y-26*scale);ctx.lineTo(x+dir*8*scale,y-9*scale);ctx.stroke();}
+  ctx.save();ctx.translate(Math.round(x),Math.round(y));ctx.scale(dir*scale,scale);
   const rect=(a,b,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(a,b,w,h);};
   const gait=withPlayer && avatar.step?Math.floor(avatar.step/100)%2*2:0;
   if(stamp(ctx,'dog'+((dogIndex%4)*2+(gait?1:0)),0,2,36,26)){ctx.restore();return;}

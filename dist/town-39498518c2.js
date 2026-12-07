@@ -197,7 +197,7 @@ function npc(title, speaker, line, actions) {
     const brush=portrait.getContext("2d");
     if(brush){
       brush.scale(3,3);
-      drawResident(brush,18,43,name,0,1);
+      drawResident(brush,18,43,name,0,1,63);
       byId("modal-content").prepend(portrait);
     }
   }
@@ -568,10 +568,11 @@ function drawHandItem(ctx,item,x,y){
 function sprite(ctx,x,y,shirt,hair,step,facing,carried){
   const frame=step?[1,0,2,0][Math.floor(step/115)%4]:0;
   const base=avatar.back?3:0,body=illustrations.get("hero"+(base+frame));
-  if(!body){paintPerson(ctx,x,y,shirt,hair,step,facing);return;}
+  const height=standingHeight(avatar.y);
+  if(!body){ctx.save();ctx.translate(x,y);ctx.scale(height/42,height/42);paintPerson(ctx,0,0,shirt,hair,step,facing);ctx.restore();return;}
   ctx.save();ctx.translate(x,y);ctx.scale(facing<0?-1:1,1);
-  artOval(ctx,1,1,9,2.5,'#29362f55');
-  const height=insideHome?86:onStreet()?46:68,scale=height/body.naturalHeight;
+  artOval(ctx,1,1,height*.115,height*.032,'#29362f55');
+  const scale=height/body.naturalHeight;
   ctx.scale(scale,scale);ctx.imageSmoothingEnabled=false;
   const w=body.naturalWidth,h=body.naturalHeight,pose=carried && illustrations.get("hero"+(base+2));
   if(!pose){ctx.drawImage(body,-w/2,-h);ctx.restore();return;}

@@ -251,6 +251,10 @@ function workItem(ctx,id,index,step,mask=0,detail=false){
     ctx.fillStyle="#fff";ctx.font="bold 8px sans-serif";ctx.textAlign="center";ctx.fillText((mask&(1<<i))?"✓":String(i+1),x,-36);
   }
 }
+function drawServiceItem(ctx,id,order,step,spots,y){
+  const scale=standingHeight(y)*({car:2.05,bike:1.12,shoes:.35,yard:.95}[id]??1)/110;
+  ctx.save();ctx.scale(scale,scale);workItem(ctx,id,order,step,spots);ctx.restore();
+}
 function drawShiftScene(ctx,id,step){
   const p=state.plans[id],b=businesses[id],t=p?.till;
   if(id==="dogs")return;
@@ -261,27 +265,27 @@ function drawShiftScene(ctx,id,step){
     const [a,b]=scenePoint(x,y),[c,d]=scenePoint(anchor[1],anchor[2]);
     ctx.save();ctx.translate(a-c-x+anchor[1],b-d-y+anchor[2]);
     drawResident(ctx,x+49,y-7,"Lee",p.helperReady?Date.now():0,-1);
-    ctx.font="bold 13px monospace";ctx.fillStyle="#233d35";ctx.fillText("Lee",x+37,y-48);ctx.restore();
+    ctx.font="bold 13px monospace";ctx.fillStyle="#233d35";ctx.fillText("Lee",x+37,y-standingHeight(y)-16);ctx.restore();
   }
   if(id==="car" && p?.staff==="machine"){
-    const [,x,y]=stations[2];ctx.save();ctx.translate(x,y-37);workItem(ctx,id,0,1,0);
+    const [,x,y]=stations[2];ctx.save();ctx.translate(x,y);drawServiceItem(ctx,id,0,1,0,y);
     ctx.strokeStyle="#a8dcf1";ctx.lineWidth=2;
     for(let i=0;i<8;i++){const v=(Date.now()/25+i*9)%32;ctx.beginPath();ctx.moveTo(-37+i*10,-50+v);ctx.lineTo(-40+i*10,-45+v);ctx.stroke();}ctx.restore();
   }
   if(serviceWork[id] && p?.staff==="owner"){
     const order=t?.orders??0;
     const [,x,y]=stations[Math.min(2,step)];
-    ctx.save();ctx.translate(x,y-52);
+    ctx.save();ctx.translate(x,y);
     if(step<3){
       const arrival=step===0 ? Math.max(0,1-(Date.now()-(t?.arrival??jobEnteredAt))/850):0;
       ctx.translate(arrival*(830-x),0);
-      workItem(ctx,id,order,step,p.spots??0);
-      drawResident(ctx,62,0,customerLook(id,p,order),arrival?Date.now():0,-1);
+      drawServiceItem(ctx,id,order,step,p.spots??0,y);
+      drawResident(ctx,62,0,customerLook(id,p,order),arrival?Date.now():0,-1,standingHeight(y)*1.04);
     }
     ctx.restore();
     if(t?.last && Date.now()-t.last.time<850){
-      const [,tx,ty]=stations[2];ctx.save();ctx.translate(tx+(Date.now()-t.last.time)*.19,ty-48);
-      workItem(ctx,id,order-1,2,7);drawResident(ctx,52,0,customerLook(id,p,order-1),Date.now(),1);ctx.restore();
+      const [,tx,ty]=stations[2];ctx.save();ctx.translate(tx+(Date.now()-t.last.time)*.19,ty);
+      drawServiceItem(ctx,id,order-1,2,7,ty);drawResident(ctx,52,0,customerLook(id,p,order-1),Date.now(),1,standingHeight(ty)*1.04);ctx.restore();
     }
   }
   if(b.model==="service" || id==="cookies" || (id==="lemonade" && homeShift(id)))return;

@@ -96,17 +96,17 @@ const residents = {
   Lee:   ["#506d97","#67616a","#cc9974","curls","stripes","he"],
   Fern:  ["#a65145","#775440","#bc8a63","bun","apron","she"]
 };
-function drawResident(ctx,x,y,name,step,facing) {
+function drawResident(ctx,x,y,name,step,facing,height=insideHome && !extraRoom?78:standingHeight(y)*1.04) {
   const keys=Object.keys(residents);
   const index=Array.from(name).reduce((sum,c)=>sum+c.charCodeAt(0),0)%keys.length;
   const person=residents[name]??residents[keys[index]];
   const identity=(residents[name]?name:keys[index]).toLowerCase();
   ctx.save();ctx.translate(x,y);ctx.scale(facing<0?-1:1,1);
   const bob=step?Math.abs(Math.sin(step/120))*1.6:0;
-  const drawn=stamp(ctx,identity,0,-bob,insideHome?62:50,insideHome?78:63);
+  const drawn=stamp(ctx,identity,0,-bob,height*1.2,height);
   ctx.restore();
   if(drawn)return;
-  paintPerson(ctx,x,y,person[0],person[1],step,facing,person);
+  ctx.save();ctx.translate(x,y);ctx.scale(height/42,height/42);paintPerson(ctx,0,0,person[0],person[1],step,facing,person);ctx.restore();
 }
 function paintPerson(ctx,x,y,shirt,hair,step,facing,person){
   ctx.save();ctx.translate(Math.round(x),Math.round(y));ctx.scale(facing<0?-1:1,1);
