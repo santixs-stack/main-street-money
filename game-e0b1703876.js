@@ -661,6 +661,14 @@ function shopPrice(id){
   const saved=state.shopPrices?.[id];
   return businesses[id].prices.includes(saved)?saved:businesses[id].standard;
 }
+function hiringHint(){
+  const shifts=Math.max(0,HIRE_SHIFTS-state.ownerShifts);
+  const cash=Math.max(0,HIRE_CASH-state.cash);
+  const goals=[];
+  if(shifts)goals.push("finish "+shifts+" more owner shift"+(shifts===1?"":"s"));
+  if(cash)goals.push("save "+money(cash)+" more");
+  return "To hire, "+goals.join(" and ")+"."+(shifts?" A full shift with a sale at any business counts when you sleep.":"");
+}
 function renderBusiness() {
   const business = businesses[selected];
   const booking = state.plans[selected];
@@ -688,7 +696,7 @@ function renderBusiness() {
     ${state.shopBill?actionButton(businesses[state.shopBill.id].name+" bill · "+money(state.shopBill.cost),"read-shop-bill"):""}
     <p class="muted">${shiftStatus()}</p>
     ${permitDue(selected) ? "" : blockedStartup(selected) ? startupPanel(selected) : booking?.till ? `<div class="plan"><h3>${business.name}</h3><p>${shiftCaption(selected,state.work[selected]??0)}</p><p>Prices are set for this shift. Return to the jobsite to serve customers.</p><button class="secondary" id="go-work">Enter jobsite</button></div>` : `<div class="plan">
-      <div class="staff-picker"><label for="staff">Who works the shift? <select id="staff"><option value="owner" ${staff === "owner" ? "selected" : ""} ${busy ? "disabled" : ""}>${busy ? (ownerLimit() ? "You · schedule full" : "You · eat lunch first") : "You · no wage"}</option>${selected==="car"?'<option value="machine" '+(staff==="machine"?"selected":"")+'>Automatic wash · $8 per shift</option>':""}<option value="worker" ${staff === "worker" ? "selected" : ""} ${workerAllowed ? "" : "disabled"}>Hire a worker · ${money(WORKER_PAY)}</option></select></label><p class="hint">${!buildingSite && maxWorkerProfit<0?"Even a sellout with a worker would lose "+money(-maxWorkerProfit)+" this shift. ":""}${selected==="car"?"Automatic mode takes zero personal shifts. You pay $8 even if nobody comes. ":""}Workers earn ${money(HOURLY_WAGE)} an hour for ${SHIFT_HOURS} hours, even on a slow day.</p>${buildingSite ? "<p class='hint'>The client needs you for each review.</p>" : workerAllowed ? "" : `<p class="hint">Hiring opens after ${HIRE_SHIFTS} owner shifts and ${money(HIRE_CASH)} cash. Shifts finished: ${state.ownerShifts}.</p>`}</div>
+      <div class="staff-picker"><label for="staff">Who works the shift? <select id="staff" ${!workerAllowed && !buildingSite?'aria-describedby="hiring-hint"':""}><option value="owner" ${staff === "owner" ? "selected" : ""} ${busy ? "disabled" : ""}>${busy ? (ownerLimit() ? "You · schedule full" : "You · eat lunch first") : "You · no wage"}</option>${selected==="car"?'<option value="machine" '+(staff==="machine"?"selected":"")+'>Automatic wash · $8 per shift</option>':""}<option value="worker" ${staff === "worker" ? "selected" : ""} ${workerAllowed ? "" : "disabled"}>Hire a worker · ${money(WORKER_PAY)}</option></select></label>${!workerAllowed && !buildingSite?'<p class="hint" id="hiring-hint"><strong>'+hiringHint()+'</strong></p>':""}<p class="hint">${!buildingSite && maxWorkerProfit<0?"Even a sellout with a worker would lose "+money(-maxWorkerProfit)+" this shift. ":""}${selected==="car"?"Automatic mode takes zero personal shifts. You pay $8 even if nobody comes. ":""}Workers earn ${money(HOURLY_WAGE)} an hour for ${SHIFT_HOURS} hours, even on a slow day.</p>${buildingSite ? "<p class='hint'>The client needs you for each review.</p>" : ""}</div>
       <div class="plan-top"><h3>${business.name}</h3>${project && selected==="web" ? "<strong>"+money(project.budget)+" website project</strong>" : `<label for="price">Price each <select id="price">${business.prices.map(value => '<option value="' + value + '"' + (value === price ? " selected" : "") + '>' + money(value) + '</option>').join("")}</select></label>`}</div>
       <p class="hint">${business.description}</p>
       ${business.tech ? `<div class="staff-picker project-box">${project ? `<h3>${project.name}</h3><p class="hint">${project.task}</p><p class="hint">${project.units} ${business.unit} ${selected==="web"?"across three personal shifts. Plan the site, connect the pages, then test and launch. Collect "+money(project.budget)+" at launch.":"at "+money(price)+" each. Budget "+money(project.budget)+"."}</p><button class="secondary" id="walk-ins">Switch to regular orders</button>` : '<p class="hint">Take regular orders or quote a project for a client.</p><button class="secondary" id="open-clients">See client projects</button>'}</div>` : ""}
