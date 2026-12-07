@@ -17,9 +17,24 @@ function dayDemand(id,price,client){
 function waitingAfterSellout(id){
   if(id!=="cookies" && id!=="lemonade")return false;
   const plan=state.plans[id],capacity=plan?.batch??businesses[id].batch;
-  return Boolean(plan?.till && !plan.till.answered && plan.till.sold===capacity-(plan.waste??0) && requestedUnits(id,plan.price,false)>plan.till.sold);
+  return Boolean(plan?.till && !plan.till.answered && plan.till.sold+(plan.till.gifts??0)===capacity-(plan.waste??0) && requestedUnits(id,plan.price,false)>plan.till.sold+(plan.till.short??0));
+}
+function cookiesLeft(p){
+  return Math.max(0,(p.batch??28)-(p.waste??0)-(p.till?.sold??0)-(p.till?.gifts??0));
+}
+function settleCookieBag(p,requested){
+  const t=p.till,packed=p.bag??requested,paid=Math.min(requested,packed);
+  const extra=packed-paid,missing=requested-paid;
+  t.requestedTarget??=t.target;
+  t.gifts=(t.gifts??0)+extra;
+  t.short=(t.short??0)+missing;
+  t.target=Math.min(t.requestedTarget-t.short,t.sold+cookiesLeft(p));
+  delete p.bag;
+  const reaction=extra?"“A free cookie! Thanks for the treat!”":missing && !paid?"“My bag is empty! Please take the whole order off my bill.”":missing?"“Oh, I ordered "+requested+" and only got "+paid+". Could you take the missing cookies off my bill?”":"";
+  return {paid,reaction};
 }
 function cookieFeedback(result){
+  if(result.gifts || result.short)return "You sold "+result.sold+" cookies, gave away "+(result.gifts??0)+" and had "+result.leftover+" left. Customers only paid for cookies they ordered and received.";
   if(!result.sold && !result.leftover && result.equipment && !result.operatingFee)return "You bought the baking equipment. Your first selling shift is still ahead.";
   if(result.extraWanted)return "You sold every cookie. Customers wanted "+result.extraWanted+" more.";
   if(result.leftover)return "You sold "+result.sold+" cookies and had "+result.leftover+" left.";
@@ -69,18 +84,20 @@ function finishOrder(id,atDoor=false){
   const plan=state.plans[id],t=plan.till;
   if(homeShift(id) && plan.admittedOrder!==t.orders)return;
   if(!homeShift(id) && Date.now()<t.arrival+850){announce("Your next customer is coming.");return;}
-  const count=orderSize(id,plan);
+  let count=orderSize(id,plan);
   if(count<=0)return;
   if(homeShift(id)){
     if(!atDoor){plan.parcelOrder=t.orders;save();openTown();return;}
     if(!inApartment() || plan.parcelOrder!==t.orders)return;
-    delete plan.parcelOrder;delete plan.bag;delete plan.greetedAt;
+    delete plan.parcelOrder;delete plan.greetedAt;
   }
+  const cookie=id==="cookies"?settleCookieBag(plan,count):null;
+  if(cookie)count=cookie.paid;
   const amount=id==="web" && plan.client ? clientFor("web").budget : count*plan.price;
   animateJob(id,2,"handoff");
   if(id==="bike")riderHandoff(plan);
   t.sold+=count;t.orders++;state.cash+=amount;
-  t.last={amount,count,time:Date.now()};t.arrival=Date.now();
+  t.last={amount,count,reaction:cookie?.reaction,time:Date.now()};t.arrival=Date.now();
   state.work[id]=t.sold===t.target?3:businesses[id].model==="service"?0:2;
   if(id==="dogs")t.betweenWalks=t.sold<t.target;
   delete plan.parkStop;
@@ -88,7 +105,7 @@ function finishOrder(id,atDoor=false){
   actionMotion("sale","Customer paid");
   if(id==="dogs"){walkReceipt();return;}
   if(state.work[id]===3 && !waitingAfterSellout(id)){if(id!=="bike")shiftSummary(id);return;}
-  announce(count+" × "+money(plan.price)+" = "+money(amount)+". Paid into your wallet.");
+  announce((cookie?.reaction?cookie.reaction+" ":"")+count+" × "+money(plan.price)+" = "+money(amount)+". Paid into your wallet.");
 }
 const bakeryCustomerOffset=106;
 function drawCustomers(ctx,id,step){
@@ -139,7 +156,7 @@ function shiftCaption(id,step){
   if(id==="dogs" && t.betweenWalks)return tally+" · Visit the leash gate when you want another walk.";
   if(waitingAfterSellout(id))return "Sold out · Talk to the last shopper at the counter.";
   if(step===3)return tally+" · Done for today";
-  if(step===2 && businesses[id].model!=="service")return tally+" · "+(id==="cookies" ? (p.batch??28)-(p.waste??0)-t.sold+" cookies on tray · " : "")+"Hand over "+orderSize(id,p)+" at the counter";
+  if(step===2 && businesses[id].model!=="service")return tally+" · "+(id==="cookies" ? cookiesLeft(p)+" cookies on tray · " : "")+"Hand over "+orderSize(id,p)+" at the counter";
   return tally;
 }
 function quickOffer(id){

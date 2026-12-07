@@ -87,11 +87,12 @@ clickD({},"kit-cookies");assert(!state.opened.cookies);
 clickD({jobVisit:"cookies"});clickD({},"take-job");assert.equal(ownerCount(),1);
 stationAction({id:"station0"});stationAction({id:"station1"});stepTime();stationAction({id:"station1"});clickD({mini:"pull"});
 stationAction({id:"station2"});assert(state.jobsToday.cookies.trayPlaced);
-for(const qty of [3,2,4]){
+for(const qty of [4,1,4]){
  stepTime();stationAction({id:"station2"});clickD({cookieBag:"give"});assert.equal(state.cash,cash);
  for(let i=0;i<qty;i++)clickD({cookieBag:"add"});
  state=load();clickD({cookieBag:"give"});
 }
+assert.equal(state.jobsToday.cookies.till.gifts,1);assert.equal(state.jobsToday.cookies.till.short,1);assert.equal(state.jobsToday.cookies.till.sold,8);
 stationAction({id:"station2"});assert.equal(state.cash,cash+3000);assert.equal(skillLevel("baking"),1);
 clickD({},"town-bed");assert.equal(state.log[0].businesses.length,0);assert(state.log[0].townActions.some(a=>a.amount===3000));
 state=load();assert.equal(skillLevel("baking"),1);clickD({},"license-cookies");clickD({},"kit-cookies");assert(setupDue("cookies"));visit({id:"box-cookies"});assert(!setupDue("cookies"));const paid=state.cash;clickD({},"kit-cookies");assert.equal(state.cash,paid);
@@ -221,11 +222,12 @@ assert.equal(doorVisitor(),"cookies");
 const cashBefore=state.cash;
 stepTime();visit({id:"station2"});clickD({cookieBag:"add"});assert(!state.plans.cookies.bag);
 visit({id:"exit"});assert(insideHome);assert(!doorVisitor());stepTime();visit({id:"station2"});
-for(let i=0;i<orderSize("cookies",state.plans.cookies);i++)clickD({cookieBag:"add"});
+const packedOrder=orderSize("cookies",state.plans.cookies)-1;
+for(let i=0;i<packedOrder;i++)clickD({cookieBag:"add"});
 clickD({cookieBag:"give"});assert.equal(state.cash,cashBefore);assert.equal(waitingAtDoor(),"cookies");
 const orderBefore=state.plans.cookies.till.orders;state=load();
 assert.equal(state.plans.cookies.parcelOrder,orderBefore);
-visit({id:"exit"});assert(state.cash>cashBefore);assert.equal(state.plans.cookies.till.orders,orderBefore+1);
+visit({id:"exit"});assert.equal(state.cash,cashBefore+packedOrder*state.plans.cookies.price);assert.equal(state.plans.cookies.till.short,1);assert.equal(state.plans.cookies.till.orders,orderBefore+1);
 const paidOnce=state.cash;visit({id:"exit"});assert.equal(state.cash,paidOnce);
 log("Front door admission, pickup payment and shared kitchen stove passed.");
 log("Licensed first-time owner reached home orders; table, oven, phone and wish list have distinct tap targets.");

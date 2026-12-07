@@ -58,7 +58,7 @@ function previousBatchNote(id){
   const previous=state.lastShopShift?.[id]??state.log.flatMap(e=>(e.businesses??[]).filter(r=>r.id===id).map(r=>({...r,day:e.day})))[0];
   if(!previous)return " This is your first batch. Start small and learn from today’s customers.";
   const missed=previous.extraWanted??Math.max(0,(previous.demand??previous.sold)-previous.sold);
-  return " Last time (day "+previous.day+(previous.weather?", "+previous.weather:"")+"): made "+(previous.sold+previous.leftover+(previous.waste??0))+", sold "+previous.sold+", left over "+previous.leftover+", unfilled demand "+missed+" "+businesses[id].unit+"."+(previous.unitPrice?" Price was "+money(previous.unitPrice)+" each.":"")+" Today may be different. Compare the weather and your price before choosing.";
+  return " Last time (day "+previous.day+(previous.weather?", "+previous.weather:"")+"): made "+(previous.sold+(previous.gifts??0)+previous.leftover+(previous.waste??0))+", sold "+previous.sold+", left over "+previous.leftover+", unfilled demand "+missed+" "+businesses[id].unit+"."+(previous.unitPrice?" Price was "+money(previous.unitPrice)+" each.":"")+" Today may be different. Compare the weather and your price before choosing.";
 }
 function productionWindow(id){
   const b=businesses[id],existing=state.inventory[id]??0;
@@ -75,9 +75,9 @@ function shiftSummary(id){
   }
   const terms=estimate(id,p.price,p.staff,state.meal,p.client);
   const r=businessOutcome(b,terms,p.price,t.sold,p.materialSpend);
-  r.leftover=Math.max(0,r.leftover-(p.waste??0));
+  r.leftover=Math.max(0,r.leftover-(p.waste??0)-(t.gifts??0));
   const cost=businessFinance(r).costs;
-  let message=t.sold+" "+b.unit+" · Sales "+money(r.sales)+" · Costs "+money(cost)+". ";
+  let message=(t.last?.reaction?t.last.reaction+" ":"")+t.sold+" "+b.unit+" · Sales "+money(r.sales)+" · Costs "+money(cost)+". ";
   message+=r.profit<0?"You lost "+money(-r.profit)+".":"You kept "+money(r.profit)+" in profit.";
   if(p.siteStage!=null && state.siteJob?.delivered){
     const project=websiteProjectSummary({...r,equipment:terms.setup});
@@ -87,7 +87,8 @@ function shiftSummary(id){
   if(b.model==="batch"){
     const extra=Math.max(0,requestedUnits(id,p.price,false)-terms.capacity+(p.waste??0));
     if(p.waste)message+=" "+p.waste+" "+b.unit+(id==="cookies"?" burned.":" spilled.");
-    message+=r.leftover?" "+r.leftover+" "+b.unit+" left over. Try a smaller batch next time.":extra?" You sold out. Customers wanted "+extra+" more.":" You made exactly enough!";
+    if(t.gifts || t.short)message+=" "+(t.gifts??0)+" free cookies, "+(t.short??0)+" missing, "+r.leftover+" left over.";
+    else message+=r.leftover?" "+r.leftover+" "+b.unit+" left over. Try a smaller batch next time.":extra?" You sold out. Customers wanted "+extra+" more.":" You made exactly enough!";
   }
   if(inApartment() && kitchenTools[id] && homeShift(id) && counterTool()===id){
     npc("Shift complete!",b.name,message+" Put the "+kitchenTools[id]+" in the kitchen cupboard to clear the counter.",actionButton("Walk to the cupboard","cleanup-counter"));return;
@@ -443,7 +444,7 @@ function drawShiftScene(ctx,id,step){
     }
   }
   if(b.model==="service" || id==="cookies" || (id==="lemonade" && homeShift(id)))return;
-  const remaining=t?Math.max(0,(p.batch??b.batch)-(p.waste??0)-t.sold):(state.inventory[id]??0);
+  const remaining=t?Math.max(0,(p.batch??b.batch)-(p.waste??0)-(t.gifts??0)-t.sold):(state.inventory[id]??0);
   const [,x,y]=stations[2];ctx.save();ctx.translate(x-43,y-78);
   if(id==="lemonade"){
     kitchenDrink(ctx,0,4,true,step>=2,remaining/(p?.batch??b.batch));
