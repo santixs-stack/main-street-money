@@ -122,8 +122,20 @@ function finishHelper(id){
 function bikeShift(){
   return employeeSite?state.jobsToday?.bike:state.plans.bike;
 }
+const riderFarewells=["Those wheels shine!","Ready for the trail!","Thanks for the wash!","Good as new!","Look at those spokes!","That’s my ride!","So shiny. Thanks!","See you next time!"];
+const riderExitTime=3600;
+function leavingRider(p){
+  const exit=p?.riderExit;
+  return exit && Date.now()-exit.at<riderExitTime?exit:null;
+}
+function riderHandoff(p){
+  const order=p.till?.orders??0;
+  const who=customerLook("bike",p,order);
+  p.riderExit={who,at:Date.now(),line:riderFarewells[order%riderFarewells.length]};
+  if(who==="Maya")state.mayaWashDay=state.day;
+}
 function riderNeedsGreeting(p,step){
-  return step===0 && p && p.greetedRide!==(p.till?.orders??0);
+  return step===0 && p && !leavingRider(p) && p.greetedRide!==(p.till?.orders??0);
 }
 function bikeWagesSoFar(p){
   return Math.round(jobs.bike.rate*2*p.step/3);
@@ -139,7 +151,7 @@ const bikeTextures={mud:"sprites/bike-dirt-spots.png",foam:"sprites/bike-suds-sp
 const bikeCoats={};
 function drawWashBike(ctx,x,y,plan,step){
   const height=106,width=height*100/70,left=Math.round(x-width/2),top=y-height;
-  stamp(ctx,"cycle",x,y,195,height);
+  stamp(ctx,"wash-cycle",x,y,195,height);
   for(let i=0;i<washParts.length;i++){
     const coat=bikeCoat(plan,step,i);
     if(!coat)continue;
@@ -180,7 +192,7 @@ function bikeWindow(p,step,justCleaned=false){
   const glints=justCleaned?[[17,42],[55,39],[87,49]].map(([x,y],i)=>
     `<g transform="translate(${x} ${y})"><path class="bike-glint" style="animation-delay:${i*130}ms" d="M0 -5 L1 -1 L5 0 L1 1 L0 5 L-1 1 L-5 0 L-1 -1 Z"/></g>`
   ).join(""):"";
-  const picture=`<div class="bike-workbench"><div class="bike-display"><svg class="wash-picture" aria-hidden="true" viewBox="0 0 100 70"><image href="sprites/cycle-v1.png" width="100" height="70"/>${layers.join("")}${glints}</svg><div class="bike-targets">${buttons.join("")}</div></div></div>`;
+  const picture=`<div class="bike-workbench"><div class="bike-display"><svg class="wash-picture" aria-hidden="true" viewBox="0 0 100 70"><image href="sprites/wash-cycle-v1.png" width="100" height="70"/>${layers.join("")}${glints}</svg><div class="bike-targets">${buttons.join("")}</div></div></div>`;
   npc(finished?"Bike is clean!":verb+" the bike","Bicycle stand",finished?"Take the clean bike back to its rider.":rinse?"Tap the suds on each part to rinse them away.":"Tap each muddy part to scrub the spots.",picture+(finished?button("ready","Take bike to pickup"):"")+leave);
 }
 document.addEventListener("click",event=>{
@@ -224,7 +236,7 @@ document.addEventListener("click",event=>{
   }else if(step===1 && key==="ready" && p.rinsed===7){
     delete p.rinsed;delete p.spots;
   }else if(step!==2 || key!=="return")return;
-  if(step===2 && customerLook("bike",p,p.till?.orders??0)==="Maya")state.mayaWashDay=state.day;
+  if(step===2 && employeeSite)riderHandoff(p);
   if(employeeSite){
     if(step===2){finishPaidJob("bike",p);return;}
     animateJob("bike",step);p.step++;save();openTown();announce(jobs.bike.steps[p.step]);return;
