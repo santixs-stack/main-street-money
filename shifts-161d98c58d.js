@@ -135,6 +135,7 @@ function bikeCoat(plan,step,i){
   if(step>=2 || ((plan.rinsed??0)&bit))return "";
   return (plan.spots??0)&bit?"foam":"mud";
 }
+const bikeTextures={mud:"sprites/bike-dirt-spots.png",foam:"sprites/bike-suds-spots.png"};
 const bikeCoats={};
 function drawWashBike(ctx,x,y,plan,step){
   const height=106,width=height*100/70,left=Math.round(x-width/2),top=y-height;
@@ -143,7 +144,7 @@ function drawWashBike(ctx,x,y,plan,step){
     const coat=bikeCoat(plan,step,i);
     if(!coat)continue;
     if(!bikeCoats[coat]){
-      const img=new Image();img.src="sprites/bike-"+coat+".png";bikeCoats[coat]=img;
+      const img=new Image();img.src=bikeTextures[coat];bikeCoats[coat]=img;
     }
     const img=bikeCoats[coat],start=bikeCuts[i],w=bikeCuts[i+1]-start;
     if(img.naturalWidth)ctx.drawImage(img,start,0,w,70,left+start*width/100,top,w*width/100,height);
@@ -169,14 +170,15 @@ function bikeWindow(p,step){
     npc("Return the clean bike",rider,"That looks great! Is my bike ready?",button("return","Hand back the bike")+leave);return;
   }
   const rinse=p.spots===7,finished=p.rinsed===7,verb=rinse?"Rinse":"Soap";
-  const picture=washParts.map((name,i)=>{
-    const coat=bikeCoat(p,step,i),key=(rinse?"rinse":"soap")+i;
+  const layers=[],buttons=[];
+  washParts.forEach((name,i)=>{
+    const coat=bikeCoat(p,step,i),start=bikeCuts[i],width=bikeCuts[i+1]-start;
+    if(coat)layers.push(`<svg x="${start}" width="${width}" height="70" viewBox="${start} 0 ${width} 70" overflow="hidden"><image href="${bikeTextures[coat]}" width="100" height="70"/></svg>`);
     const done=rinse?!coat:coat==="foam";
-    const start=bikeCuts[i],w=bikeCuts[i+1]-start;
-    const sprite=coat?"sprites/bike-"+coat+".png":"sprites/cycle-v1.png";
-    return '<button class="bike-part" style="flex:'+w+'" data-bike="'+key+'" aria-label="'+verb+' '+name+'" '+(done?"disabled":"")+'><svg aria-hidden="true" viewBox="'+start+' 0 '+w+' 70"><image href="'+sprite+'" width="100" height="70"/></svg><span>'+name+(done?" ✓":"")+'</span></button>';
-  }).join("");
-  npc(finished?"Bike is clean!":verb+" the bike","Bicycle stand",finished?"All three parts are rinsed. Take the bike back to its rider.":rinse?"Tap each soapy part to rinse off the bubbles.":"Tap each muddy part to cover it with soap.",'<div class="bike-workbench"><div>'+picture+'</div></div>'+(finished?button("ready","Take bike to pickup"):"")+leave);
+    buttons.push(`<button class="bike-part" data-bike="${rinse?"rinse":"soap"}${i}" aria-label="${verb} ${name}" ${done?"disabled":""}><span>${name}</span><small aria-hidden="true">${done?"✓":"&nbsp;"}</small></button>`);
+  });
+  const picture=`<div class="bike-workbench"><div class="bike-display"><svg class="wash-picture" aria-hidden="true" viewBox="0 0 100 70"><image href="sprites/cycle-v1.png" width="100" height="70"/>${layers.join("")}</svg><div class="bike-targets">${buttons.join("")}</div></div></div>`;
+  npc(finished?"Bike is clean!":verb+" the bike","Bicycle stand",finished?"Take the clean bike back to its rider.":rinse?"Tap the suds on each part to rinse them away.":"Tap each muddy part to scrub the spots.",picture+(finished?button("ready","Take bike to pickup"):"")+leave);
 }
 document.addEventListener("click",event=>{
   const btn=event.target.closest("button"),key=btn?.dataset.bike;
