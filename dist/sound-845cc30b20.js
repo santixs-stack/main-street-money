@@ -1,6 +1,6 @@
 "use strict";
 // Music and effects have separate saved levels. Browsers unlock the mixer on a player gesture.
-const soundPrefs={music:52,effects:72};
+const soundPrefs={music:25,effects:72};
 try{
   const saved=JSON.parse(localStorage.getItem("main-street-sound")||"{}");
   for(const key of Object.keys(soundPrefs))if(Number.isFinite(saved[key]))soundPrefs[key]=Math.min(100,Math.max(0,saved[key]));
@@ -59,7 +59,9 @@ async function changeScore(key){
     const source=mixer.createBufferSource(),gain=mixer.createGain(),t=mixer.currentTime;
     source.buffer=buffer;source.loop=true;
     source.loopStart=0;source.loopEnd=buffer.duration;
-    gain.gain.setValueAtTime(0,t);gain.gain.linearRampToValueAtTime(1,t+.75);
+    gain.gain.setValueAtTime(0,t);// Leave space for the oven timer and customer knocks in the evening bakery mix.
+    const sceneGain=key==="room-cookies-night"?10**(-4/20):1;
+    gain.gain.linearRampToValueAtTime(sceneGain,t+.75);
     source.connect(gain);gain.connect(scoreBus);
     source.onended=()=>{source.disconnect();gain.disconnect();};
     source.start(t);
