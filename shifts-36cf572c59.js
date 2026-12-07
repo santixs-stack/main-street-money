@@ -150,7 +150,7 @@ function drawWashBike(ctx,x,y,plan,step){
     if(img.naturalWidth)ctx.drawImage(img,start,0,w,70,left+start*width/100,top,w*width/100,height);
   }
 }
-function bikeWindow(p,step){
+function bikeWindow(p,step,justCleaned=false){
   const rider=customerLook("bike",p,p.till?.orders??0);
   const button=(key,label)=>'<button class="primary" data-bike="'+key+'">'+label+'</button>';
   const leave='<button class="secondary" data-bike="leave">End shift early</button>';
@@ -177,7 +177,10 @@ function bikeWindow(p,step){
     const done=rinse?!coat:coat==="foam";
     buttons.push(`<button class="bike-part" data-bike="${rinse?"rinse":"soap"}${i}" aria-label="${verb} ${name}" ${done?"disabled":""}><span>${name}</span><small aria-hidden="true">${done?"✓":"&nbsp;"}</small></button>`);
   });
-  const picture=`<div class="bike-workbench"><div class="bike-display"><svg class="wash-picture" aria-hidden="true" viewBox="0 0 100 70"><image href="sprites/cycle-v1.png" width="100" height="70"/>${layers.join("")}</svg><div class="bike-targets">${buttons.join("")}</div></div></div>`;
+  const glints=justCleaned?[[17,42],[55,39],[87,49]].map(([x,y],i)=>
+    `<g transform="translate(${x} ${y})"><path class="bike-glint" style="animation-delay:${i*130}ms" d="M0 -5 L1 -1 L5 0 L1 1 L0 5 L-1 1 L-5 0 L-1 -1 Z"/></g>`
+  ).join(""):"";
+  const picture=`<div class="bike-workbench"><div class="bike-display"><svg class="wash-picture" aria-hidden="true" viewBox="0 0 100 70"><image href="sprites/cycle-v1.png" width="100" height="70"/>${layers.join("")}${glints}</svg><div class="bike-targets">${buttons.join("")}</div></div></div>`;
   npc(finished?"Bike is clean!":verb+" the bike","Bicycle stand",finished?"Take the clean bike back to its rider.":rinse?"Tap the suds on each part to rinse them away.":"Tap each muddy part to scrub the spots.",picture+(finished?button("ready","Take bike to pickup"):"")+leave);
 }
 document.addEventListener("click",event=>{
@@ -214,7 +217,10 @@ document.addEventListener("click",event=>{
     if(!key.startsWith(rinse?"rinse":"soap"))return;
     const field=rinse?"rinsed":"spots",bit=1<<Number(key.at(-1));
     if((p[field]??0)&bit)return;
-    p[field]=(p[field]??0)|bit;gameSound(rinse?"spray":"stir");save();bikeWindow(p,step);return;
+    p[field]=(p[field]??0)|bit;
+    const justCleaned=rinse && p.rinsed===7;
+    save();bikeWindow(p,step,justCleaned);
+    gameSound(justCleaned?"bike-clean":rinse?"spray":"stir");return;
   }else if(step===1 && key==="ready" && p.rinsed===7){
     delete p.rinsed;delete p.spots;
   }else if(step!==2 || key!=="return")return;

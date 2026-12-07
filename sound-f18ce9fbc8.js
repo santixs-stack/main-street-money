@@ -155,6 +155,7 @@ function gameSound(kind){
   }
   function bell(t,hz,gain){tone(t,hz,hz,.58,gain);tone(t,hz*2.68,hz*2.66,.22,gain*.32);}
   switch(kind){
+    case "bike-clean":bell(0,1046.5,.058);bell(.13,1568,.045);break;
     case "cycle-bell":bell(0,1860,.055);bell(.19,1860,.04);break;
     case "bakery-door":bell(0,1180,.13);bell(.12,1568,.08);break;
     case "grocer-door":noise(.04,.46,710,.17);tone(0,1050,1050,.075,.10);tone(.095,1397,1397,.095,.11);break;
