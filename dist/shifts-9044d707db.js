@@ -117,10 +117,79 @@ function finishHelper(id){
   state.work[id]=2;p.till.arrival=Date.now()-850;save();
   return true;
 }
+function bikeShift(){
+  return employeeSite?state.jobsToday?.bike:state.plans.bike;
+}
+function riderNeedsGreeting(p,step){
+  return step===0 && p && p.greetedRide!==(p.till?.orders??0);
+}
+function bikeWagesSoFar(p){
+  return Math.round(jobs.bike.rate*2*p.step/3);
+}
+function bikeWindow(p,step){
+  const rider=customerLook("bike",p,p.till?.orders??0);
+  const button=(key,label)=>'<button class="primary" data-bike="'+key+'">'+label+'</button>';
+  const leave='<button class="secondary" data-bike="leave">End shift early</button>';
+  if(riderNeedsGreeting(p,step)){
+    npc("Meet your rider",rider,"Hi! Could you wash my bike?",button("greet","Greet rider and take bike")+leave);return;
+  }
+  if(step===0){
+    const level=p.bucketPumps??0;
+    const scene='<svg viewBox="0 0 155 90" width="100%" height="100" role="img" aria-label="Wash bucket at the pump"><svg x="0" y="0" width="155" height="90" viewBox="20 125 255 235"><image href="scenes/bike-empty.jpg" width="1040" height="480"/></svg></svg>';
+    npc("Fill the wash bucket","Water pump","Pump water into the bucket. "+level+" of 3 pumps."+(employeeSite?"":" Supplies cost "+money(businesses.bike.cost)+" per wash."),scene+button("pump","Pump water")+leave);return;
+  }
+  if(step===2){
+    npc("Return the clean bike",rider,"That looks great! Is my bike ready?",button("return","Hand back the bike")+leave);return;
+  }
+  const names=["Rear wheel","Frame","Front wheel"];
+  const mask=p.spots??0;
+  const controls=names.map((name,i)=>'<button class="secondary" data-bike="scrub'+i+'" '+(mask&(1<<i)?"disabled":"")+'>'+name+(mask&(1<<i)?" ✓":"")+'</button>').join("");
+  npc("Scrub the bike","Bicycle stand","Use the soapy water to clean all three parts.",'<div class="station-view" style="background:#bfc9bb"><img src="sprites/cycle-v1.png" alt="Bike on the stand"></div>'+controls+leave);
+}
+document.addEventListener("click",event=>{
+  const btn=event.target.closest("button"),key=btn?.dataset.bike;
+  if(!key || btn.disabled || jobsite!=="bike" || !byId("modal").open)return;
+  const p=bikeShift();
+  if(!p || (!employeeSite && (p.staff!=="owner" || !p.till)))return;
+  const step=employeeSite?p.step:(state.work.bike??0);
+  if(step>=3 || p.done)return;
+  if(key==="leave"){
+    const terms=employeeSite?"You’ve earned "+money(bikeWagesSoFar(p))+" for the stations you finished.":"You keep "+money(p.till.sold*p.price)+" in sales. Fees and supplies you already paid still count.";
+    npc("End your bike shift early?","Bike wash",terms+" This uses today’s booked shift.",'<button class="primary" data-bike="continue">Keep working</button><button class="secondary" data-bike="stop">End this shift</button>');return;
+  }
+  if(key==="continue"){bikeWindow(p,step);return;}
+  if(key==="stop"){
+    p.endedEarly=true;
+    if(employeeSite){
+      p.earlyWage=bikeWagesSoFar(p);p.done=true;p.step=3;
+      if(p.earlyWage)recordTownAction("Bike wash wages · short shift",p.earlyWage);
+    }else{state.work.bike=3;delete p.helperReady;}
+    save();openTown();announce("Bike shift ended. You can head back to town.");return;
+  }
+  if(riderNeedsGreeting(p,step)){
+    if(key!=="greet")return;
+    p.greetedRide=p.till?.orders??0;save();openTown();announce("Bike on the stand. Walk to the pump and fill the bucket.");return;
+  }
+  if(step===0 && key==="pump"){
+    p.bucketPumps=(p.bucketPumps??0)+1;
+    if(p.bucketPumps<3){gameSound("spray");save();bikeWindow(p,step);return;}
+    delete p.bucketPumps;delete p.spots;
+  }else if(step===1 && /^scrub[0-2]$/.test(key)){
+    p.spots=(p.spots??0)|(1<<Number(key.at(-1)));
+    if(p.spots!==7){save();bikeWindow(p,step);return;}
+    delete p.spots;
+  }else if(step!==2 || key!=="return")return;
+  if(employeeSite){
+    if(step===2){finishPaidJob("bike",p);return;}
+    animateJob("bike",step);p.step++;save();openTown();announce(jobs.bike.steps[p.step]);return;
+  }
+  openTown();advanceTask("bike",step);
+});
 function taskWindow(id,step){
   const p=state.plans[id],t=p.till,who=customerLook(id,p,t.orders);
   if(p.siteStage!=null){siteWorkshop(p,step);return;}
   if(id==="car" && step===0){washGame(p);return;}
+  if(id==="bike"){bikeWindow(p,step);return;}
   if(serviceWork[id]){
     const [action,...spots]=serviceWork[id][step];
     const done=p.spots??0;
@@ -206,7 +275,7 @@ document.addEventListener("click",event=>{
     }
     return;
   }
-  if(btn.dataset.spot!==undefined && serviceWork[id]){
+  if(btn.dataset.spot!==undefined && id!=="bike" && serviceWork[id]){
     const bit=1<<Number(btn.dataset.spot);
     p.spots=(p.spots??0)|bit;
     if(p.spots!==7){save();taskWindow(id,step);return;}
@@ -275,7 +344,7 @@ function drawShiftScene(ctx,id,step){
     ctx.strokeStyle="#a8dcf1";ctx.lineWidth=2;
     for(let i=0;i<8;i++){const v=(Date.now()/25+i*9)%32;ctx.beginPath();ctx.moveTo(-37+i*10,-50+v);ctx.lineTo(-40+i*10,-45+v);ctx.stroke();}ctx.restore();
   }
-  if(serviceWork[id] && p?.staff==="owner"){
+  if(id!=="bike" && serviceWork[id] && p?.staff==="owner"){
     const order=t?.orders??0;
     const [,x,y]=stations[Math.min(2,step)];
     ctx.save();ctx.translate(x,y);

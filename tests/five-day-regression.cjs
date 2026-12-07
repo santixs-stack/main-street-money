@@ -308,3 +308,49 @@ for(const id of ["lemonade","crafts"]){
 }
 log("Lemonade and bracelets opened and resumed from their own equipment.");
 `,env);
+
+vm.runInContext(`
+for(const paid of [false,true]){
+  state=newRun();recordPrices();state.opened.bike=true;resetAvatar();
+  enterJob("bike",paid);
+  if(paid)clickD({},"take-job");
+  else state.plans.bike={staff:"owner",price:600,paid:0};
+  const stage=()=>paid?bikeShift().step:(state.work.bike??0);
+  const washes=paid?1:2;
+  for(let order=0;order<washes;order++){
+    stationAction({id:"station0"});assert(riderNeedsGreeting(bikeShift(),stage()));
+    stationAction({id:"station2"});assert(screen.includes("Meet your rider"));
+    if(!paid)bikeShift().till.target=2;
+    clickD({bike:"greet"});assert(!riderNeedsGreeting(bikeShift(),stage()));
+    stationAction({id:"station0"});assert(screen.includes("Fill the wash bucket"));assert(!screen.includes("Rear wheel"));
+    const cash=state.cash;
+    clickD({bike:"pump"});state=load();stationAction({id:"station0"});
+    assert(screen.includes("1 of 3 pumps"));clickD({bike:"pump"});clickD({bike:"pump"});
+    assert.equal(stage(),1);assert.equal(state.cash,cash-(paid?0:businesses.bike.cost));
+    stationAction({id:"station1"});assert.equal((screen.match(/cycle-v1.png/g)||[]).length,1);
+    for(let i=0;i<3;i++)clickD({bike:"scrub"+i});
+    assert.equal(stage(),2);stationAction({id:"station2"});clickD({bike:"return"});
+    assert.equal(stage(),order===washes-1?3:0);
+  }
+}
+log("Bike wash passed for a paid shift and two owner customers, including a saved bucket fill.");
+`,env);
+
+vm.runInContext(`
+for(const paid of [false,true]){
+  state=newRun();resetAvatar();state.opened.bike=true;
+  enterJob("bike",paid);
+  if(paid)clickD({},"take-job");
+  else state.plans.bike={staff:"owner",price:600,paid:0};
+  stationAction({id:"station2"});clickD({bike:"greet"});
+  stationAction({id:"station0"});for(let i=0;i<3;i++)clickD({bike:"pump"});
+  stationAction({id:"station1"});clickD({bike:"leave"});clickD({bike:"continue"});
+  assert(screen.includes("Scrub the bike"));
+  const before=state.cash;
+  clickD({bike:"leave"});clickD({bike:"stop"});clickD({bike:"stop"});
+  assert.equal(state.cash,before+(paid?933:0));
+  state=load();assert(bikeShift().endedEarly);
+  if(paid)assert(bikeShift().done);else{assert(shiftReady("bike",bikeShift()));assert.equal(bikeShift().till.sold,0);}
+}
+log("Ending a bike shift early keeps completed work, persists and pays only once.");
+`,env);
