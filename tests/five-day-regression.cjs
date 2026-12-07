@@ -173,6 +173,12 @@ for(const id of ["crafts","car","cookies","lemonade"]){
    closeDay();assert.equal(state.log[0].businesses[0].waste,2);
  }else{
    assert(!pendingPickup(id));assert(!doorPickup(id));assert(!pitcherOnTable(p));assert.equal(state.work[id],2);
+   const brush=byId("town-map").getContext("2d"),drawRoom=apartmentScene(brush);let frames=0;
+   for(const clock of [100,0]){
+     drawRoom(brush,clock,[{depth:201,draw:()=>frames++}]);
+   }
+   assert.equal(frames,2,"The player renders after collecting ice with either motion setting");
+
    assert.equal(isoPick(404,115).id,"station0");assert.equal(isoPick(463,88).id,"station1");
    stationAction({id:"station2"});assert(pitcherOnTable(p));assert(pendingPickup(id));
    answerOrder(id);clickD({takeOrder:id});assert(doorPickup(id));visit({id:"exit"});stepTime();
