@@ -189,7 +189,7 @@ body{color:var(--ink);background:#354849}
 .wallet-menu>summary{margin-left:auto}.map-menu[open]{z-index:6}
 .map-menu>div{margin-top:5px;width:min(224px,44vw);max-height:calc(100dvh - 76px);overflow:auto;padding:10px;background:#fff1db;border:2px solid #493743;border-radius:6px;box-shadow:2px 3px #493743}
 .map-menu>div>strong{display:block;margin-bottom:6px}.map-menu button{display:block;width:100%;min-height:44px;margin:3px 0;text-align:left}.map-menu p{display:flex;justify-content:space-between;margin:5px 0}.map-menu details summary{min-height:44px;padding:10px 0}
-.scene-tip{bottom:2.5%;padding:7px 16px;max-width:min(86%,760px);line-height:1.25;pointer-events:none}
+.scene-tip{top:max(25%,calc(env(safe-area-inset-top) + 42px));bottom:auto;transform:translate(-50%,-50%);padding:7px 16px;max-width:min(86%,760px);line-height:1.25;pointer-events:none}
 .hire-assistant{top:64px}.paper-weather img,.business .icon img{object-fit:contain;image-rendering:pixelated}
 @media(max-width:800px){.game-stage>.tabs{justify-content:safe center}.map-menu>summary{font-size:20px}}
 .packing-board{display:flex;align-items:center;justify-content:center;gap:24px;padding:14px;background:#e0b888;border:2px solid #9a7559;border-radius:4px}
@@ -237,3 +237,6 @@ body{color:var(--ink);background:#354849}
 .pour-scene,.packing-board{background:#ba926f url(sprites/kitchen-worktop-v1.png) center/100% 100% no-repeat;background-blend-mode:normal}
 .station-oven{background:#403338 url(sprites/oven-rack-v1.png) center/100% 100% no-repeat}
 .station-view,.service-detail,#wash-board{background-size:auto,165% auto}
+
+.toast{top:max(25%,calc(env(safe-area-inset-top) + 42px));bottom:auto;left:50%;right:auto;transform:translate(-50%,-50%);width:max-content;max-width:min(86%,760px);text-align:center;pointer-events:none}
+body:has(.toast:not(:empty)) .scene-tip{visibility:hidden}

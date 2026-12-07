@@ -99,6 +99,32 @@ function countertopPress(ctx){
   artPoly(ctx,[[1,-11],[18,-12],[15,-6],[7,-5]],"#789993");
   ctx.fillStyle="#c5d6bc";ctx.fillRect(2,-12,15,2);ctx.restore();
 }
+// Pane masks follow the apartment illustration, leaving the sash and curtains visible.
+function paintNightWindow(ctx){
+  ctx.save();ctx.beginPath();
+  for(const pane of [
+    [[585,29],[625,45],[625,90],[585,75]],
+    [[631,48],[662,60],[660,103],[631,92]],
+    [[585,83],[625,98],[625,146],[585,131]],
+    [[631,101],[660,112],[659,159],[631,148]]
+  ]){
+    pane.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();
+  }
+  ctx.clip();
+  const sky=ctx.createLinearGradient(0,29,0,149);
+  sky.addColorStop(0,"#182444");sky.addColorStop(.65,"#38476a");sky.addColorStop(1,"#716982");
+  ctx.fillStyle=sky;ctx.fillRect(583,27,81,136);
+  ctx.fillStyle="#e1d9bb";
+  for(const [x,y] of [[591,48],[609,38],[615,66],[600,71],[637,61],[653,79],[642,85],[613,88]])ctx.fillRect(x,y,1.2,1.2);
+  // Moonlight picks out a row of roofs above the treetops.
+  artPoly(ctx,[[593,52],[596,48],[599,47],[598,51],[599,54],[602,56],[598,57],[595,56]],"#f4dfab");
+  for(const [x,y,w] of [[583,109,8],[591,98,10],[601,117,5],[606,105,13],[620,114,9],[630,119,10],[642,111,8],[651,120,13]]){
+    ctx.fillStyle="#29374e";ctx.fillRect(x,y,w,60);
+    ctx.fillStyle="#e2b777";ctx.fillRect(x+2,y+5,1.5,2);if(w>8)ctx.fillRect(x+6,y+12,2,2);
+  }
+  artPoly(ctx,[[583,123],[594,119],[600,125],[608,122],[615,131],[624,127],[634,136],[645,132],[653,141],[663,138],[663,163],[583,163]],"#253e45");
+  ctx.restore();
+}
 function apartmentScene(ctx){
   const room=illustrations.get("apartment");
   if(!room)requestArt("apartment");
@@ -134,6 +160,13 @@ function apartmentScene(ctx){
     }
   }
   return (target,clock,actors)=>{
+    const evening=Math.min(1,Math.max(0,(daylightProgress()-.55)/.45));
+    if(evening>0 && room){
+      target.save();target.globalAlpha=evening;
+      paintNightWindow(target);
+      stamp(target,"evening-floor",556,234,152,59);
+      target.restore();
+    }
     const guest=waitingAtDoor();
     if(guest){
       const p=state.plans[guest],who=customerLook(guest,p,p.till.orders);
@@ -178,6 +211,9 @@ function apartmentScene(ctx){
       }});
     }
     [...props,...actors].sort((a,b)=>a.depth-b.depth).forEach(a=>a.draw(clock));
+    if(evening>0){
+      target.fillStyle="rgba(30,37,67,"+(.23*evening)+")";target.fillRect(0,0,832,384);
+    }
     const visitor=doorVisitor();
     if(guest && Date.now()-(state.plans[guest].greetedAt??0)<3600 && !waitingAfterSellout(guest))apartmentCallout(target,"I’m here for my "+businesses[guest].unit+"!",150,116);
     else if(!guest && visitor)apartmentCallout(target,state.courierInside?"Lunch delivery":"Knock knock!",142,118);
