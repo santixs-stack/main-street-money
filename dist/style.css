@@ -240,3 +240,5 @@ body{color:var(--ink);background:#354849}
 
 .toast{top:max(25%,calc(env(safe-area-inset-top) + 42px));bottom:auto;left:50%;right:auto;transform:translate(-50%,-50%);width:max-content;max-width:min(86%,760px);text-align:center;pointer-events:none}
 body:has(.toast:not(:empty)) .scene-tip{visibility:hidden}
+
+.lunch-prep{flex:1 0 100%;display:grid;place-items:center;height:clamp(68px,18vh,102px);background:#ba926f url(sprites/kitchen-worktop-v1.png) center/100% 100%;border:2px solid #554549;border-radius:3px}.lunch-prep img{height:80%;max-height:80px;image-rendering:pixelated}.action-motion .meal-art{width:52px;height:36px;object-fit:contain;image-rendering:pixelated}

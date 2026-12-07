@@ -52,7 +52,9 @@ function morningAgenda(){
 document.addEventListener("click",event=>{
   if(event.target.closest("button")?.id==="agenda-lunch")lunchPlanner();
 });
+let lunchCookedAt=-Infinity;
 function finishLunch(food){
+  if(food==="cooked")lunchCookedAt=Date.now();
   state.foodToday=food;
   const job=state.lunchStop?.day===state.day ? state.lunchStop.id : state.day<=2 ? "cookies" : null;
   const atEquipment=state.lunchStop?.day===state.day && state.lunchStop.equipment;
@@ -62,8 +64,8 @@ function finishLunch(food){
   if(state.day===2 && job==="cookies" && state.licenses?.cookies && tier("cookies")===1){
     homeBusiness("cookies");actionMotion(food==="cooked"?"cook":"delivery","Lunch ready");return;
   }
-  if(state.tutorial==="skipped" && state.day<=2){announce("Lunch is ready. Choose a business to visit.");actionMotion("cook","Lunch ready");return;}
-  if(!job){morningAgenda();actionMotion("cook","Lunch ready");return;}
+  if(state.tutorial==="skipped" && state.day<=2){announce("Lunch is ready. Choose a business to visit.");actionMotion(food==="cooked"?"cook":"delivery","Lunch ready");return;}
+  if(!job){morningAgenda();actionMotion(food==="cooked"?"cook":"delivery","Lunch ready");return;}
   const yesterday=state.log[0]?.businesses?.find(b=>b.id==="cookies");
   npc("Lunch is ready!","Apartment kitchen",
     (food==="cooked"?"You cooked lunch. You have time for one shift.":"You picked up lunch. You have time for two shifts.")+
@@ -141,7 +143,7 @@ function homeVisit(place){
   if(food==="cooked"||food==="delivered"){announce(mealMessage());return;}
   if(place.id==="fridge" && !food){
     npc("What’s for lunch?","Apartment kitchen","Cook rice and vegetables from the weekly groceries. You pay $0 extra and have time for one business shift. Ordering lunch costs $7 and leaves time for two shifts.",
-      actionButton("Take ingredients","get-food"));return;
+      '<div class="lunch-prep"><img src="sprites/lunch-ingredients-v1.png" alt="Rice and vegetables in a wicker basket"></div>'+actionButton("Take ingredients","get-food"));return;
   }
   if(place.id==="stove" && food==="ingredients"){finishLunch("cooked");return;}
   announce(mealMessage());

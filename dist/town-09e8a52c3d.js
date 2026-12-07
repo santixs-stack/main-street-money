@@ -455,18 +455,8 @@ function mountTown() {
       const active=jobAnimation?.id===jobsite && Date.now()-jobAnimation.at<800 && !reducedMotion;
       const reach=active?Math.sin(Math.PI*(Date.now()-jobAnimation.at)/800):0;
       ctx.save();ctx.translate(u,v);ctx.rotate(avatar.facing*reach*.13);
-      sprite(ctx,0,0,"#d75540","#3a262b",avatar.step,avatar.facing);
-      const p=state.plans.cookies;
-      if(jobsite==="cookies" && progress>0 && progress<3 && (employeeSite?!state.jobsToday?.cookies?.trayPlaced && (!state.jobsToday?.cookies?.oven || progress===2):!state.ovenReady && !p?.helperReady && !cookieTrayOnCounter(p)) && !(active && jobAnimation.action==="collect")){
-        ctx.fillStyle="#646c64";ctx.fillRect(4,-15,19,5);
-        for(let i=0;i<3;i++)artOval(ctx,7+6*i,-16,3,2,progress===1?"#edd39d":"#c48b53");
-      }
-      if(inApartment() && jobsite==="lemonade" && progress>0 && progress<3 && !pitcherOnTable(state.plans.lemonade))kitchenDrink(ctx,avatar.facing*12,-13,true,progress===2);
-      if(waiting && state.plans[waiting].parcelOrder===state.plans[waiting].till.orders){
-        if(waiting==="lemonade")kitchenDrink(ctx,avatar.facing*13,-12,false,true);
-        else stamp(ctx,"lunchbag",avatar.facing*13,-12,21,25);
-      }
-      if(insideHome&&state.foodToday==="ingredients")artOval(ctx,9,-12,6,4,"#779358");
+      const carried=playerCargo(progress,waiting,active);
+      sprite(ctx,0,0,"#d75540","#3a262b",avatar.step,avatar.facing,carried);
       ctx.restore();
     }}];
     if(insideHome && !extraRoom && state.foodToday==="ordered" && state.courierInside){
@@ -551,13 +541,47 @@ function stepAvatar(elapsed) {
   avatar.step += elapsed;
 }
 
-function sprite(ctx, x, y, shirt, hair, step, facing) {
+function playerCargo(progress,waiting,active){
+  if(waiting && state.plans[waiting].parcelOrder===state.plans[waiting].till.orders)
+    return waiting==="lemonade"?"lemon-glass-full":"lunchbag";
+  if(inApartment() && jobsite==="lemonade" && progress>0 && progress<3 && !pitcherOnTable(state.plans.lemonade))
+    return progress===2?"lemon-pitcher-full":"lemon-pitcher-juice";
+  if(jobsite==="cookies" && progress>0 && progress<3 && !(active && jobAnimation.action==="collect")){
+    const p=state.plans.cookies,j=state.jobsToday?.cookies;
+    if(employeeSite?!j?.trayPlaced && (!j?.oven || progress===2):!state.ovenReady && !p?.helperReady && !cookieTrayOnCounter(p))
+      return progress===1?"dough-tray":"cookie-tray";
+  }
+  return state.foodToday==="ingredients"?"lunch-ingredients":null;
+}
+function drawHandItem(ctx,item,x,y){
+  if(item==="cookie-tray" || item==="dough-tray"){
+    artPoly(ctx,[[x-7,y-2],[x+5,y-4],[x+10,y-2],[x-2,y+1]],"#67666c");
+    for(let i=0;i<3;i++)stamp(ctx,item==="dough-tray"?"bake-pale":"bake-gold",x-3+i*4,y-1-i*.5,5,4);
+  }else if(item.startsWith("lemon-pitcher")){
+    ctx.save();ctx.translate(x,y);ctx.scale(-1,1);stamp(ctx,item,-5,6,15,17);ctx.restore();
+  }else if(item==="lunch-ingredients"){
+    stamp(ctx,item,x+1,y+11,19,16);
+  }else if(item==="lunchbag"){
+    stamp(ctx,item,x+2,y+10,13,17);
+  }else stamp(ctx,item,x+1,y+5,12,14);
+}
+function sprite(ctx,x,y,shirt,hair,step,facing,carried){
   const frame=step?[1,0,2,0][Math.floor(step/115)%4]:0;
-  const name='hero'+((avatar.back?3:0)+frame);
-  if(!illustrations.has(name)){paintPerson(ctx,x,y,shirt,hair,step,facing);return;}
+  const base=avatar.back?3:0,body=illustrations.get("hero"+(base+frame));
+  if(!body){paintPerson(ctx,x,y,shirt,hair,step,facing);return;}
   ctx.save();ctx.translate(x,y);ctx.scale(facing<0?-1:1,1);
   artOval(ctx,1,1,9,2.5,'#29362f55');
-  stamp(ctx,name,0,0,insideHome?70:onStreet()?37:55,insideHome?86:onStreet()?46:68);ctx.restore();
+  const height=insideHome?86:onStreet()?46:68,scale=height/body.naturalHeight;
+  ctx.scale(scale,scale);ctx.imageSmoothingEnabled=false;
+  const w=body.naturalWidth,h=body.naturalHeight,pose=carried && illustrations.get("hero"+(base+2));
+  if(!pose){ctx.drawImage(body,-w/2,-h);ctx.restore();return;}
+  // Keep the walking legs and use the sprite's extended arm as the grip.
+  const seam=frame===0?36:31,handX=26,handY=avatar.back?26:25;
+  ctx.drawImage(body,0,seam,w,h-seam,-w/2,seam-h,w,h-seam);
+  ctx.drawImage(pose,0,0,w,seam,-w/2,-h,w,seam);
+  drawHandItem(ctx,carried,handX+2-w/2,handY+2-h);
+  ctx.drawImage(pose,handX,handY,4,4,handX-w/2,handY-h,4,4);
+  ctx.restore();
 }
 
 // Traffic stays in the two painted lanes and has no collision or purchase rules.

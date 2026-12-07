@@ -184,6 +184,16 @@ function apartmentScene(ctx){
         }
       }});
     }
+    const sinceLunch=Date.now()-lunchCookedAt;
+    if(state.foodToday==="cooked" && sinceLunch>=0 && sinceLunch<3500){
+      props.push({depth:190,draw:()=>{
+        stamp(target,"lunch-rice",319,136,27,20);
+        if(clock>0)for(let i=0;i<3;i++){
+          const rise=(sinceLunch/850+i/3)%1;
+          artOval(target,315+i*4,123-8*rise,1,1.5,"rgba(255,242,216,"+(.8*(1-rise))+")");
+        }
+      }});
+    }
     if(state.homeTier>=2)item("flatdoor",807,215,45,75);
     if(state.rewards?.tank)item("tank",591,211,50,34);
     if(state.rewards?.bike)item("cycle",45,301,48,43);
