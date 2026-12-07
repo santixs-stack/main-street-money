@@ -5,7 +5,7 @@
 const apartmentDuskStart=.55;
 function inApartment(){return insideHome && !extraRoom;}
 const apartmentFixtures={
-  exit:[57,104,93,176],phone:[221,111,48,61],stove:[270,105,89,110],
+  cupboard:[294,31,114,48],exit:[57,104,93,176],phone:[221,111,48,61],stove:[270,105,89,110],
   fridge:[418,27,82,157],computer:[645,150,115,100],bed:[671,231,156,91],
   paper:[350,223,37,16],wish:[718,90,65,60],room:[784,135,45,80],
   mix:[355,86,34,58],press:[390,86,28,57],pickup:[334,205,183,105]
@@ -173,8 +173,8 @@ function apartmentScene(ctx){
       artPoly(target,[[x+5,y-2],[x+23,y-5],[x+25,y-4],[x+7,y]],"#564b49");
       for(let i=0;i<3;i++)target.fillRect(x+9+i*5,y+1-i,4,1);
     }});
-    if((state.opened.cookies && !setupDue("cookies") && tier("cookies")===1) || jobsite==="cookies")item("mixer-top",373,134,34,36,190);
-    if((state.opened.lemonade && !setupDue("lemonade") && tier("lemonade")===1) || jobsite==="lemonade")item("counter-juicer",404,132,29,36,190);
+    if(counterTool()==="cookies")item("mixer-top",373,134,34,36,190);
+    if(counterTool()==="lemonade")item("counter-juicer",404,132,29,36,190);
     if(jobsite==="lemonade" && jobAnimation?.id==="lemonade" && jobAnimation.step===1 && clock>0){
       const t=(Date.now()-jobAnimation.at)/650;
       if(t>=0 && t<1)props.push({depth:211,draw:()=>{

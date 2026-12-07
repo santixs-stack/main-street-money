@@ -33,8 +33,27 @@ const homeShopDetails={
   lemonade:{title:"My home lemonade business",unit:"cup",orders:"lemonade",prep:"Squeeze your batch here, get ice from the fridge, and set the pitcher on the table."},
   crafts:{title:"My home bracelet business",unit:"bracelet",orders:"bracelet",prep:"Answer the phone for a pickup order, choose your stock at the bead tray, then string your bracelets."}
 };
+const kitchenTools={cookies:"mixer",lemonade:"lemon squeezer"};
+function ownsKitchenTool(id){return !!kitchenTools[id] && tier(id)===1 && !setupDue(id) && !!(state.opened[id] || state.plans[id]);}
+function counterTool(){
+  if(state.counterTool!==undefined)return ownsKitchenTool(state.counterTool)?state.counterTool:null;
+  const owned=Object.keys(kitchenTools).filter(ownsKitchenTool);
+  return owned.find(id=>state.plans[id]?.staff==="owner" && state.work[id]!==3)??owned[0]??null;
+}
+function kitchenCupboard(){
+  const current=counterTool(),plan=state.plans[current];
+  const busy=plan?.staff==="owner" && (state.work[current]!==3 || waitingAfterSellout(current));
+  const actions=current?actionButton("Put away the "+kitchenTools[current],"stow-tool",busy):Object.keys(kitchenTools).filter(ownsKitchenTool).map(id=>actionButton("Take out the "+kitchenTools[id],"equip-"+id)).join("");
+  npc("Kitchen cupboard","Apartment",busy?"Finish serving customers before putting the "+kitchenTools[current]+" away.":current?"Put the "+kitchenTools[current]+" away to clear the counter.":"Choose what to set on the counter.",actions);
+}
+function kitchenConflict(id){
+  const current=counterTool();
+  return ownsKitchenTool(id) && current && current!==id;
+}
 function homeBusiness(id,unitPrice=businesses[id].standard){
   if(!insideHome || !premises[id] || tier(id)!==1)return;
+  if(kitchenConflict(id)){kitchenCupboard();return;}
+  if(ownsKitchenTool(id) && !counterTool()){state.counterTool=id;save();}
   const p=state.plans[id],b=businesses[id],details=homeShopDetails[id];
   const btn=(label,key,disabled=false)=>actionButton(label,key,disabled);
   let line="",actions="";
@@ -87,10 +106,13 @@ function activeStations(id){
 function tipHomeWork(id,step){return id==="cookies" && state.ovenReady?(Date.now()<state.ovenReady?"Cookies baking.":"Collect the cookies from the oven."):"Work at the "+activeStations(id)[step][0]+"."; }
 function workRoom(){
   const stations=venueStations(jobsite);
-  return [...stations,...installedGear().filter(p=>p.id!=="gear-"+jobsite),...homeSpots.filter(p=>p.id!=="packing" && (jobsite!=="cookies" || p.id!=="stove") && (jobsite!=="lemonade" || p.id!=="fridge")).map(p=>p.id==="phone"?{...p,name:"Order phone"}:p)];
+  return [...stations,...cupboardSpot(),...installedGear().filter(p=>p.id!=="gear-"+jobsite),...homeSpots.filter(p=>p.id!=="packing" && (jobsite!=="cookies" || p.id!=="stove") && (jobsite!=="lemonade" || p.id!=="fridge")).map(p=>p.id==="phone"?{...p,name:"Order phone"}:p)];
+}
+function cupboardSpot(){
+  return Object.keys(kitchenTools).some(ownsKitchenTool)?[{id:"cupboard",name:"Kitchen cupboard",x:374,y:213}]:[];
 }
 function installedGear(){
-  return Object.keys(premises).filter(id=>state.opened[id] && !setupDue(id) && tier(id)===1).map(id=>{
+  return Object.keys(premises).filter(id=>state.opened[id] && !setupDue(id) && tier(id)===1 && (!kitchenTools[id] || counterTool()===id)).map(id=>{
     const [x,y]=homeWorktables[id];
     return {id:"gear-"+id,name:premises[id].station,x,y,box:[x-40,y-56,80,56],prop:venues[id].stations[0][3]};
   });
@@ -176,6 +198,19 @@ document.addEventListener("click",e=>{
   const id=b.id?.split("-").slice(1).join("-");
   if(insideHome && premises[b.dataset.equipmentLunch] && !ownerLimit()){
     state.lunchStop={day:state.day,id:b.dataset.equipmentLunch,equipment:true};save();lunchPlanner();return;
+  }
+  if(inApartment() && b.id==="cleanup-counter"){
+    const spot=places().find(p=>p.id==="cupboard");
+    if(spot){openTown();walkTo(spot.x,spot.y,spot);}return;
+  }
+  if(inApartment() && b.id==="stow-tool"){
+    const tool=counterTool();if(!tool)return;
+    const p=state.plans[tool];
+    if(p?.staff==="owner" && (state.work[tool]!==3 || waitingAfterSellout(tool)))return;
+    state.counterTool=null;if(jobsite===tool)jobsite=null;save();openTown();kitchenCupboard();return;
+  }
+  if(inApartment() && b.id.startsWith("equip-") && !counterTool() && ownsKitchenTool(id)){
+    state.counterTool=id;save();openTown();homeBusiness(id);return;
   }
   if(b.id==="home-bakery"){homeBusiness("cookies");return;}
   if(b.id?.startsWith("license-") && insideHome && permitDue(id) && spendable()>=permitFee){
