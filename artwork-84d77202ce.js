@@ -149,12 +149,3 @@ function paintPerson(ctx,x,y,shirt,hair,step,facing,person){
   artOval(ctx,3,-22,1.8,.9,"#d89174");ctx.fillStyle="#995f4b";ctx.fillRect(5,-20,2,1);
   ctx.restore();
 }
-
-function drawWorkTile(ctx,x,y,clock){
-  const pulse=(1+Math.sin(clock/400))/2;
-  ctx.save();ctx.translate(x,y+3);
-  ctx.beginPath();ctx.moveTo(-24,0);ctx.lineTo(0,-10);ctx.lineTo(24,0);ctx.lineTo(0,10);ctx.closePath();
-  ctx.fillStyle="rgba(255,220,137,"+(.18+pulse*.13)+")";ctx.fill();
-  ctx.strokeStyle="#62472a";ctx.lineWidth=3;ctx.stroke();ctx.strokeStyle="#ffe2a1";ctx.lineWidth=1.35;ctx.stroke();
-  ctx.restore();
-}

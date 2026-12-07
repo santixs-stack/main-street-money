@@ -126,6 +126,27 @@ function riderNeedsGreeting(p,step){
 function bikeWagesSoFar(p){
   return Math.round(jobs.bike.rate*2*p.step/3);
 }
+const washParts=["Rear wheel","Frame","Front wheel"];
+const bikeCuts=[0,33,66,100];
+function bikeCoat(plan,step,i){
+  const bit=1<<i;
+  if(step>=2 || ((plan.rinsed??0)&bit))return "";
+  return (plan.spots??0)&bit?"foam":"mud";
+}
+const bikeCoats={};
+function drawWashBike(ctx,x,y,plan,step){
+  const height=106,width=height*100/70,left=Math.round(x-width/2),top=y-height;
+  stamp(ctx,"cycle",x,y,195,height);
+  for(let i=0;i<washParts.length;i++){
+    const coat=bikeCoat(plan,step,i);
+    if(!coat)continue;
+    if(!bikeCoats[coat]){
+      const img=new Image();img.src="sprites/bike-"+coat+".svg";bikeCoats[coat]=img;
+    }
+    const img=bikeCoats[coat],start=bikeCuts[i],w=bikeCuts[i+1]-start;
+    if(img.naturalWidth)ctx.drawImage(img,start,0,w,70,left+start*width/100,top,w*width/100,height);
+  }
+}
 function bikeWindow(p,step){
   const rider=customerLook("bike",p,p.till?.orders??0);
   const button=(key,label)=>'<button class="primary" data-bike="'+key+'">'+label+'</button>';
@@ -141,10 +162,15 @@ function bikeWindow(p,step){
   if(step===2){
     npc("Return the clean bike",rider,"That looks great! Is my bike ready?",button("return","Hand back the bike")+leave);return;
   }
-  const names=["Rear wheel","Frame","Front wheel"];
-  const mask=p.spots??0;
-  const controls=names.map((name,i)=>'<button class="secondary" data-bike="scrub'+i+'" '+(mask&(1<<i)?"disabled":"")+'>'+name+(mask&(1<<i)?" ✓":"")+'</button>').join("");
-  npc("Scrub the bike","Bicycle stand","Use the soapy water to clean all three parts.",'<div class="station-view" style="background:#bfc9bb"><img src="sprites/cycle-v1.png" alt="Bike on the stand"></div>'+controls+leave);
+  const rinse=p.spots===7,finished=p.rinsed===7,verb=rinse?"Rinse":"Soap";
+  const picture=washParts.map((name,i)=>{
+    const coat=bikeCoat(p,step,i),key=(rinse?"rinse":"soap")+i;
+    const done=rinse?!coat:coat==="foam";
+    const start=bikeCuts[i],w=bikeCuts[i+1]-start;
+    const overlay=coat?'<image href="sprites/bike-'+coat+'.svg" width="100" height="70"/>':"";
+    return '<button class="bike-part" style="flex:'+w+'" data-bike="'+key+'" aria-label="'+verb+' '+name+'" '+(done?"disabled":"")+'><svg aria-hidden="true" viewBox="'+start+' 0 '+w+' 70"><image href="sprites/cycle-v1.png" width="100" height="70"/>'+overlay+'</svg><span>'+name+(done?" ✓":"")+'</span></button>';
+  }).join("");
+  npc(finished?"Bike is clean!":verb+" the bike","Bicycle stand",finished?"All three parts are rinsed. Take the bike back to its rider.":rinse?"Tap each soapy part to rinse off the bubbles.":"Tap each muddy part to cover it with soap.",'<div class="bike-workbench"><div>'+picture+'</div></div>'+(finished?button("ready","Take bike to pickup"):"")+leave);
 }
 document.addEventListener("click",event=>{
   const btn=event.target.closest("button"),key=btn?.dataset.bike;
@@ -174,10 +200,15 @@ document.addEventListener("click",event=>{
     p.bucketPumps=(p.bucketPumps??0)+1;
     if(p.bucketPumps<3){gameSound("spray");save();bikeWindow(p,step);return;}
     delete p.bucketPumps;delete p.spots;
-  }else if(step===1 && /^scrub[0-2]$/.test(key)){
-    p.spots=(p.spots??0)|(1<<Number(key.at(-1)));
-    if(p.spots!==7){save();bikeWindow(p,step);return;}
-    delete p.spots;
+    delete p.rinsed;
+  }else if(step===1 && /^(soap|rinse)[0-2]$/.test(key)){
+    const rinse=p.spots===7;
+    if(!key.startsWith(rinse?"rinse":"soap"))return;
+    const field=rinse?"rinsed":"spots",bit=1<<Number(key.at(-1));
+    if((p[field]??0)&bit)return;
+    p[field]=(p[field]??0)|bit;gameSound(rinse?"spray":"stir");save();bikeWindow(p,step);return;
+  }else if(step===1 && key==="ready" && p.rinsed===7){
+    delete p.rinsed;delete p.spots;
   }else if(step!==2 || key!=="return")return;
   if(employeeSite){
     if(step===2){finishPaidJob("bike",p);return;}
