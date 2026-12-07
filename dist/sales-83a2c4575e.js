@@ -67,7 +67,7 @@ function walkReceipt(){
 function finishOrder(id,atDoor=false){
   const plan=state.plans[id],t=plan.till;
   if(homeShift(id) && plan.admittedOrder!==t.orders)return;
-  if(Date.now()<t.arrival+850){announce("Your next customer is coming.");return;}
+  if(!homeShift(id) && Date.now()<t.arrival+850){announce("Your next customer is coming.");return;}
   const count=orderSize(id,plan);
   if(count<=0)return;
   if(homeShift(id)){

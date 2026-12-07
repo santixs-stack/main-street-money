@@ -8,7 +8,7 @@ const lessons={
   devices:[["How do you check that a shop tablet uses the right printer?","Print a test label","Change its wallpaper","A test label checks the connection."]]
 };
 const courses={baking:"Baking basics",web:"Website building",tools:"Wash equipment",design:"Graphic design",devices:"Device setup"};
-const kits={lemonade:"pitcher and folding stand",crafts:"loom and bead tools",plants:"pots and potting tools",cookies:"mixer and baking trays",shoes:"brush and drying rack",yard:"rake and yard cart",bike:"bucket and bicycle stand",car:"wash machine with automatic controls",web:"refurbished laptop and web tools",design:"drawing tablet and pen",devices:"diagnostic toolkit"};
+const kits={lemonade:"countertop lemon squeezer and pitcher",crafts:"loom and bead tools",plants:"pots and potting tools",cookies:"mixer and baking trays",shoes:"brush and drying rack",yard:"rake and yard cart",bike:"bucket and bicycle stand",car:"wash machine with automatic controls",web:"refurbished laptop and web tools",design:"drawing tablet and pen",devices:"diagnostic toolkit"};
 const tradeSkills={cookies:"baking",web:"web",car:"tools",design:"design",devices:"devices"};
 const jobs={
   cookies:{title:"Bakery helper",employer:"Fern & Flour Bakery",boss:"Fern",skill:"baking",rate:1500,steps:["Mix Fern’s dough at the mixing table.","Load the tray into the oven.","Take the baked tray to the customer counter."]},
@@ -40,7 +40,7 @@ function studyMenu(){
 }
 function studyQuestion(s,feedback=""){
   const q=lessons[s.key][s.level];
-  npc(courses[s.key],"Home lesson "+(s.level+1),feedback+q[0],[q[1],q[2]].sort().map(a=>'<button class="secondary" data-study-answer="'+(a===q[1]?'yes':'no')+'">'+a+'</button>').join(""));
+  npc(courses[s.key],"Home lesson "+(s.level+1),feedback+q[0],stationView('study','homedesk')+[q[1],q[2]].sort().map(a=>'<button class="secondary" data-study-answer="'+(a===q[1]?'yes':'no')+'">'+a+'</button>').join(""));
 }
 function equipmentPanel(id){
   const key=tradeSkills[id],cost=businesses[id].setup;
@@ -61,15 +61,13 @@ function packCookies(message=""){
   if(Date.now()<t.arrival+850){announce("Your next customer is walking up.");return;}
   const who=customerLook("cookies",p,t.orders),qty=orderSize("cookies",p);
   const home=homeShift("cookies");
-  if(home){
+  {
     const packed=p.bag??0,available=Math.max(0,p.batch-(p.waste??0)-t.sold-packed);
     const tray='<button class="cookie-tray" data-cookie-bag="add" aria-label="Take a cookie from the tray" '+(!available || packed>=5?'disabled':'')+'>'+('<i class="sample-cookie"></i>'.repeat(Math.min(8,available)))+'</button>';
     const bag='<button class="paper-bag" data-cookie-bag="remove" aria-label="Return one cookie to the tray" '+(!packed?'disabled':'')+'><strong>'+packed+'</strong></button>';
-    showModal('<h2 id="dialog-title">Pack the order</h2><p>Order slip · '+qty+' '+(qty===1?'cookie':'cookies')+'</p><div class="packing-board">'+tray+bag+'</div><p aria-live="polite">'+(message || 'Tap the tray to add a cookie. Tap the bag to take one out.')+'</p><div class="actions"><button class="primary" data-cookie-bag="give" '+(packed!==qty?'disabled':'')+'>Close bag and carry it</button><button class="secondary" id="dismiss">Close</button></div>');
-    return;
+    showModal('<h2 id="dialog-title">Pack the order</h2><p>Order slip · '+qty+' '+(qty===1?'cookie':'cookies')+'</p><div class="packing-board">'+tray+bag+'</div><p aria-live="polite">'+(message || 'Tap the tray to add a cookie. Tap the bag to take one out.')+'</p><div class="actions"><button class="primary" data-cookie-bag="give" '+(packed!==qty?'disabled':'')+'>'+(home?'Close bag and carry it':'Hand bag to '+who)+'</button><button class="secondary" id="dismiss">Close</button></div>');
+
   }
-  npc("Pack the cookie bag",who,(message?message+"<br>":"")+"“Can I have "+qty+" cookies?”<br>In your bag: <strong>"+(p.bag??0)+"</strong>",
-    '<button class="primary" data-cookie-bag="add">Add a cookie</button><button class="secondary" data-cookie-bag="remove">Take one out</button><button class="secondary" data-cookie-bag="give">Hand bag to '+who+'</button>');
 }
 function bakeryJobHint(s){
   return s.trayPlaced && !s.done?"Pack and hand over each order · "+s.till.orders+" of 3 customers served.":jobs.cookies.steps[s.step];

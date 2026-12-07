@@ -64,7 +64,7 @@ function productionWindow(id){
   const b=businesses[id],existing=state.inventory[id]??0;
   const sizes=[...new Set([existing,...(homeShift(id)?[6,12].filter(n=>n>=existing):[]),Math.max(existing,(id==="cookies"?16:Math.ceil(b.batch*.55))),...(id==="cookies"?[22]:[]),estimate(id,state.plans[id].price,"owner").capacity])].filter(n=>n>0);
   const msg=b.model==="inventory"?"You have "+existing+" on the shelf. How many do you want ready to sell?":"How much will you make today? Leftovers spoil when you close.";
-  npc(b.name,b.model==="inventory"?"Stockroom":"Ingredients",msg+" "+weatherFor(state.day).icon+" "+weatherFor(state.day).name+" today."+previousBatchNote(id),sizes.map(size=>'<button class="primary" data-stock-size="'+size+'">'+size+' '+b.unit+' · Pay '+money((size-existing)*b.cost)+'</button>').join(""));
+  npc(id==="lemonade" && homeShift(id)?"Squeeze a batch of lemonade":b.name,b.model==="inventory"?"Stockroom":"Ingredients",msg+" "+weatherFor(state.day).icon+" "+weatherFor(state.day).name+" today."+previousBatchNote(id),stationView(id,venues[id].stations[0][3])+sizes.map(size=>'<button class="primary" data-stock-size="'+size+'">'+size+' '+b.unit+' · Pay '+money((size-existing)*b.cost)+'</button>').join(""));
 }
 function shiftSummary(id){
   const p=state.plans[id],b=businesses[id],t=p.till;
@@ -104,7 +104,7 @@ function advanceTask(id,step){
   if(step===0 && p.helper)p.helperReady=Date.now()+3500;
   if(step===1)p.till.arrival=Date.now()-850;
   save();openTown();
-  announce(p.helperReady?"Lee will "+helperJobs[id]+(id==="cookies"?". Collect it at the oven.":". Head to the last station."):shiftTasks[id][step+1]);
+  announce(p.helperReady?"Lee will "+helperJobs[id]+(id==="cookies"?". Collect it at the oven.":". Head to the last station."):id==="lemonade" && homeShift(id)?lemonadePrepHint():shiftTasks[id][step+1]);
 }
 function finishHelper(id){
   const p=state.plans[id];
@@ -123,7 +123,7 @@ function taskWindow(id,step){
     const done=p.spots??0;
     const labels=spots.map((name,i)=>'<button class="secondary" data-spot="'+i+'" '+(done&(1<<i)?"disabled":"")+'>'+name+'</button>').join("");
     const line=id==="yard"?(step===0?"Please clear these three patches of my yard.":"Finish the marked piles before I inspect the yard."):"This is my "+({car:"car",bike:"bike",shoes:"pair of sneakers"}[id])+". "+action+" at each marked spot.";
-    npc(action,who,line+(step===0?" Supplies cost "+money(businesses[id].cost)+".":""),'<canvas id="work-detail" width="380" height="126" style="width:100%;display:block" aria-label="'+action+'"></canvas>'+labels);
+    npc(action,who,line+(step===0?" Supplies cost "+money(businesses[id].cost)+".":""),'<canvas class="service-detail" style="--station-scene:url(scenes/'+id+'.webp)" id="work-detail" width="380" height="126" aria-label="'+action+'"></canvas>'+labels);
     const drawing=byId("work-detail");
     drawing.onclick=event=>{
       const bounds=drawing.getBoundingClientRect();
@@ -137,7 +137,7 @@ function taskWindow(id,step){
   const [brief,field,answer,other]=projectCard(id,p);
   const controls=step===1?[answer,other].sort().map(v=>'<button class="secondary" data-edit="'+v+'">'+v+'</button>').join(""):'<button class="primary" data-review="yes">'+(step===0?"Take the brief":"Approve and deliver")+'</button>';
   const preview=step===2?'<div class="plan"><strong>'+field+'</strong><p>'+answer+'</p></div>':"";
-  npc([ "Read the request",field,id==="web"?"Phone preview":id==="design"?"Print proof":"Device test"][step],who,brief+(step===0?" Tools for this order cost "+money(orderSize(id,p)*businesses[id].cost)+".":""),preview+controls);
+  npc([ "Read the request",field,id==="web"?"Phone preview":id==="design"?"Print proof":"Device test"][step],who,brief+(step===0?" Tools for this order cost "+money(orderSize(id,p)*businesses[id].cost)+".":""),stationView(id,{design:"swatches",devices:"tools",web:"code"}[id])+preview+controls);
 }
 function handleWorkStation(id,step){
   const p=state.plans[id],b=businesses[id];
@@ -145,7 +145,8 @@ function handleWorkStation(id,step){
   const t=beginCustomers(id);
   if(step===0 && b.model!=="service")buySupplies(id,p);
   save();
-  if(!t.target && !(id==="cookies" && homeShift(id))){render();shiftSummary(id);return;}
+  if(step===0 && id==="lemonade" && homeShift(id))p.pitcherPlaced=false;
+  if(!t.target && !(["cookies","lemonade"].includes(id) && homeShift(id))){render();shiftSummary(id);return;}
   if(serviceWork[id] || workOrders[id]){render();taskWindow(id,step);return;}
   if(step===1 && id==="cookies"){
     if(!p.helper){if(!state.ovenReady){animateJob(id,step,"load");state.ovenReady=Date.now()+3500;save();}ovenGame(p);return;}
@@ -153,6 +154,11 @@ function handleWorkStation(id,step){
   }
   if(id==="crafts" && step===1){craftGame(p);return;}
   if(id==="lemonade" && step===2){
+    if(homeShift(id) && !pitcherOnTable(p)){
+      p.pitcherPlaced=true;animateJob(id,step,"place");
+      if(!t.target){state.work[id]=3;save();render();shiftSummary(id);return;}
+      save();openTown();announce(pendingPickup(id)?"Pitcher ready! Answer the ringing phone.":"Pitcher ready for pickup.");return;
+    }
     if((p.cups??0)<orderSize(id,p)){pourGame(p);return;}
     if(Date.now()<t.arrival+850){announce("Your customer is walking up.");return;}
     delete p.cups;finishOrder(id);return;
@@ -278,12 +284,11 @@ function drawShiftScene(ctx,id,step){
       workItem(ctx,id,order-1,2,7);drawResident(ctx,52,0,customerLook(id,p,order-1),Date.now(),1);ctx.restore();
     }
   }
-  if(b.model==="service" || id==="cookies")return;
+  if(b.model==="service" || id==="cookies" || (id==="lemonade" && homeShift(id)))return;
   const remaining=t?Math.max(0,(p.batch??b.batch)-(p.waste??0)-t.sold):(state.inventory[id]??0);
   const [,x,y]=stations[2];ctx.save();ctx.translate(x-43,y-78);
   if(id==="lemonade"){
-    ctx.fillStyle="#c9e7db";ctx.fillRect(0,-29,32,33);ctx.fillStyle="#ecc344";
-    const h=29*remaining/(p?.batch??b.batch);ctx.fillRect(3,1-h,26,h);
+    kitchenDrink(ctx,0,4,true,step>=2,remaining/(p?.batch??b.batch));
   }else{
     ctx.fillStyle="#74533c";ctx.fillRect(-5,-26,93,31);
     for(let i=0;i<remaining;i++){
@@ -322,13 +327,13 @@ function siteWorkshop(p,step,hint=""){
   const job=state.siteJob,d=websiteBriefs[job.client],name=clientFor("web").name;
   const brief="Our "+d.section.toLowerCase()+" page needs a "+d.item+" offer at $"+d.price+". Visitors should be able to reserve one and see confirmation.";
   const title="Shift "+(p.siteStage+1)+" of 3 · "+siteStages[p.siteStage];
-  if(step===0){npc(title,name,brief+" "+["Sketch what a customer needs to see.","Follow the path a visitor takes to reserve.","Test an order and try to break the stock counter."][p.siteStage],'<button class="primary" data-site-brief="1">Take the brief</button>');return;}
+  if(step===0){npc(title,name,brief+" "+["Sketch what a customer needs to see.","Follow the path a visitor takes to reserve.","Test an order and try to break the stock counter."][p.siteStage],stationView('web','brief')+'<button class="primary" data-site-brief="1">Take the brief</button>');return;}
   if(step===2 && p.siteStage===2 && !p.phonePassed){phoneTest(p);return;}
-  if(step===2){npc(title,name,["Your plan is ready for my review.","The booking path works from start to finish.","Your checkout passed every test. Ready to launch?"][p.siteStage],'<button class="primary" data-site-submit="1">'+["Show the plan","Demo the links","Launch and collect "+money(clientFor("web").budget)][p.siteStage]+'</button>');return;}
+  if(step===2){npc(title,name,["Your plan is ready for my review.","The booking path works from start to finish.","Your checkout passed every test. Ready to launch?"][p.siteStage],stationView('web','code')+'<button class="primary" data-site-submit="1">'+["Show the plan","Demo the links","Launch and collect "+money(clientFor("web").budget)][p.siteStage]+'</button>');return;}
   const q=websiteQuestions(job)[job.solved];
   const offset=(job.client+job.solved+p.siteStage)%3;
   const choices=[offset,(offset+1)%3,(offset+2)%3].map(i=>'<button class="secondary" data-site-pick="'+i+'">'+q[i+3]+'</button>').join("");
   const completed=websiteQuestions(job).slice(0,job.solved).map(q=>q[q[1]+3]);
   const preview=p.siteStage===0?'<div class="plan"><small>Phone preview</small><h3>'+name+'</h3>'+[0,1,2].map((n)=>'<p>'+(completed[n]??["[ Page title ]","[ Offer ]","[ Button ]"][n])+'</p>').join("")+'</div>':p.siteStage===1?'<div class="plan"><small>Visitor path</small><p>'+["Home",...completed,"?"].join(" → ")+'</p></div>':'<div class="plan"><small>Test checkout</small><h3>'+d.item+' · $'+d.price+'</h3><p>'+completed.length+' of '+websiteQuestions(job).length+' tests passed</p></div>';
-  npc(title,name,brief,preview+'<p><strong>Check '+(job.solved+1)+' of '+websiteQuestions(job).length+' </strong> · '+q[0]+'</p>'+(hint?'<p role="status">Try again. '+hint+'</p>':'')+choices);
+  npc(title,name,brief,stationView('web','code')+preview+'<p><strong>Check '+(job.solved+1)+' of '+websiteQuestions(job).length+' </strong> · '+q[0]+'</p>'+(hint?'<p role="status">Try again. '+hint+'</p>':'')+choices);
 }

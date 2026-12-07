@@ -7,12 +7,12 @@ const apartmentFixtures={
   exit:[57,104,93,176],phone:[221,111,48,61],stove:[270,105,89,110],
   fridge:[418,27,82,157],computer:[645,150,115,100],bed:[671,231,156,91],
   paper:[350,223,37,16],wish:[718,90,65,60],room:[784,135,45,80],
-  mix:[360,86,53,58],pickup:[334,205,183,105]
+  mix:[355,86,34,58],press:[390,86,28,57],pickup:[334,205,183,105]
 };
 function apartmentFixture(p){
   if(p.id==="station2" || p.id==="packing")return "pickup";
   if(p.prop==="mix")return "mix";
-  if(p.prop==="stove")return "stove";
+  if(["stove","press","fridge"].includes(p.prop))return p.prop;
   return p.id;
 }
 function apartmentBounds(p){
@@ -77,6 +77,28 @@ function apartmentCallout(ctx,message,x,y){
   ctx.fillStyle="#fff0d8";ctx.fill();ctx.lineWidth=2;ctx.strokeStyle="#42323e";ctx.stroke();
   ctx.fillStyle="#392c38";ctx.fillText(message,x,y-6);ctx.restore();
 }
+function kitchenDrink(ctx,x,y,pitcher,iced,level=1){
+  const key=pitcher?"lemon-pitcher":"lemon-glass",w=pitcher?36:18,h=pitcher?38:22;
+  const u=x+w*.32,v=y+2;
+  stamp(ctx,key+"-empty",u,v,w,h);
+  if(level<=0)return;
+  ctx.save();ctx.beginPath();
+  ctx.rect(u-w/2,v-h*(.1+.9*Math.min(1,level)),w,h);
+  ctx.clip();stamp(ctx,key+(iced?"-full":"-juice"),u,v,w,h);ctx.restore();
+}
+function countertopPress(ctx){
+  // Lever, plunger, halved lemon and catch bowl share a small countertop base.
+  ctx.save();ctx.translate(391,130);
+  artPoly(ctx,[[0,-2],[17,-6],[26,-2],[9,3]],"#515b58");
+  ctx.fillStyle="#607b72";ctx.fillRect(17,-28,4,24);
+  ctx.fillStyle="#b4c7ac";ctx.fillRect(17,-27,2,22);
+  artPoly(ctx,[[5,-26],[18,-31],[24,-28],[9,-22]],"#41625b");
+  ctx.fillStyle="#c3c8ae";ctx.fillRect(9,-24,3,9);
+  artPoly(ctx,[[6,-16],[9,-20],[13,-20],[16,-17],[16,-15]],"#738a7b");
+  artOval(ctx,10,-11,6,4,"#eab940");
+  artPoly(ctx,[[1,-11],[18,-12],[15,-6],[7,-5]],"#789993");
+  ctx.fillStyle="#c5d6bc";ctx.fillRect(2,-12,15,2);ctx.restore();
+}
 function apartmentScene(ctx){
   const room=illustrations.get("apartment");
   if(!room)requestArt("apartment");
@@ -89,6 +111,10 @@ function apartmentScene(ctx){
       target.save();target.beginPath();
       tableOutline.forEach(([x,y],i)=>i?target.lineTo(x,y):target.moveTo(x,y));
       target.closePath();target.clip();target.drawImage(room,0,0,832,384);target.restore();
+    }
+    if(jobsite==="lemonade" && pitcherOnTable(state.plans.lemonade)){
+      const p=state.plans.lemonade;
+      kitchenDrink(target,436,229,true,true,Math.max(0,(p.batch-(p.waste??0)-p.till.sold)/p.batch));
     }
     if(jobsite==="cookies" && cookieTrayOnCounter(bakeryPlan())){
       const p=bakeryPlan(),left=Math.min(8,(p.batch??28)-(p.waste??0)-(p.till?.sold??0));
@@ -103,7 +129,7 @@ function apartmentScene(ctx){
         artPoly(target,[[414,228],[464,219],[476,228],[425,239]],"#514452");
         artPoly(target,[[417,228],[463,221],[472,228],[426,236]],"#d3c7ad");
         for(let i=0;i<left;i++){const x=424+(i%4)*10+Math.floor(i/4)*5,y=227-i%4*1.6+Math.floor(i/4)*3.8;
-          artOval(target,x,y,3.4,2.1,"#cc8a47");target.fillStyle="#664337";target.fillRect(x-1,y-1,1,1);}
+          stamp(target,"bake-gold",x,y+2,9,7);}
       }
     }
   }
@@ -126,7 +152,18 @@ function apartmentScene(ctx){
       artPoly(target,[[x+5,y-2],[x+23,y-5],[x+25,y-4],[x+7,y]],"#564b49");
       for(let i=0;i<3;i++)target.fillRect(x+9+i*5,y+1-i,4,1);
     }});
-    if((state.opened.cookies && !setupDue("cookies") && tier("cookies")===1) || jobsite==="cookies")item("mixer-top",388,134,45,44,190);
+    if((state.opened.cookies && !setupDue("cookies") && tier("cookies")===1) || jobsite==="cookies")item("mixer-top",373,134,34,36,190);
+    if((state.opened.lemonade && !setupDue("lemonade") && tier("lemonade")===1) || jobsite==="lemonade")props.push({depth:190,draw:()=>countertopPress(target)});
+    if(jobsite==="lemonade" && jobAnimation?.id==="lemonade" && jobAnimation.step===1 && !reducedMotion){
+      const t=(Date.now()-jobAnimation.at)/650;
+      if(t>=0 && t<1)props.push({depth:211,draw:()=>{
+        for(let i=0;i<3;i++){
+          const x=451+i*5,y=117+38*t*t-i*2;
+          target.fillStyle="#83b8c1";target.fillRect(x,y,5,5);
+          target.fillStyle="#e9faf3";target.fillRect(x,y,4,3);
+        }
+      }});
+    }
     if(state.homeTier>=2)item("flatdoor",807,215,45,75);
     if(state.rewards?.tank)item("tank",591,211,50,34);
     if(state.rewards?.bike)item("cycle",45,301,48,43);

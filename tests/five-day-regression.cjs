@@ -14,7 +14,7 @@ function playShift(id,client=false){
   stepTime();const step=state.work[id]??0;if(pendingPickup(id)){visit({id:"phone"});clickD({takeOrder:id});}if(doorPickup(id)){visit({id:"exit"});stepTime();}stationAction({id:"station"+step});
   if(id==="dogs" && step===1 && !p.parkStop){clickD({mini:"calm"});clickD({mini:"walk"});}
   if(id==="cookies" && step===1 && state.ovenReady)clickD({mini:"pull"});
-  if(id==="lemonade" && step===2 && p.till && (p.cups??0)<orderSize(id,p)){
+  if(id==="lemonade" && step===2 && p.till && (!homeShift(id) || (waitingAtDoor()===id && p.parcelOrder!==p.till.orders)) && (p.cups??0)<orderSize(id,p)){
     const cups=orderSize(id,p);for(let i=p.cups??0;i<cups;i++)finishPour(p,100);
   }
   if(id==="web" && p.siteStage===2 && step===2)for(const key of ["tryLink","fixLink","retest","confirmTest"])clickD({mini:key});
@@ -172,6 +172,10 @@ for(const id of ["crafts","car","cookies","lemonade"]){
    clickD({mini:"pull"});assert.equal(p.waste,2);assert(p.till.target<=4);
    closeDay();assert.equal(state.log[0].businesses[0].waste,2);
  }else{
+   assert(!pendingPickup(id));assert(!doorPickup(id));assert(!pitcherOnTable(p));assert.equal(state.work[id],2);
+   assert.equal(isoPick(404,115).id,"station0");assert.equal(isoPick(463,88).id,"station1");
+   stationAction({id:"station2"});assert(pitcherOnTable(p));assert(pendingPickup(id));
+   answerOrder(id);clickD({takeOrder:id});assert(doorPickup(id));visit({id:"exit"});stepTime();
    finishPour(p,52);assert.equal(p.fill,52);finishPour(p,118);assert.equal(p.waste,1);
    assert(p.till.target<=5);assert.equal(p.cups,1);
  }

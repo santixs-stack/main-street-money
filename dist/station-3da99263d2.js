@@ -1,5 +1,11 @@
 "use strict";
 const stationButton=(key,label)=>'<button class="secondary" data-mini="'+key+'">'+label+'</button>';
+function stationScene(id){
+  return (homeShift(id) && inApartment())?"sprites/apartment-v1.webp":"scenes/"+id+".webp";
+}
+function stationView(id,prop){
+  return '<div aria-hidden="true" class="station-view" style="--station-scene:url('+stationScene(id)+')"><img src="sprites/'+prop+'-v1.png" alt=""></div>';
+}
 function loseStock(p,count){
   p.waste=(p.waste??0)+count;
   p.till.target=Math.max(p.till.sold,Math.min(p.till.target,p.batch-p.waste));
@@ -7,12 +13,12 @@ function loseStock(p,count){
 function ovenGame(p){
   const ready=employeeSite?p.oven:state.ovenReady;
   npc("Watch the cookie edges","Oven window","Pull the tray when the edges match the golden sample. If they’re pale, keep baking.",
-    '<div class="oven-samples"><span><i class="sample-cookie"></i>Golden sample</span><span><i class="sample-cookie" id="live-cookie"></i><b id="bake-state"></b></span></div>'+stationButton("pull","Pull the tray"));
+    '<div class="oven-samples station-oven"><span><i class="sample-cookie"></i>Golden sample</span><span><i class="sample-cookie" id="live-cookie"></i><b id="bake-state"></b></span></div>'+stationButton("pull","Pull the tray"));
   const live=byId("live-cookie");
   function paint(){
     if(!live?.isConnected||!byId("modal").open)return;
     const age=Date.now()-ready,stage=age<0?0:age<3300?1:2;
-    live.style.backgroundColor=["#f6dfad","#d69b51","#865439"][stage];
+    live.style.backgroundImage="url(sprites/bake-"+["pale","gold","dark"][stage]+"-v1.png)";
     byId("bake-state").textContent=["Pale edges","Golden edges","Dark edges"][stage];requestAnimationFrame(paint);
   }
   paint();
@@ -22,10 +28,13 @@ function braceletPattern(p){
   const first=(state.day+p.batch)%3;
   return [first,(first+1)%3,first,(first+2)%3];
 }
+function beadCord(beadIds){
+  return '<div class="bead-cord" aria-hidden="true">'+beadIds.map(i=>'<i class="thread-bead bead-'+i+'"></i>').join("")+'</div>';
+}
 function craftGame(p){
   const pattern=braceletPattern(p);
   npc("String a sample bracelet","Craft table","Follow this sketch for today’s batch.",
-    '<div class="work-sample"><b>Sketch</b> '+pattern.map(i=>beads[i]).join(" · ")+'<br><b>Your cord</b> '+((p.beads??[]).map(i=>beads[i]).join(" · ")||"Empty")+'</div>'+beads.map((b,i)=>stationButton("bead"+i,b)).join("")+stationButton("undo","Slide last bead off")+stationButton("tie","Tie bracelet"));
+    stationView('crafts','beads')+'<div class="work-sample"><b>Sketch</b> '+pattern.map(i=>beads[i]).join(" · ")+beadCord(pattern)+'<b>Your cord</b> '+((p.beads??[]).map(i=>beads[i]).join(" · ")||"Empty")+beadCord(p.beads??[])+'</div>'+beads.map((b,i)=>stationButton("bead"+i,b)).join("")+stationButton("undo","Slide last bead off")+stationButton("tie","Tie bracelet"));
 }
 const walkCues=[
   ["Pip lowers his nose to sniff a stump.","Give him slack","Walk on","Pip looks back at you."],
@@ -36,7 +45,7 @@ const walkCues=[
 function leashGame(p){
   const i=p.till.orders%4,c=walkCues[i];
   npc("At the fork",dogName(),p.leashReady?c[3]+" The path to the bowl is clear.":c[0],
-    p.leashReady?stationButton("walk","Walk to the water bowl"):(i%2?[stationButton("retry",c[2]),stationButton("calm",c[1])]:[stationButton("calm",c[1]),stationButton("retry",c[2])]).join(""));
+    stationView("dogs","dog"+i)+(p.leashReady?stationButton("walk","Walk to the water bowl"):(i%2?[stationButton("retry",c[2]),stationButton("calm",c[1])]:[stationButton("calm",c[1]),stationButton("retry",c[2])]).join("")));
 }
 const dirtTargets=[[28,54],[51,35],[74,57]];
 function washGame(p){
@@ -60,16 +69,16 @@ function phoneTest(p){
     ["Link saved. Start again as the customer.",stationButton("retest",d.action)],
     ["Reservation form · 1 "+d.item+" · $"+d.price,stationButton("confirmTest","Submit test reservation")]
   ];
-  npc("Test the booking button",clientFor("web").name,views[phase][0],views[phase][1]);
+  npc("Test the booking button",clientFor("web").name,views[phase][0],stationView("web","phone")+views[phase][1]);
 }
 function pourGame(p){
   const qty=orderSize("lemonade",p);
   npc("Pour the order",customerLook("lemonade",p,p.till.orders),"Hold to pour. Release at the line. You can top up a short pour. Cups filled: "+(p.cups??0)+" of "+qty+".",
-    '<div class="pour-cup"><div id="juice"></div><span>Fill line</span></div><button class="primary" id="pour-control">Hold to pour</button>');
+    '<div class="pour-scene"><img class="pour-pitcher" src="sprites/lemon-pitcher-full-v1.png" alt=""><div class="pour-stream"></div><div class="pour-glass"><div class="pour-liquid"><div id="juice"></div></div><span>Fill line</span></div></div><button class="primary" id="pour-control">Hold to pour</button>');
   const btn=byId("pour-control");if(!btn?.isConnected)return;
   let start=null,frame;
   const level=()=>Math.min(125,(p.fill??0)+(start===null?0:(performance.now()-start)/19));
-  function paint(){byId("juice").style.height=level()/1.25+"%";if(start!==null && btn.isConnected)frame=requestAnimationFrame(paint);}
+  function paint(){const juice=byId("juice");juice.style.setProperty("--surface",(88-level()*.60)+"%");juice.closest(".pour-scene").classList.toggle("pouring",start!==null);if(start!==null && btn.isConnected)frame=requestAnimationFrame(paint);}
   function down(){if(start===null){start=performance.now();paint();}}
   function up(){
     if(start===null)return;const amount=level();start=null;cancelAnimationFrame(frame);
@@ -83,7 +92,10 @@ function finishPour(p,amount){
   const spilled=amount>109 && p.batch-(p.waste??0)-p.till.sold-(p.cups??0)>1;
   if(spilled)loseStock(p,1);
   p.fill=0;p.cups=(p.cups??0)+1;save();
-  if(p.cups>=orderSize("lemonade",p)){openTown();announce("Order ready. Hand it to the customer.");}
+  if(p.cups>=orderSize("lemonade",p)){
+    if(homeShift("lemonade")){finishOrder("lemonade");if(p.parcelOrder===p.till.orders){delete p.cups;save();announce("Take the cups to the front door.");}}
+    else{openTown();announce("Order ready. Hand it to the customer.");}
+  }
   else pourGame(p);
   if(spilled)announce("Spilled one cup’s worth from the pitcher.");
 }

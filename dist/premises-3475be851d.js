@@ -4,7 +4,7 @@ const premises={
   lemonade:{shop:"Sunbeam Lemon Cart",sale:32000,building:110000,rent:850,station:"Citrus press",second:"Icing station"},
   crafts:{shop:"Buttonwood Makers’ Tent",sale:35000,building:125000,rent:900,station:"Bead tray",second:"Bracelet loom"}
 };
-const homeWorktables={cookies:[388,213],lemonade:[256,327],crafts:[589,336]};
+const homeWorktables={cookies:[374,213],lemonade:[404,207],crafts:[589,336]};
 const permitFee=1500;
 const tier=id=>state.premises?.[id]??1;
 const permitDue=id=>!!kits[id] && !state.licenses?.[id] && !state.plans[id];
@@ -70,13 +70,14 @@ function activeStations(id){
     const mark=sceneFixtures[id]?.[prop];return [name,mark?.[4]??x,mark?.[5]??y,prop];
   });
   const p=premises[id],stove=homeSpots.find(spot=>spot.id==="stove");
-  const second=id==="cookies"?[stove.name,stove.x,stove.y,"stove"]:[p.second,593,266,venues[id].stations[1][3]];
+  const fridge=homeSpots.find(spot=>spot.id==="fridge");
+  const second=id==="lemonade"?["Fridge",fridge.x,fridge.y,"fridge"]:id==="cookies"?[stove.name,stove.x,stove.y,"stove"]:[p.second,593,266,venues[id].stations[1][3]];
   return [[p.station,...homeWorktables[id],venues[id].stations[0][3]],second,["Pickup counter",430,308,"counter"]];
 }
 function tipHomeWork(id,step){return id==="cookies" && state.ovenReady?(Date.now()<state.ovenReady?"Cookies baking.":"Collect the cookies from the oven."):"Work at the "+activeStations(id)[step][0]+"."; }
 function workRoom(){
   const stations=venueStations(jobsite);
-  return [...stations,...homeSpots.filter(p=>p.id!=="packing" && (jobsite!=="cookies" || p.id!=="stove")).map(p=>p.id==="phone"?{...p,name:"Order phone"}:p)];
+  return [...stations,...homeSpots.filter(p=>p.id!=="packing" && (jobsite!=="cookies" || p.id!=="stove") && (jobsite!=="lemonade" || p.id!=="fridge")).map(p=>p.id==="phone"?{...p,name:"Order phone"}:p)];
 }
 function installedGear(){
   return Object.keys(premises).filter(id=>state.opened[id] && !setupDue(id) && tier(id)===1).map(id=>{
@@ -87,11 +88,22 @@ function installedGear(){
 function boxes(){
   return Object.keys(state.unpacked??{}).filter(setupDue).map((id,i)=>({id:"box-"+id,name:"Set up "+businesses[id].name,x:300+100*i,y:330,box:[270+100*i,282,60,48],prop:"lunchbag"}));
 }
+function pitcherOnTable(p){
+  // Earlier saves completed prep at the icing station.
+  return p?.pitcherPlaced ?? (!!p?.till && state.work.lemonade>=2);
+}
+function lemonadePrepHint(){
+  const step=state.work.lemonade??0;
+  if(step===0)return "Choose a batch at the lemon squeezer beside the stove.";
+  if(step===1)return "Take ice from the fridge for your pitcher.";
+  return "Set the iced pitcher on the pickup table.";
+}
 function pendingPickup(id){
   if(!homeShift(id))return false;
   const p=state.plans[id],t=p.till;
   if(p.staff!=="owner" || state.work[id]===3 || p.phoneOrder===(t?.orders??0))return false;
   if(id==="cookies")return cookieTrayOnCounter(p) && !!t && t.sold<t.target;
+  if(id==="lemonade")return pitcherOnTable(p) && !!t && t.sold<t.target;
   return t?t.sold<t.target:dayDemand(id,p.price,false)>0;
 }
 let phoneAudio,lastRingingPlan,lastRingingOrder;
@@ -121,8 +133,8 @@ function soundDoorKnock(visitor){
   }
 }
 function ringForPickup(){
-  if(jobsite!=="cookies" || !pendingPickup(jobsite) || !phoneAudio || phoneAudio.state!=="running" || document.hidden || byId("modal").open)return;
-  const p=state.plans.cookies,n=p.till.orders;
+  if(!["cookies","lemonade"].includes(jobsite) || !pendingPickup(jobsite) || !phoneAudio || phoneAudio.state!=="running" || document.hidden || byId("modal").open)return;
+  const p=state.plans[jobsite],n=p.till.orders;
   if(lastRingingPlan===p && lastRingingOrder===n)return;
   lastRingingPlan=p;lastRingingOrder=n;
   const audio=phoneAudio,now=audio.currentTime;
@@ -139,6 +151,7 @@ function ringForPickup(){
 function answerOrder(id){
   const p=state.plans[id];if(!p||!homeShift(id)||p.staff!=="owner")return;
   if(id==="cookies" && !cookieTrayOnCounter(p)){announce(p.till?"Finish baking and set the tray on the pickup counter first.":"Choose your batch at the mixing table first.");return;}
+  if(id==="lemonade" && !pitcherOnTable(p)){announce(lemonadePrepHint());return;}
   const n=p.till?.orders??0,qty=p.till?orderSize(id,p):Math.min(3,dayDemand(id,p.price,false));
   if(!qty || state.work[id]===3){announce("No more calls today.");return;}
   const who=shoppers[n%shoppers.length];
