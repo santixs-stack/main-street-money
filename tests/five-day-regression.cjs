@@ -23,6 +23,7 @@ function playShift(id,client=false){
     for(let i=0;i<orderSize(id,p);i++)clickD({cookieBag:"add"});
     clickD({cookieBag:"give"});
   }
+  if(homeShift(id) && p.parcelOrder===p.till.orders)visit({id:"exit"});
   if(id==="dogs" && p.till.betweenWalks)clickD({},"next-dog");
   if(serviceWork[id])for(let j=0;j<3;j++)clickD({spot:String(j)});
   if(p.siteStage!=null){if(step===0)clickD({siteBrief:"1"});if(step===1)for(const q of websiteQuestions(state.siteJob))clickD({sitePick:String(q[1])});if(step===2)clickD({siteSubmit:"1"});}
@@ -209,7 +210,11 @@ const cashBefore=state.cash;
 stepTime();visit({id:"station2"});clickD({cookieBag:"add"});assert(!state.plans.cookies.bag);
 visit({id:"exit"});assert(insideHome);assert(!doorVisitor());stepTime();visit({id:"station2"});
 for(let i=0;i<orderSize("cookies",state.plans.cookies);i++)clickD({cookieBag:"add"});
-clickD({cookieBag:"give"});assert(state.cash>cashBefore);
+clickD({cookieBag:"give"});assert.equal(state.cash,cashBefore);assert.equal(waitingAtDoor(),"cookies");
+const orderBefore=state.plans.cookies.till.orders;state=load();
+assert.equal(state.plans.cookies.parcelOrder,orderBefore);
+visit({id:"exit"});assert(state.cash>cashBefore);assert.equal(state.plans.cookies.till.orders,orderBefore+1);
+const paidOnce=state.cash;visit({id:"exit"});assert.equal(state.cash,paidOnce);
 log("Front door admission, pickup payment and shared kitchen stove passed.");
 log("Licensed first-time owner reached home orders; table, oven, phone and wish list have distinct tap targets.");
 `,env);
@@ -243,4 +248,33 @@ for(const start of apartmentTargets)for(const end of apartmentTargets){
   assert.equal(reached,end.id,"Apartment route "+start.id+" to "+end.id);
 }
 visit=realVisit;log("Walked between every apartment furnishing and the kitchen mixer.");
+`,env);
+vm.runInContext(`
+state=newRun();resetAvatar();
+const originalVisit=visit;let visited;
+visit=p=>{visited=p.id;};
+function checkLocation(){
+  const all=places();
+  for(const p of all){
+    const [x,y,w,h]=p.box;
+    assert.equal(locationPick(x+w/2,y+h/2)?.id,p.id,locationKey()+" hit area "+p.id);
+  }
+  for(const start of all)for(const p of all){
+    [avatar.x,avatar.y]=locationFloor(start.x,start.y);visited=null;
+    walkTo(p.x,p.y,p);for(let i=0;i<650 && !visited;i++)stepAvatar(16);
+    assert.equal(visited,p.id,locationKey()+" walking from "+start.id+" to "+p.id);
+  }
+}
+insideHome=false;
+for(district=0;district<3;district++)checkLocation();
+district=1;
+for(const id of Object.keys(venues)){
+ enterJob(id);checkLocation();
+ if(id==="dogs"){state.work.dogs=1;state.plans.dogs={parkStop:1};checkLocation();delete state.plans.dogs;}
+}
+jobsite=null;
+for(const id of Object.keys(civicNames)){openCivic(id);checkLocation();}
+resetAvatar();extraRoom=true;for(const tier of [2,3]){state.homeTier=tier;checkLocation();}
+visit=originalVisit;extraRoom=false;
+log("Tap and walking routes passed in every district, jobsite, public stop and upgraded room.");
 `,env);

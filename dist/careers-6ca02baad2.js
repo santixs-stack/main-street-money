@@ -60,7 +60,15 @@ function packCookies(message=""){
   if(!t || !cookieTrayOnCounter(p) || !orderSize("cookies",p))return;
   if(Date.now()<t.arrival+850){announce("Your next customer is walking up.");return;}
   const who=customerLook("cookies",p,t.orders),qty=orderSize("cookies",p);
-  npc("Pack the cookie bag",who,(message?message+"<br>":"")+"“Can I have "+qty+" cookies?”<br>In your bag: <strong>"+(p.bag??0)+"</strong><br><span aria-hidden='true' style='font-size:1.5rem'>"+("🍪".repeat(p.bag??0)||"▢")+"</span>",
+  const home=homeShift("cookies");
+  if(home){
+    const packed=p.bag??0,available=Math.max(0,p.batch-(p.waste??0)-t.sold-packed);
+    const tray='<button class="cookie-tray" data-cookie-bag="add" aria-label="Take a cookie from the tray" '+(!available || packed>=5?'disabled':'')+'>'+('<i class="sample-cookie"></i>'.repeat(Math.min(8,available)))+'</button>';
+    const bag='<button class="paper-bag" data-cookie-bag="remove" aria-label="Return one cookie to the tray" '+(!packed?'disabled':'')+'><strong>'+packed+'</strong></button>';
+    showModal('<h2 id="dialog-title">Pack the order</h2><p>Order slip · '+qty+' '+(qty===1?'cookie':'cookies')+'</p><div class="packing-board">'+tray+bag+'</div><p aria-live="polite">'+(message || 'Tap the tray to add a cookie. Tap the bag to take one out.')+'</p><div class="actions"><button class="primary" data-cookie-bag="give" '+(packed!==qty?'disabled':'')+'>Close bag and carry it</button><button class="secondary" id="dismiss">Close</button></div>');
+    return;
+  }
+  npc("Pack the cookie bag",who,(message?message+"<br>":"")+"“Can I have "+qty+" cookies?”<br>In your bag: <strong>"+(p.bag??0)+"</strong>",
     '<button class="primary" data-cookie-bag="add">Add a cookie</button><button class="secondary" data-cookie-bag="remove">Take one out</button><button class="secondary" data-cookie-bag="give">Hand bag to '+who+'</button>');
 }
 function bakeryJobHint(s){
@@ -100,6 +108,7 @@ document.addEventListener("click",e=>{
   if(jobsite==="cookies" && b.dataset.cookieBag){
     const p=bakeryPlan(),t=p?.till;
     if(!t || (homeShift("cookies") && p.admittedOrder!==t.orders) || !cookieTrayOnCounter(p)||t.sold>=t.target||Date.now()<t.arrival+850)return;
+    if(homeShift("cookies") && p.parcelOrder===t.orders)return;
     const qty=orderSize("cookies",p);
     if(b.dataset.cookieBag==="add"){p.bag=Math.min(t.target-t.sold,5,(p.bag??0)+1);save();packCookies();return;}
     if(b.dataset.cookieBag==="remove"){p.bag=Math.max(0,(p.bag??0)-1);save();packCookies();return;}

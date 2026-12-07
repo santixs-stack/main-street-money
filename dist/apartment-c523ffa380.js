@@ -16,6 +16,7 @@ function apartmentFixture(p){
   return p.id;
 }
 function apartmentBounds(p){
+  if(p.id==="exit" && waitingAtDoor())return [16,104,137,197];
   return apartmentFixtures[apartmentFixture(p)]??[p.x-33,p.y-53,66,55];
 }
 function apartmentPick(u,v){
@@ -37,9 +38,13 @@ function apartmentFloor(x,y){
 }
 function tableBlocks(x,y){return x>342 && x<505 && y>240 && y<297;}
 function apartmentPath(x,y){
-  let end=apartmentFloor(x,y);
-  if(tableBlocks(...end))end=[end[0],301];
-  const points=[[avatar.x,avatar.y],end,[331,229],[517,229],[517,305],[331,305]];
+  return pathPastIsland(apartmentFloor(x,y),[342,240,505,297]);
+}
+function pathPastIsland(end,box){
+  const [l,t,r,b]=box;
+  const blocked=(x,y)=>x>l && x<r && y>t && y<b;
+  if(blocked(...end))end=[end[0],b+4];
+  const points=[[avatar.x,avatar.y],end,[l-6,t-6],[r+6,t-6],[r+6,b+6],[l-6,b+6]];
   const cost=points.map(()=>Infinity),prev=[],done=new Set();cost[0]=0;
   for(let i=0;i<points.length;i++){
     let from=-1;
@@ -52,7 +57,7 @@ function apartmentPath(x,y){
       if(cost[from]+dist>=cost[j])continue;
       const steps=Math.ceil(dist/4);
       let clear=true;
-      for(let k=1;k<=steps;k++)if(tableBlocks(a+(c-a)*k/steps,b+(d-b)*k/steps)){clear=false;break;}
+      for(let k=1;k<=steps;k++)if(blocked(a+(c-a)*k/steps,b+(d-b)*k/steps)){clear=false;break;}
       if(clear){cost[j]=cost[from]+dist;prev[j]=from;}
     }
   }
@@ -88,11 +93,13 @@ function apartmentScene(ctx){
     if(jobsite==="cookies" && cookieTrayOnCounter(bakeryPlan())){
       const p=bakeryPlan(),left=Math.min(8,(p.batch??28)-(p.waste??0)-(p.till?.sold??0));
       if(left>0){
+        if(p.parcelOrder!==p.till?.orders){
         // A paper bag is set out when the batch is ready for callers.
         artPoly(target,[[390,209],[405,206],[410,227],[391,231],[387,228]],"#995f3d");
         artPoly(target,[[390,209],[405,206],[408,225],[392,229]],"#ecc189");
         artPoly(target,[[390,209],[393,205],[403,203],[405,206]],"#f6d3a1");
         artOval(target,399,218,3.8,4.2,"#bd7c42");
+        }
         artPoly(target,[[414,228],[464,219],[476,228],[425,239]],"#514452");
         artPoly(target,[[417,228],[463,221],[472,228],[426,236]],"#d3c7ad");
         for(let i=0;i<left;i++){const x=424+(i%4)*10+Math.floor(i/4)*5,y=227-i%4*1.6+Math.floor(i/4)*3.8;
@@ -101,6 +108,13 @@ function apartmentScene(ctx){
     }
   }
   return (target,clock,actors)=>{
+    const guest=waitingAtDoor();
+    if(guest){
+      const p=state.plans[guest],who=customerLook(guest,p,p.till.orders);
+      stamp(target,"door-open",84,303,136,199);
+      target.save();target.beginPath();target.moveTo(65,140);target.lineTo(142,116);target.lineTo(142,254);target.lineTo(65,278);target.closePath();target.clip();
+      drawResident(target,91,235,who,0,1);target.restore();
+    }
     const props=[{depth:291,draw:()=>tabletop(target)}];
     function item(name,x,y,w,h,depth=y){props.push({depth,draw:()=>stamp(target,name,x,y,w,h)});}
     // The morning paper sits at the left edge of the packing table.
@@ -128,7 +142,8 @@ function apartmentScene(ctx){
     }
     [...props,...actors].sort((a,b)=>a.depth-b.depth).forEach(a=>a.draw(clock));
     const visitor=doorVisitor();
-    if(visitor)apartmentCallout(target,state.courierInside?"Lunch delivery":"Knock knock!",142,118);
+    if(guest && Date.now()-(state.plans[guest].greetedAt??0)<3600 && !waitingAfterSellout(guest))apartmentCallout(target,"I’m here for my "+businesses[guest].unit+"!",150,116);
+    else if(!guest && visitor)apartmentCallout(target,state.courierInside?"Lunch delivery":"Knock knock!",142,118);
     else if(jobsite && pendingPickup(jobsite))apartmentCallout(target,"Ringing!",245,101);
   };
 }

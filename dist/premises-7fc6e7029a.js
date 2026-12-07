@@ -66,7 +66,9 @@ function homeBakery(unitPrice=businesses.cookies.standard){
 }
 function activeStations(id){
   if(deskShift() && id===jobsite)return venues[id].stations.map(([name,x,y,prop])=>[name,computerDesk.x,computerDesk.y,prop]);
-  if(!homeShift(id))return venues[id].stations;
+  if(!homeShift(id))return venues[id].stations.map(([name,x,y,prop])=>{
+    const mark=sceneFixtures[id]?.[prop];return [name,mark?.[4]??x,mark?.[5]??y,prop];
+  });
   const p=premises[id],stove=homeSpots.find(spot=>spot.id==="stove");
   const second=id==="cookies"?[stove.name,stove.x,stove.y,"stove"]:[p.second,593,266,venues[id].stations[1][3]];
   return [[p.station,...homeWorktables[id],venues[id].stations[0][3]],second,["Pickup counter",430,308,"counter"]];
