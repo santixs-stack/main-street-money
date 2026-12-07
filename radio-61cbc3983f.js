@@ -24,7 +24,6 @@ const sceneScores={
   study:["Study","Margin Notes","A Lamp Left On"],
   sunroom:["Sunroom","Warm Glass","Oranges at Dusk"]
 };
-const sessionScenes=new Set(["home","dogs","garden","plants","lemonade","crafts","yard"]);
 function sceneTrack(place,night){
   if(!night && place==="mainstreet")return "saturday-on-main";
   if(!night && place==="cookies")return "fern-and-flour";
@@ -35,13 +34,13 @@ for(const [place,[room,day,night]] of Object.entries(sceneScores)){
   for(const evening of [false,true]){
     const key=sceneTrack(place,evening);
     recordings.set(key,{place,room,title:evening?night:day,phase:evening?"Night":"Day",
-      credit:sessionScenes.has(place)||key==="saturday-on-main"||key==="fern-and-flour"?"Lyria session":"Town session arrangement"});
+      credit:"Lyria session"});
   }
 }
-function trackFile(key){return "audio/"+key+(recordings.has(key)?".m4a":".mp3?v=town-sessions");}
+function trackFile(key){return "audio/"+key+(recordings.has(key)?".m4a?v=lyria-town-2":".mp3?v=town-sessions");}
 const broadcasts=["saturday-on-main","fern-and-flour",...Array.from(recordings.keys()).filter(k=>k!=="saturday-on-main" && k!=="fern-and-flour")].map(k=>[recordings.get(k).title,k]);
 broadcasts.push(["Flour on My Sleeves (After Closing)","cookies-night-radio"],["Meet Me on Main (Town Session)","mainstreet-day-radio"],["Kettle by the Window (Last Light)","home-night-radio"],["Opening Day at Fern’s · 12 seconds","opening"]);
-function mountRadio(panel,{opening=false,volume=.65,track=""}={}){
+function mountRadio(panel,{opening=false,volume=.25,track=""}={}){
   const openingIndex=broadcasts.findIndex(([,key])=>key==="opening");
   const initial=opening?openingIndex:Math.max(0,broadcasts.findIndex(([,key])=>key===track));
   panel.innerHTML='<div class="radio-art" aria-hidden="true"><img class="radio-fern" src="sprites/fern-v1.png" alt=""><span class="open-sign">Open</span><img class="radio-visitor" src="sprites/sam-v1.png" alt=""></div><label class="radio-label">On air <select aria-label="Choose a recording"></select></label><small class="session-credit"></small><audio controls preload="metadata" playsinline></audio>';
