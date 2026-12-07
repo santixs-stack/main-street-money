@@ -103,7 +103,7 @@ function drawResident(ctx,x,y,name,step,facing) {
   const identity=(residents[name]?name:keys[index]).toLowerCase();
   ctx.save();ctx.translate(x,y);ctx.scale(facing<0?-1:1,1);
   const bob=step?Math.abs(Math.sin(step/120))*1.6:0;
-  const drawn=stamp(ctx,identity,0,-bob,38,44);
+  const drawn=stamp(ctx,identity,0,-bob,inApartment()?62:38,inApartment()?78:44);
   ctx.restore();
   if(drawn)return;
   paintPerson(ctx,x,y,person[0],person[1],step,facing,person);

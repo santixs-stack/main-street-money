@@ -4,7 +4,7 @@ const premises={
   lemonade:{shop:"Sunbeam Lemon Cart",sale:32000,building:110000,rent:850,station:"Citrus press",second:"Icing station"},
   crafts:{shop:"Buttonwood Makers’ Tent",sale:35000,building:125000,rent:900,station:"Bead tray",second:"Bracelet loom"}
 };
-const homeWorktables={cookies:[348,354],lemonade:[485,354],crafts:[615,354]};
+const homeWorktables={cookies:[388,213],lemonade:[256,327],crafts:[589,336]};
 const permitFee=1500;
 const tier=id=>state.premises?.[id]??1;
 const permitDue=id=>!!kits[id] && !state.licenses?.[id] && !state.plans[id];
@@ -68,13 +68,13 @@ function activeStations(id){
   if(deskShift() && id===jobsite)return venues[id].stations.map(([name,x,y,prop])=>[name,computerDesk.x,computerDesk.y,prop]);
   if(!homeShift(id))return venues[id].stations;
   const p=premises[id],stove=homeSpots.find(spot=>spot.id==="stove");
-  const second=id==="cookies"?[stove.name,stove.x,stove.y,"stove"]:[p.second,348,205,venues[id].stations[1][3]];
-  return [[p.station,...homeWorktables[id],venues[id].stations[0][3]],second,["Pickup counter",121,347,"counter"]];
+  const second=id==="cookies"?[stove.name,stove.x,stove.y,"stove"]:[p.second,593,266,venues[id].stations[1][3]];
+  return [[p.station,...homeWorktables[id],venues[id].stations[0][3]],second,["Pickup counter",430,308,"counter"]];
 }
 function tipHomeWork(id,step){return id==="cookies" && state.ovenReady?(Date.now()<state.ovenReady?"Cookies baking.":"Collect the cookies from the oven."):"Work at the "+activeStations(id)[step][0]+"."; }
 function workRoom(){
   const stations=venueStations(jobsite);
-  return [...stations,...homeSpots.filter(p=>(jobsite!=="cookies" || p.id!=="stove")).map(p=>p.id==="phone"?{...p,name:"Order phone"}:p)];
+  return [...stations,...homeSpots.filter(p=>p.id!=="packing" && (jobsite!=="cookies" || p.id!=="stove")).map(p=>p.id==="phone"?{...p,name:"Order phone"}:p)];
 }
 function installedGear(){
   return Object.keys(premises).filter(id=>state.opened[id] && !setupDue(id) && tier(id)===1).map(id=>{

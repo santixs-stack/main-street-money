@@ -231,3 +231,16 @@ assert.equal(state.cash,lunchCash-deliveryCost);assert.equal(state.foodToday,"de
 assert(!doorVisitor());visit({id:"exit"});assert(!insideHome);
 log("Lunch courier entered once, handed over lunch and left the door free for town.");
 `,env);
+vm.runInContext(`
+state=newRun();resetAvatar();state.homeTier=2;
+const apartmentTargets=[...places(),{id:"mixer",x:388,y:213}];
+const realVisit=visit;let reached;
+visit=p=>{reached=p.id;};
+for(const start of apartmentTargets)for(const end of apartmentTargets){
+  [avatar.x,avatar.y]=apartmentFloor(start.x,start.y);
+  reached=null;walkTo(end.x,end.y,end);
+  for(let i=0;i<520 && !reached;i++)stepAvatar(16);
+  assert.equal(reached,end.id,"Apartment route "+start.id+" to "+end.id);
+}
+visit=realVisit;log("Walked between every apartment furnishing and the kitchen mixer.");
+`,env);

@@ -141,3 +141,54 @@ dialog:has(.npc-speaker) h2{font-family:Georgia,serif}
 .pour-cup{position:relative;height:80px;max-width:90px;overflow:hidden;border:2px solid #586e74;border-radius:4px 4px 16px 16px;background:#f7faf6}.pour-cup span{position:absolute;top:20%;left:0;right:0;border-top:2px dashed #424d43;text-align:center;font-size:.75rem;color:#28372c}.pour-cup div{position:absolute;bottom:0;left:0;right:0;background:#e8c844}#pour-control{touch-action:none;user-select:none;-webkit-user-select:none}
 
 .home-bakery-button{position:absolute;top:42px;left:132px;z-index:2;min-height:44px;padding:5px 10px}
+
+/* Apartment stationery: cream paper, dark outlines, sage woodwork and coral details. */
+:root{--ink:#382e38;--soft:#5c5b58;--dark:#345b55;--light:#e4e8d7;--line:#c9c0a6;--card:#fff5df;--paper:#f8ecd3;--green:#355f53;--lime:#a8c7aa;--red:#923d42;--frame:#483742;--pixel-shadow:0 3px 0 #42323e}
+body{color:var(--ink);background:#354849}
+#town-map,.speaker-portrait,.paper-illustration{image-rendering:pixelated}
+.game-hud,.game-stage>.tabs{background:#e6e2cc;color:var(--ink);box-shadow:none;border-color:var(--frame)}
+.game-hud{border-bottom:2px solid var(--frame)}
+.game-stage>.tabs{border-top:2px solid var(--frame);gap:5px}
+.game-hud>strong{color:var(--frame);text-shadow:none;font:850 clamp(15px,2vw,24px)/1.05 ui-monospace,monospace;letter-spacing:-.06em}
+.game-hud .score-card{color:var(--ink)}.game-hud .score-card .label{color:#58504e}
+.game-hud .score-card:first-child,.game-hud .score-card:nth-child(2){position:relative;padding-left:27px}
+.game-hud .score-card:first-child:before,.game-hud .score-card:nth-child(2):before,.game-stage>.tabs button:before{content:"";display:inline-block;width:21px;height:21px;background:var(--icon) center/contain no-repeat;image-rendering:pixelated}
+.game-hud .score-card:before{position:absolute;left:0;top:50%;transform:translateY(-50%)}
+.game-hud .score-card:first-child{--icon:url(sprites/i-sun.png)}.game-hud .score-card:nth-child(2),#tab-clients{--icon:url(sprites/i-bag.png)}
+#tab-town{--icon:url(sprites/i-town.png)}#tab-home{--icon:url(sprites/i-home.png)}#tab-business{--icon:url(sprites/i-biz.png)}#tab-market{--icon:url(sprites/i-chart.png)}#tab-ledger{--icon:url(sprites/i-ledger.png)}
+.game-stage>.tabs button{border-radius:4px;color:var(--ink);display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid transparent}
+.game-stage>.tabs [aria-selected=true]{background:#fff0d6;border:1px solid var(--frame);box-shadow:0 2px var(--frame);color:var(--ink)}
+.scene-badge,.scene-tip,.places-menu,.action-motion,.toast,.rotate-hint{background:#fff0d8;color:var(--ink);border:2px solid var(--frame);border-radius:5px;box-shadow:var(--pixel-shadow)}
+.scene-badge,.scene-tip{font-weight:650}.places-menu[open]{max-height:85%;overflow:auto}
+.game-window,#modal:not(.wake-curtain),dialog:has(.npc-speaker){background:var(--paper);color:var(--ink);border:3px solid var(--frame);border-radius:6px;box-shadow:inset 0 0 0 2px #fff9e9,3px 5px 0 #30273588}
+#modal::backdrop{background:#302c38a8}
+.game-window #panel,.game-window #sidebar{background:transparent}
+.game-window h2,#modal h2:not(.town-paper h2){font-family:ui-rounded,"Trebuchet MS",system-ui,sans-serif;letter-spacing:-.035em;color:var(--ink)}
+.npc-speaker,.eyebrow,.symbol,.day-badge,.paper-dateline,.scene-badge,.quote,.score-card strong,.scene-tip,.paper-weather strong{font-family:ui-monospace,Menlo,monospace}
+.npc-speaker{color:#345e56}.speaker-portrait{background:#cbdac2;border:2px solid var(--frame);border-radius:4px}
+.primary,.secondary,.game-window select,#modal select,#modal input:not([type=range]),.shop-filters button,.staff-picker button{border:1px solid var(--frame);border-radius:4px;box-shadow:0 2px var(--frame)}
+.primary,.primary:hover:not(:disabled){background:#426d60;color:#fff8e5}.secondary,.town-paper button,.paper-footer button{background:#fff5df;color:var(--ink)}
+.secondary:hover:not(:disabled){background:#e6e8d5}button:focus-visible,summary:focus-visible{outline:3px solid #ae5647;outline-offset:2px}
+.game-window :is(.business,.stock,.side-card,.plan,.project-box,.schedule,.upgrade,.meal-option,.goal,.holding),.work-sample,.oven-samples,.wash-board{background:#fff6e3;border:1px solid #ada28e;border-radius:5px}
+.game-window .price-chart.candles{background:#10151c;color:#f6efda;border:2px solid #483742;border-radius:4px}
+#modal:has(.town-paper){padding:0;background:#efe4c9}.town-paper{color:#352f38;background:#f7edd6}
+.town-paper header{border-top:4px solid #40363b;border-bottom:4px double #40363b}
+.town-paper header h2{color:#332c34;font-family:Georgia,serif;font-variant:small-caps}
+.town-paper h3,.town-paper summary{color:#3f4943}.paper-columns small,.paper-classifieds small{color:#70463d;font-weight:800}
+.paper-illustration{border-block:2px solid #68594e}.paper-weather{background:#e3e7d5;border-color:#949c86}.paper-footer{background:#e9ddc1;color:var(--ink)}
+#modal:has(.daily-receipt){background:#9bb2a2}.daily-receipt{color:var(--ink);background:#fff4da}.receipt-quiz{border-color:#958674}
+@media(orientation:landscape) and (max-height:500px){.game-stage>.tabs{gap:2px}.game-stage>.tabs button{padding:4px 6px;font-size:13px}.game-stage>.tabs button:before{width:16px;height:16px}.game-hud{gap:4px}.game-hud .score-card:first-child,.game-hud .score-card:nth-child(2){padding-left:23px}}
+.game-stage[data-view=town]{grid-template-rows:minmax(0,1fr)}
+.game-stage[data-view=town]>.game-hud,.game-stage[data-view=town]>.tabs{display:none}
+.game-stage[data-view=town]>#scene{grid-row:1;background:#32494c}
+.map-menu{position:absolute;z-index:3;top:max(8px,1.8dvh);color:#392b37}
+.day-menu{left:max(8px,1.3vw)}.wallet-menu{right:max(8px,1.3vw)}
+.map-menu>summary,.scene-tip{background:#fff0d6;border:2px solid #45343e;box-shadow:2px 3px 0 #493743;border-radius:8px}
+.map-menu>summary{display:flex;align-items:center;gap:.4em;list-style:none;cursor:pointer;padding:4px 11px;min-height:44px;font:800 clamp(18px,2.6vw,32px)/1.05 ui-monospace,monospace;letter-spacing:-.055em;width:fit-content}
+.map-menu>summary::-webkit-details-marker{display:none}.map-menu>summary img{width:1.15em;height:1.15em;image-rendering:pixelated}
+.wallet-menu>summary{margin-left:auto}.map-menu[open]{z-index:6}
+.map-menu>div{margin-top:5px;width:min(224px,44vw);max-height:calc(100dvh - 76px);overflow:auto;padding:10px;background:#fff1db;border:2px solid #493743;border-radius:6px;box-shadow:2px 3px #493743}
+.map-menu>div>strong{display:block;margin-bottom:6px}.map-menu button{display:block;width:100%;min-height:44px;margin:3px 0;text-align:left}.map-menu p{display:flex;justify-content:space-between;margin:5px 0}.map-menu details summary{min-height:44px;padding:10px 0}
+.scene-tip{bottom:2.5%;padding:7px 16px;max-width:min(86%,760px);line-height:1.25;pointer-events:none}
+.hire-assistant{top:64px}.paper-weather img,.business .icon img{object-fit:contain;image-rendering:pixelated}
+@media(max-width:800px){.game-stage>.tabs{justify-content:safe center}.map-menu>summary{font-size:20px}}
