@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Saturday on Main · Soundtrack audition</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#152723;color:#fff0d5;font:1rem/1.5 system-ui,sans-serif}main{max-width:760px;margin:auto;padding:clamp(12px,3vw,30px)}h1{font:600 clamp(1.65rem,4vw,2.5rem)/1.15 Georgia,serif;margin:0 0 .6rem}figure{margin:0;aspect-ratio:16/8.5;max-height:48svh;background:#374a43;position:relative;overflow:hidden;border-radius:8px}.back{position:absolute;inset:0;background:center/cover}.hero,.pip{position:absolute;image-rendering:pixelated;width:auto;bottom:13%}.hero{height:23%}.pip{height:13%;left:69%;display:none}figure figcaption{position:absolute;top:6%;left:4%;background:#1b332deb;border-radius:4px;padding:.2em .65em}.controls{display:flex;gap:8px;margin:12px 0}button{font:inherit;border:1px solid #cec6aa;border-radius:6px;background:#253c36;color:#fff0d5;padding:7px 14px;cursor:pointer}button[aria-pressed=true]{background:#f2d8a7;color:#21372e}audio{width:100%;display:block}p{margin:.45rem 0 .8rem}
+</style></head>
+<body><main><h1>Saturday on Main</h1><p>Two takes of the morning walk to meet Pip. Switch takes to hear the same moment.</p>
+<figure><div class="back"></div><img class="hero" src="../sprites/hero0-v1.png" alt=""><img class="pip" src="../sprites/dog0-v1.png" alt=""><figcaption>At home</figcaption></figure>
+<div class="controls" aria-label="Recordings"><button aria-pressed="true" data-take="1">1 · Easy morning</button><button aria-pressed="false" data-take="2">2 · Spring in your step</button></div>
+<audio controls preload="auto" src="saturday-1.mp3" aria-label="Saturday on Main audition"></audio></main>
+<script>
+const audio=document.querySelector('audio'),back=document.querySelector('.back'),hero=document.querySelector('.hero'),pip=document.querySelector('.pip'),caption=document.querySelector('figcaption');
+const scenes=['../sprites/apartment-v1.webp','../scenes/mainstreet.webp','../scenes/dogs.webp'];
+const labels=['At home','Main Street','Meeting Pip'];
+let scene=-1,request=0,chosen=1;
+function draw(){
+ const t=audio.currentTime,i=t<7?0:t<21?1:2;
+ if(i!==scene){scene=i;back.style.backgroundImage='url('+scenes[i]+')';pip.style.display=i===2?'block':'none';caption.textContent=labels[i];}
+ const elapsed=t-[0,7,21][i],progress=Math.min(1,elapsed/[7,14,6][i]);
+ hero.style.left=(i===0?38+progress*15:11+progress*(i===1?65:47))+'%';
+ if(!matchMedia('(prefers-reduced-motion: reduce)').matches)hero.style.bottom=(13+(progress<1?Math.abs(Math.sin(t*7))*.6:0))+'%';
+}
+audio.ontimeupdate=draw;draw();
+document.querySelectorAll('[data-take]').forEach(b=>b.onclick=()=>{
+ const take=Number(b.dataset.take);if(take===chosen){audio.play().catch(()=>{});return;}
+ chosen=take;const pos=audio.currentTime,serial=++request;
+ document.querySelectorAll('[data-take]').forEach(n=>n.setAttribute('aria-pressed',String(n===b)));
+ audio.onloadedmetadata=()=>{if(request===serial)audio.currentTime=pos>=29.9?0:pos;};
+ audio.src='saturday-'+take+'.mp3';audio.play().catch(()=>{});
+});
+</script></body></html>
