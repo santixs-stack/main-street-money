@@ -80,12 +80,16 @@ function places() {
   if(insideHome && extraRoom)return roomSpots().map(p=>locationPlace(p));
   if(deskShift())return roomSpots();
   if(insideHome && jobsite)return workRoom();
-  if(insideHome)return [...roomSpots(),...boxes(),...installedGear()];
+  if(insideHome)return [...roomSpots(),...boxes(),...cupboardSpot(),...installedGear()];
   if(civicRoom)return civicPlaces();
   if(onStreet())return [...districts[district].shops.map(p=>locationPlace(p)),...roadExits()];
   return [...venueStations(jobsite).map(p=>locationPlace(p)),locationPlace(streetExit)];
 }
 function enterJob(id, employment=false, atDesk=false) {
+  if(!employment && kitchenTools[id] && tier(id)===1 && state.plans[id]){
+    if(kitchenConflict(id)){resetAvatar();openTown();kitchenCupboard();return;}
+    state.counterTool=id;save();
+  }
   civicRoom=null;employeeSite=employment && !!jobs[id];
   insideHome=atDesk||homeShift(id);extraRoom=false;
   jobsite = id;
@@ -239,6 +243,8 @@ function workDialogue(id) {
 }
 
 function visit(place) {
+  if(inApartment() && place.id==="cupboard"){kitchenCupboard();return;}
+  if(inApartment() && kitchenTools[jobsite] && place.id==="station0" && state.work[jobsite]===3 && !waitingAfterSellout(jobsite)){kitchenCupboard();return;}
   if(insideHome && place.id==="exit" && !extraRoom){
     const guest=waitingAtDoor() || doorVisitor();
     if(guest){answerFrontDoor(guest);return;}

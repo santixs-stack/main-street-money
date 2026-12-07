@@ -87,6 +87,9 @@ function shiftSummary(id){
     if(p.waste)message+=" "+p.waste+" "+b.unit+(id==="cookies"?" burned.":" spilled.");
     message+=r.leftover?" "+r.leftover+" "+b.unit+" left over. Try a smaller batch next time.":extra?" You sold out. Customers wanted "+extra+" more.":" You made exactly enough!";
   }
+  if(inApartment() && kitchenTools[id] && homeShift(id) && counterTool()===id){
+    npc("Shift complete!",b.name,message+" Put the "+kitchenTools[id]+" in the kitchen cupboard to clear the counter.",actionButton("Walk to the cupboard","cleanup-counter"));return;
+  }
   const next=Object.entries(state.plans).find(([key,v])=>key!==id && v.staff==="owner" && !shiftReady(key,v));
   const more=next?'<button class="primary" data-venue="'+next[0]+'">Start '+businesses[next[0]].name+'</button>':ownerCount()<ownerLimit()?'<button class="primary" data-town-tab="business">Choose another shift</button>':"";
   npc("Shift complete!",b.name,message,more+'<button class="secondary" id="evening-home">Go home</button><button class="secondary" data-town-tab="market">Check stocks</button>');

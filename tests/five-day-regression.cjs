@@ -43,7 +43,9 @@ for(const [i,path] of [["food",["dogs","cookies","lemonade","cookies","lemonade"
   if(d>1){clickD({},"get-food");homeVisit({id:"stove"});assert.equal(ownerLimit(),1);}
   if(name==="investor" && d===1){order("PIX",1,2);byId("bank-amount").value="100.00";clickD({bank:"deposit"});assert.equal(state.savings,10000);}
   if(name==="investor" && d===3)order("PIX",-1,1);
+  if(kitchenTools[id] && kitchenConflict(id)){visit({id:"cupboard"});clickD({},"stow-tool");clickD({},"equip-"+id);}
   playShift(id,id==="web");
+  if(kitchenTools[id]){visit({id:"cupboard"});clickD({},"stow-tool");assert.equal(counterTool(),null);state=load();assert.equal(counterTool(),null);}
   clickD({},"town-bed");assert.equal(state.day,d+1);const e=state.log[0];rows.push({day:d,shop:id,sales:e.businesses[0].sales,profit:e.businesses[0].profit,cash:e.cash,worth:e.worth,questions:(e.review?.length??0)+(receiptQuestion(e)?1:0),bill:e.home.surprise?.cost??0});
   const finance=dailyFinance(e);assert.equal(finance.sales-finance.costs,finance.profit);assert.equal(finance.startup+finance.daily+finance.unspecified,finance.costs);
   const learning=nightlyLearning(e),main=learning.split('<details class="extra-learning">')[0];
@@ -293,6 +295,7 @@ vm.runInContext(`
 for(const id of ["lemonade","crafts"]){
  state=newRun();resetAvatar();state.cash=100000;state.foodToday="cooked";
  state.opened={cookies:true,[id]:true};state.licenses={[id]:true,cookies:true};
+ if(id==="lemonade"){visit({id:"cupboard"});clickD({},"stow-tool");clickD({},"equip-lemonade");}
  visit(installedGear().find(p=>p.id==="gear-"+id));
  assert.equal(selected,id);assert(screen.includes('data-book="'+id+'"'));
  clickD({book:id,atEquipment:"true"});assert.equal(jobsite,id);
@@ -300,7 +303,8 @@ for(const id of ["lemonade","crafts"]){
  if(id==="lemonade"){assert(screen.includes("Squeeze a batch"));clickD({stockSize:"6"});}
  const cashBefore=state.cash;resetAvatar();visit(installedGear().find(p=>p.id==="gear-"+id));
  assert.equal(jobsite,id);assert.equal(state.cash,cashBefore);
- assert(places().some(p=>p.id==="gear-cookies"));
+ assert.equal(places().some(p=>p.id==="gear-cookies"),id==="crafts");
+ if(id==="lemonade"){const cash=state.cash;clickD({},"stow-tool");assert.equal(counterTool(),id);assert.equal(state.cash,cash);}
 }
 log("Lemonade and bracelets opened and resumed from their own equipment.");
 `,env);

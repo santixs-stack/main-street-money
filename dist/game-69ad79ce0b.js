@@ -919,6 +919,7 @@ document.addEventListener("click", event => {
     if (project && id==="web" && staff!=="owner")return;
     if (project && id!=="web" && price * project.units > project.budget) return;
     if (estimate(id, price, staff, state.meal, useClient).total + reserved(state.meal, id) + homeReserve() > state.cash + (state.plans[id]?.paid ?? 0)) return;
+    if(staff==="owner" && kitchenConflict(id)){resetAvatar();openTown();kitchenCupboard();return;}
     const prior = state.plans[id];
     if (prior && (prior.staff !== staff || Boolean(prior.client) !== useClient)) delete state.work[id];
     bookShift(id, { price, staff, client: useClient });

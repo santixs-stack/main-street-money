@@ -40,6 +40,7 @@ function morningAgenda(){
   if(state.garden?.water>=3)tasks.push("Your herbs are ready to pick and sell.");
   const labels=owned.map(id=>businesses[id].name+(state.plans[id]?(state.plans[id].staff==="machine"?" · automatic wash booked":state.plans[id].staff==="worker"?" · employee booked":shiftReady(id,state.plans[id])?" · finished":" · your shift booked"):""));
   const homeGear=installedGear();
+  if(ready && cupboardSpot().length && !counterTool())tasks.push("Tap the kitchen cupboard to take out your equipment.");
   if(ready && homeGear.length)tasks.push("Tap your "+homeGear.map(p=>p.name.toLowerCase()).join(" or ")+" to work at home.");
   const buttons=(ready && homeGear.length?'':ready?'<button class="primary" data-town-tab="business">Choose a shift</button>':'<button class="primary" id="agenda-lunch">Plan lunch</button>')+
     (state.siteJob && !state.siteJob.delivered?'<button class="secondary" data-town-tab="clients">See client project</button>':"")+
