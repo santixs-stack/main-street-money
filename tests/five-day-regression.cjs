@@ -327,7 +327,7 @@ for(const paid of [false,true]){
     clickD({bike:"pump"});state=load();stationAction({id:"station0"});
     assert(screen.includes("1 of 3 pumps"));clickD({bike:"pump"});clickD({bike:"pump"});
     assert.equal(stage(),1);assert.equal(state.cash,cash-(paid?0:businesses.bike.cost));
-    stationAction({id:"station1"});assert(screen.includes("Soap the bike"));assert.equal(screen.split("sprites/cycle-v1.png").length-1,1);assert.equal((screen.match(/bike-dirt-spots\.png/g)||[]).length,3);
+    stationAction({id:"station1"});assert(screen.includes("Soap the bike"));assert.equal(screen.split("sprites/wash-cycle-v1.png").length-1,1);assert.equal((screen.match(/bike-dirt-spots\.png/g)||[]).length,3);
     clickD({bike:"rinse0"});assert.equal(bikeShift().rinsed,undefined);
     for(let i=0;i<3;i++)clickD({bike:"soap"+i});
     assert(screen.includes("Rinse the bike"));clickD({bike:"rinse1"});state=load();
@@ -340,6 +340,10 @@ for(const paid of [false,true]){
     assert(screen.includes("Bike is clean!"));clickD({bike:"ready"});
     assert.equal(stage(),2);stationAction({id:"station2"});clickD({bike:"return"});
     assert.equal(stage(),order===washes-1?3:0);
+    assert.equal(leavingRider(bikeShift()).who,shoppers[order]);
+    assert(!riderNeedsGreeting(bikeShift(),stage()));
+    const handoffCash=state.cash;state=load();assert(leavingRider(bikeShift()));
+    stepTime();assert(!leavingRider(bikeShift()));assert.equal(state.cash,handoffCash);
   }
 }
 log("Bike wash passed for a paid shift and two owner customers, including a saved bucket fill.");
@@ -354,7 +358,7 @@ for(const paid of [false,true]){
   stationAction({id:"station2"});clickD({bike:"greet"});
   stationAction({id:"station0"});for(let i=0;i<3;i++)clickD({bike:"pump"});
   stationAction({id:"station1"});clickD({bike:"leave"});clickD({bike:"continue"});
-  assert(screen.includes("Soap the bike"));assert.equal(screen.split("sprites/cycle-v1.png").length-1,1);
+  assert(screen.includes("Soap the bike"));assert.equal(screen.split("sprites/wash-cycle-v1.png").length-1,1);
   const before=state.cash;
   clickD({bike:"leave"});clickD({bike:"stop"});clickD({bike:"stop"});
   assert.equal(state.cash,before+(paid?933:0));

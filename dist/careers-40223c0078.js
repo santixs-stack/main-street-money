@@ -100,6 +100,11 @@ function finishPaidJob(id,s){
   if(s.done)return;
   const j=jobs[id];s.step=3;s.done=true;musicAccent("payday");learn(j.skill);recordTownAction(j.employer+" wages · 2 hours",j.rate*2);
   bookingEffect={amount:-j.rate*2,start:Date.now()};
+  if(id==="bike"){openTown();return;}
+  paidJobReceipt(id);
+}
+function paidJobReceipt(id){
+  const j=jobs[id];
   npc("Shift complete",j.boss,"You earned "+money(j.rate*2)+" for two hours. "+courses[j.skill]+" progress: "+skillLevel(j.skill)+"/"+lessons[j.skill].length+".",'<button class="primary" id="evening-home">Go home</button>');
 }
 document.addEventListener("click",e=>{

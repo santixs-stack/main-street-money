@@ -78,6 +78,7 @@ function finishOrder(id,atDoor=false){
   }
   const amount=id==="web" && plan.client ? clientFor("web").budget : count*plan.price;
   animateJob(id,2,"handoff");
+  if(id==="bike")riderHandoff(plan);
   t.sold+=count;t.orders++;state.cash+=amount;
   t.last={amount,count,time:Date.now()};t.arrival=Date.now();
   state.work[id]=t.sold===t.target?3:businesses[id].model==="service"?0:2;
@@ -86,7 +87,7 @@ function finishOrder(id,atDoor=false){
   save();render();
   actionMotion("sale","Customer paid");
   if(id==="dogs"){walkReceipt();return;}
-  if(state.work[id]===3 && !waitingAfterSellout(id)){shiftSummary(id);return;}
+  if(state.work[id]===3 && !waitingAfterSellout(id)){if(id!=="bike")shiftSummary(id);return;}
   announce(count+" × "+money(plan.price)+" = "+money(amount)+". Paid into your wallet.");
 }
 const bakeryCustomerOffset=106;
