@@ -118,7 +118,7 @@ function stationAction(place) {
   if(!till.target){render();shiftSummary(id);return;}
   if(step===2){finishOrder(id);return;}
   if(id==="dogs" && step===1 && !state.plans.dogs.parkStop){
-    state.plans.dogs.parkStop=1;save();render();announce(dogName()+" crossed the bridge. Walk to the water bowl.");return;
+    leashGame(state.plans.dogs);return;
   }
   state.work[id]=step+1;
   save();render();

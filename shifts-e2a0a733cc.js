@@ -58,7 +58,7 @@ function previousBatchNote(id){
   const previous=state.lastShopShift?.[id]??state.log.flatMap(e=>(e.businesses??[]).filter(r=>r.id===id).map(r=>({...r,day:e.day})))[0];
   if(!previous)return " This is your first batch. Start small and learn from today’s customers.";
   const missed=previous.extraWanted??Math.max(0,(previous.demand??previous.sold)-previous.sold);
-  return " Last time (day "+previous.day+(previous.weather?", "+previous.weather:"")+"): made "+(previous.sold+previous.leftover)+", sold "+previous.sold+", left over "+previous.leftover+", unfilled demand "+missed+" "+businesses[id].unit+"."+(previous.unitPrice?" Price was "+money(previous.unitPrice)+" each.":"")+" Today may be different. Compare the weather and your price before choosing.";
+  return " Last time (day "+previous.day+(previous.weather?", "+previous.weather:"")+"): made "+(previous.sold+previous.leftover+(previous.waste??0))+", sold "+previous.sold+", left over "+previous.leftover+", unfilled demand "+missed+" "+businesses[id].unit+"."+(previous.unitPrice?" Price was "+money(previous.unitPrice)+" each.":"")+" Today may be different. Compare the weather and your price before choosing.";
 }
 function productionWindow(id){
   const b=businesses[id],existing=state.inventory[id]??0;
@@ -73,6 +73,7 @@ function shiftSummary(id){
   }
   const terms=estimate(id,p.price,p.staff,state.meal,p.client);
   const r=businessOutcome(b,terms,p.price,t.sold,p.materialSpend);
+  r.leftover=Math.max(0,r.leftover-(p.waste??0));
   const cost=businessFinance(r).costs;
   let message=t.sold+" "+b.unit+" · Sales "+money(r.sales)+" · Costs "+money(cost)+". ";
   message+=r.profit<0?"You lost "+money(-r.profit)+".":"You kept "+money(r.profit)+" in profit.";
@@ -82,7 +83,8 @@ function shiftSummary(id){
   }
   if(b.model==="inventory")message+=" "+r.leftover+" stay on your shelf for tomorrow.";
   if(b.model==="batch"){
-    const extra=Math.max(0,requestedUnits(id,p.price,false)-terms.capacity);
+    const extra=Math.max(0,requestedUnits(id,p.price,false)-terms.capacity+(p.waste??0));
+    if(p.waste)message+=" "+p.waste+" "+b.unit+(id==="cookies"?" burned.":" spilled.");
     message+=r.leftover?" "+r.leftover+" "+b.unit+" left over. Try a smaller batch next time.":extra?" You sold out. Customers wanted "+extra+" more.":" You made exactly enough!";
   }
   const next=Object.entries(state.plans).find(([key,v])=>key!==id && v.staff==="owner" && !shiftReady(key,v));
@@ -115,6 +117,7 @@ function finishHelper(id){
 function taskWindow(id,step){
   const p=state.plans[id],t=p.till,who=customerLook(id,p,t.orders);
   if(p.siteStage!=null){siteWorkshop(p,step);return;}
+  if(id==="car" && step===0){washGame(p);return;}
   if(serviceWork[id]){
     const [action,...spots]=serviceWork[id][step];
     const done=p.spots??0;
@@ -145,9 +148,14 @@ function handleWorkStation(id,step){
   if(!t.target){render();shiftSummary(id);return;}
   if(serviceWork[id] || workOrders[id]){render();taskWindow(id,step);return;}
   if(step===1 && id==="cookies"){
-    if(!state.ovenReady){animateJob(id,step,"load");state.ovenReady=Date.now()+3500;save();announce("Tray in the oven. Collect it when the timer rings.");return;}
-    if(Date.now()<state.ovenReady){announce("The cookies are still baking.");return;}
+    if(!p.helper){if(!state.ovenReady){animateJob(id,step,"load");state.ovenReady=Date.now()+3500;save();}ovenGame(p);return;}
     delete state.ovenReady;
+  }
+  if(id==="crafts" && step===1){craftGame(p);return;}
+  if(id==="lemonade" && step===2){
+    if((p.cups??0)<orderSize(id,p)){pourGame(p);return;}
+    if(Date.now()<t.arrival+850){announce("Your customer is walking up.");return;}
+    delete p.cups;finishOrder(id);return;
   }
   if(id==="cookies" && step===2 && !cookieTrayOnCounter(p)){
     animateJob(id,step,"place");p.trayPlaced=true;t.arrival=Date.now();save();render();
@@ -182,7 +190,7 @@ document.addEventListener("click",event=>{
       if(job.solved===websiteQuestions(job).length)advanceTask(id,step);else siteWorkshop(p,step);
       return;
     }
-    if(step===2 && btn.dataset.siteSubmit && state.siteJob.solved===websiteQuestions(state.siteJob).length){
+    if(step===2 && btn.dataset.siteSubmit && (p.siteStage!==2 || p.phonePassed) && state.siteJob.solved===websiteQuestions(state.siteJob).length){
       if(p.siteStage===2){if(Date.now()<p.till.arrival+850)return;state.siteJob.delivered=true;openTown();finishOrder(id);}
       else{state.siteJob.stage++;state.siteJob.solved=0;state.work.web=3;save();render();shiftSummary(id);}
     }
@@ -270,7 +278,7 @@ function drawShiftScene(ctx,id,step){
     }
   }
   if(b.model==="service" || id==="cookies")return;
-  const remaining=t?Math.max(0,(p.batch??b.batch)-t.sold):(state.inventory[id]??0);
+  const remaining=t?Math.max(0,(p.batch??b.batch)-(p.waste??0)-t.sold):(state.inventory[id]??0);
   const [,x,y]=stations[2];ctx.save();ctx.translate(x-43,y-78);
   if(id==="lemonade"){
     ctx.fillStyle="#c9e7db";ctx.fillRect(0,-29,32,33);ctx.fillStyle="#ecc344";
@@ -314,6 +322,7 @@ function siteWorkshop(p,step,hint=""){
   const brief="Our "+d.section.toLowerCase()+" page needs a "+d.item+" offer at $"+d.price+". Visitors should be able to reserve one and see confirmation.";
   const title="Shift "+(p.siteStage+1)+" of 3 · "+siteStages[p.siteStage];
   if(step===0){npc(title,name,brief+" "+["Sketch what a customer needs to see.","Follow the path a visitor takes to reserve.","Test an order and try to break the stock counter."][p.siteStage],'<button class="primary" data-site-brief="1">Take the brief</button>');return;}
+  if(step===2 && p.siteStage===2 && !p.phonePassed){phoneTest(p);return;}
   if(step===2){npc(title,name,["Your plan is ready for my review.","The booking path works from start to finish.","Your checkout passed every test. Ready to launch?"][p.siteStage],'<button class="primary" data-site-submit="1">'+["Show the plan","Demo the links","Launch and collect "+money(clientFor("web").budget)][p.siteStage]+'</button>');return;}
   const q=websiteQuestions(job)[job.solved];
   const offset=(job.client+job.solved+p.siteStage)%3;
