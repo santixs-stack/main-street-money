@@ -74,12 +74,18 @@ function scoreEdition(room){
   if(room==="car" && state.work.car!==1)return "-idle";
   return "";
 }
+function sessionFor(place){
+  if(place==="cookies")return "fern-and-flour";
+  const firstWalk=state.day===1 && !state.plans.dogs?.till?.sold && daylightProgress()<.68;
+  if(firstWalk && (place==="mainstreet" || place==="dogs" || (place==="home" && !jobsite)))return "saturday-on-main";
+  return "";
+}
 async function changeScore(key){
   scoreAbort?.abort();scoreAbort=null;scoreRequest=key;
   if(!key){fadeScore(activeLoop);activeLoop=null;return;}
   const controller=new AbortController();scoreAbort=controller;
   try{
-    const response=await fetch("audio/"+key+".mp3?v=town-sessions",{signal:controller.signal});
+    const response=await fetch(trackFile(key),{signal:controller.signal});
     if(!response.ok)throw Error("Track unavailable");
     const buffer=await mixer.decodeAudioData(await response.arrayBuffer());
     if(controller.signal.aborted)return;
@@ -87,7 +93,7 @@ async function changeScore(key){
     source.buffer=buffer;source.loop=true;
     // Cut MP3 encoder padding at the exact end of the composed 16 bars.
     const [place,phase]=key.split("-"),night=phase==="night",part=songbook[place];
-    const duration=16*part[3]*60/((74+(part[2]-85)*.4)*(night?({home:.92,cookies:.89,mainstreet:.98,dogs:.94}[place]??.84):1))*(part[3]===6?.5:1);
+    const duration=Object.hasOwn(lyriaSessions,key)?buffer.duration:16*part[3]*60/((74+(part[2]-85)*.4)*(night?({home:.92,cookies:.89,mainstreet:.98,dogs:.94}[place]??.84):1))*(part[3]===6?.5:1);
     source.loopStart=Math.max(0,Math.min(.05,buffer.duration-duration));
     source.loopEnd=Math.min(buffer.duration,source.loopStart+duration);
     gain.gain.setValueAtTime(0,t);gain.gain.linearRampToValueAtTime(1,t+.75);
@@ -117,7 +123,7 @@ function syncSound(){
   }
   const place=musicLocation();
   ambientBed(room==="dogs" && state.work.dogs===1?"creek":weatherFor(state.day).name==="Rainy" && (insideHome || onStreet())?"rain":null);
-  const key=soundPrefs.music?place+(daylightProgress()>=.68?"-night":"-day")+scoreEdition(place):"";
+  const key=soundPrefs.music?sessionFor(place)||place+(daylightProgress()>=.68?"-night":"-day")+scoreEdition(place):"";
   if(key!==scoreRequest && Date.now()>=retryAfter)changeScore(key);
   const oven=jobsite==="cookies" && (employeeSite?state.jobsToday?.cookies?.oven:state.ovenReady);
   if(oven && Date.now()>=oven && oven!==lastOvenCue){lastOvenCue=oven;gameSound("oven");}
@@ -147,16 +153,16 @@ function tickSound(now){
   if(now-lastAudioTick<180)return;
   lastAudioTick=now;syncSound();
 }
-function quietForCue(){
+function quietForCue(oven=false){
   if(!scoreBus || mixer.state!=="running")return;
   const t=mixer.currentTime,level=soundPrefs.music/100;
   scoreBus.gain.cancelScheduledValues(t);
-  scoreBus.gain.setTargetAtTime(level*.55,t,.035);
-  scoreBus.gain.setTargetAtTime(level,t+.55,.23);
+  scoreBus.gain.setTargetAtTime(level*(oven?.05:.55),t,.035);
+  scoreBus.gain.setTargetAtTime(level,t+(oven?.92:.55),.23);
 }
 function gameSound(kind){
   if(!mixer || mixer.state!=="running" || !soundPrefs.effects || document.hidden)return;
-  if(["oven","bakery-door","grocer-door"].includes(kind))quietForCue();
+  if(["oven","bakery-door","grocer-door"].includes(kind))quietForCue(kind==="oven");
   const now=mixer.currentTime;
   function tone(delay,hz,end,duration,level,wave="sine",cutoff=2200){
     const o=mixer.createOscillator(),g=mixer.createGain(),filter=mixer.createBiquadFilter(),t=now+delay;
@@ -205,7 +211,7 @@ function gameSound(kind){
 function soundSettings(){
   const song=songbook[musicLocation()],phase=daylightProgress()>=.68?"Evening":"Daytime";
   const sliders=Object.keys(soundPrefs).map(key=>'<label class="sound-level">'+(key==="music"?"Music":"Sound effects")+' <input type="range" min="0" max="100" value="'+soundPrefs[key]+'" data-sound-level="'+key+'"><output>'+soundPrefs[key]+'%</output></label>').join("");
-  showModal('<h2 id="dialog-title">Town radio</h2><p><strong>'+song[0]+'</strong> · '+phase+'</p>'+sliders+'<button class="primary" id="listen-radio">Listen to Town Radio</button><button class="secondary" id="dismiss">Close</button>');
+  showModal('<h2 id="dialog-title">Town radio</h2><p><strong>'+(lyriaSessions[sessionFor(musicLocation())]||song[0])+'</strong> · '+phase+'</p>'+sliders+'<button class="primary" id="listen-radio">Listen to Town Radio</button><button class="secondary" id="dismiss">Close</button>');
 }
 function musicAccent(name){
   if(!mixer || radioStarted || !soundPrefs.music)return;
