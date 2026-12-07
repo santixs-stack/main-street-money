@@ -89,12 +89,13 @@ function finishOrder(id,atDoor=false){
   if(state.work[id]===3 && !waitingAfterSellout(id)){shiftSummary(id);return;}
   announce(count+" × "+money(plan.price)+" = "+money(amount)+". Paid into your wallet.");
 }
+const bakeryCustomerOffset=106;
 function drawCustomers(ctx,id,step){
   if(homeShift(id) || (employeeSite && id!=="cookies") || id==="dogs" || serviceWork[id])return;
   const plan=id==="cookies"?bakeryPlan():state.plans[id],t=plan?.till;if(!t)return;
   const now=Date.now();
   const station=activeStations(id)[2];
-  const x=station[1]+34,y=station[2]+8;
+  const x=station[1]+(id==="cookies"?bakeryCustomerOffset:34),y=station[2]+8;
   const arrival=Math.min(1,Math.max(0,(now-t.arrival)/850));
   ctx.save();
   const lastShopper=!employeeSite && waitingAfterSellout(id);
@@ -108,8 +109,8 @@ function drawCustomers(ctx,id,step){
 
   }
   if(t.last && now-t.last.time<850){
-    const handoff=activeStations(id)[2],leaving=(now-t.last.time)/850;
-    drawResident(ctx,handoff[1]+34+leaving*116,handoff[2]+8+leaving*85,customerLook(id,plan,t.orders-1),now,1);
+    const leaving=(now-t.last.time)/850;
+    drawResident(ctx,x+leaving*116,y+leaving*85,customerLook(id,plan,t.orders-1),now,1);
   }
   ctx.restore();
 }
