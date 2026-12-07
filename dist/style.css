@@ -244,3 +244,33 @@ body:has(.toast:not(:empty)) .scene-tip{visibility:hidden}
 .lunch-prep{flex:1 0 100%;display:grid;place-items:center;height:clamp(68px,18vh,102px);background:#ba926f url(sprites/kitchen-worktop-v1.png) center/100% 100%;border:2px solid #554549;border-radius:3px}.lunch-prep img{height:80%;max-height:80px;image-rendering:pixelated}.action-motion .meal-art{width:52px;height:36px;object-fit:contain;image-rendering:pixelated}
 
 .sound-level{display:grid;grid-template-columns:6.5em minmax(5em,1fr) 3em;align-items:center;gap:.5rem;margin:1rem 0}.sound-level input{width:100%;accent-color:#437c69}.sound-level output{text-align:right;font-variant-numeric:tabular-nums}
+
+/* Menu spacing follows the grouping of the controls, including when rows wrap. */
+.game-window,#modal,.map-menu{--menu-gap:14px;--control-gap:8px}
+.game-window #panel{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:var(--menu-gap)}
+#panel>:is(h2,h3,p,article,details,.market,.shop-filters,.plan,.ledger-heading){margin-block:0}
+#panel>button,.plan>button{justify-self:start}
+#panel label[for="planner-business"],.plan-top label,.staff-picker label{
+  display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px
+}
+#panel select{max-width:100%;min-width:0;min-height:40px;font:inherit;padding:5px 8px;margin:0}
+#panel .plan{padding:clamp(12px,2vw,18px)}
+#panel .plan>:first-child{margin-top:0}
+#panel .plan>:last-child{margin-bottom:0}
+#panel .plan>p{margin-block:8px;line-height:1.45}
+#panel .plan>details,#panel .plan>footer{margin-top:10px}
+#panel .plan>footer{display:flex;flex-wrap:wrap;align-items:center;gap:var(--control-gap);padding-top:0}
+#panel details>summary{cursor:pointer;padding-block:7px;line-height:1.4}
+#panel details[open]>summary{margin-bottom:6px}
+#panel details>button{margin:0 6px 8px 0}
+#panel :is(.shop-filters,.trade-actions),#modal .actions{gap:var(--control-gap)}
+#panel .market,.game-window #sidebar{row-gap:var(--menu-gap)}
+.map-menu>div>button,.map-menu details button{margin:0}
+.map-menu>div>:not(:first-child),.map-menu details button{margin-top:var(--control-gap)}
+#modal-content>p:not(.npc-speaker){line-height:1.45;margin-block:10px}
+#modal-content>.actions{margin-top:12px}
+@media(orientation:landscape) and (max-height:500px){
+  .game-window,#modal,.map-menu{--menu-gap:12px}
+  #panel select,#panel details>summary{min-height:44px}
+  .game-window #panel{padding:8px 8px 16px}
+}
