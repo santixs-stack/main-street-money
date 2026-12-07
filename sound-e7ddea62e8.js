@@ -45,7 +45,8 @@ function fadeScore(loop){
   loop.source.stop(t+.8);
 }
 function sessionFor(place){
-  return sceneTrack(place,daylightProgress()>=.68);
+  const progress=daylightProgress();
+  return sceneTrack(place,place==="home"?progress>apartmentDuskStart:progress>=.68);
 }
 async function changeScore(key){
   scoreAbort?.abort();scoreAbort=null;scoreRequest=key;

@@ -2,6 +2,7 @@
 
 // The room is drawn in the same 832 × 384 coordinates as its painted backdrop.
 // Each furnishing has a touch area on the art and a separate place to stand.
+const apartmentDuskStart=.55;
 function inApartment(){return insideHome && !extraRoom;}
 const apartmentFixtures={
   exit:[57,104,93,176],phone:[221,111,48,61],stove:[270,105,89,110],
@@ -147,7 +148,7 @@ function apartmentScene(ctx){
     }
   }
   return (target,clock,actors)=>{
-    const evening=Math.min(1,Math.max(0,(daylightProgress()-.55)/.45));
+    const evening=Math.min(1,Math.max(0,(daylightProgress()-apartmentDuskStart)/(1-apartmentDuskStart)));
     if(evening>0 && room){
       target.save();target.globalAlpha=evening;
       paintNightWindow(target);
