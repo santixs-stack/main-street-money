@@ -101,7 +101,7 @@ function stationAction(place) {
   }
   if(employeeSite){jobStation(jobsite,place);return;}
   const id=jobsite, step=state.work[id] ?? 0;
-  if(homeShift(id) && state.plans[id].staff==="owner" && step<3 && dayDemand(id,state.plans[id].price,false)>0 && state.plans[id].phoneOrder!==(state.plans[id].till?.orders??0)){announce("Answer the home phone to take a pickup order.");return;}
+  if(pendingPickup(id)){announce("Answer the home phone to take a pickup order.");return;}
   if(!state.plans[id]) {
     quickOffer(id);return;
   }
@@ -409,7 +409,8 @@ function mountTown() {
       (progress+1)+"/3 · "+(jobsite==="cookies"?["Mix dough at the table","Put the dough in the oven","Hand the tray to the customer"][progress]:shiftTasks[jobsite][progress])) :
       near ? near.name+" · Press E to visit" : "Tap a place to walk there · Arrow keys to walk · E to interact";
     const tally=jobsite && !employeeSite?shiftCaption(jobsite,progress):"";
-    const hint=deskShift()?(progress===3?"Computer work finished for today.":"Tap the computer desk · "+shiftTasks[jobsite][progress]):insideHome && jobsite?(progress===3?"Shift finished. Your bed is ready.":!state.plans[jobsite]?"Book your home shift.":dayDemand(jobsite,state.plans[jobsite].price,false)>0 && state.plans[jobsite].phoneOrder!==(state.plans[jobsite].till?.orders??0)?"The home phone is ringing. Tap it to take a pickup order.":progress===2?"Bring the order to the doorstep for pickup.":tipHomeWork(jobsite,progress)):employeeSite?(state.jobsToday?.[jobsite]?.done?"Paid shift finished.":state.jobsToday?.[jobsite]?(jobsite==="cookies"?bakeryJobHint(state.jobsToday.cookies):jobs[jobsite].steps[progress]):"Visit a station to meet your employer."):state.plans[jobsite]?.helperReady ? "Lee is working. Head to the "+activeStations(jobsite)[2][0]+"." : tally ? (state.plans[jobsite]?.till?.betweenWalks || progress===3 || (progress===2 && businesses[jobsite].model!=="service") ? tally : tip+" · "+tally) : tip;
+    const hint=deskShift()?(progress===3?"Computer work finished for today.":"Tap the computer desk · "+shiftTasks[jobsite][progress]):insideHome && jobsite?(progress===3?"Shift finished. Your bed is ready.":!state.plans[jobsite]?"Book your home shift.":pendingPickup(jobsite)?"The home phone is ringing. Tap it to take a pickup order.":jobsite==="cookies" && progress===0?"Tap the mixing table to choose how many cookies to bake.":jobsite==="cookies" && progress===2 && !cookieTrayOnCounter(state.plans.cookies)?"Set the baked tray at the doorstep for pickup.":progress===2?"Bring the order to the doorstep for pickup.":tipHomeWork(jobsite,progress)):employeeSite?(state.jobsToday?.[jobsite]?.done?"Paid shift finished.":state.jobsToday?.[jobsite]?(jobsite==="cookies"?bakeryJobHint(state.jobsToday.cookies):jobs[jobsite].steps[progress]):"Visit a station to meet your employer."):state.plans[jobsite]?.helperReady ? "Lee is working. Head to the "+activeStations(jobsite)[2][0]+"." : tally ? (state.plans[jobsite]?.till?.betweenWalks || progress===3 || (progress===2 && businesses[jobsite].model!=="service") ? tally : tip+" · "+tally) : tip;
+    ringForPickup();
     if (hint!==hover){byId("map-tip").textContent=hint;hover=hint;}
     const width=Math.max(1,canvas.clientWidth),height=Math.max(1,canvas.clientHeight);
     const pixelsW=Math.round(width*density),pixelsH=Math.round(height*density);
@@ -441,7 +442,7 @@ function mountTown() {
     else if(jobsite){
       const p=state.plans[jobsite],stations=activeStations(jobsite);
       if(progress<3&&(employeeSite?state.jobsToday?.[jobsite]:p?.staff==="owner")){
-        const target=places()[p?.helperReady&&jobsite!=="cookies"?2:progress];
+        const target=jobsite==="cookies" && pendingPickup(jobsite)?places().find(spot=>spot.id==="phone"):places()[p?.helperReady&&jobsite!=="cookies"?2:progress];
         const [a,b]=scenePoint(target.x,target.y);
         drawWorkTile(ctx,a,b,clock);
       }

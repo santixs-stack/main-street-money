@@ -29,7 +29,7 @@ function beginCustomers(id){
   const plan=state.plans[id];
   if(!plan.till){
     plan.till={sold:0,orders:0,target:dayDemand(id,plan.price,plan.client),arrival:Date.now()};
-    if(!plan.till.target)state.work[id]=3;
+    if(!plan.till.target && !(id==="cookies" && homeShift(id)))state.work[id]=3;
     save();
   }
   return plan.till;

@@ -383,7 +383,7 @@ function makeIsoScene(ctx,outdoor){
         }
       }
       if(insideHome && p.id==='delivery' && state.foodToday==='ordered')stamp(sceneContext,'lunchbag',u+3,v-6,24,26);
-      isoLabel(sceneContext,title,u,v+(jobsite?15:4));
+      isoLabel(sceneContext,p.id==="phone" && jobsite==="cookies" && pendingPickup(jobsite)?"☎ Ringing":title,u,v+(jobsite?15:4));
     };
     return {depth:v-2,draw};
   });

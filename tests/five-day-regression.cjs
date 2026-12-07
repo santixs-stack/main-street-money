@@ -11,7 +11,7 @@ let screen;render=()=>{};openTown=()=>byId("modal").close();showModal=s=>{screen
 function playShift(id,client=false){
  selectBusiness(id,client);clickD({book:id});assert(state.plans[id],"book "+id);const p=state.plans[id];
  for(let guard=0;state.work[id]!==3 && guard<160;guard++){
-  stepTime();const step=state.work[id]??0;if(homeShift(id)){visit({id:"phone"});clickD({takeOrder:id});}stationAction({id:"station"+step});
+  stepTime();const step=state.work[id]??0;if(pendingPickup(id)){visit({id:"phone"});clickD({takeOrder:id});}stationAction({id:"station"+step});
   if(id==="dogs" && step===1 && !p.parkStop){clickD({mini:"calm"});clickD({mini:"walk"});}
   if(id==="cookies" && step===1 && state.ovenReady)clickD({mini:"pull"});
   if(id==="lemonade" && step===2 && p.till && (p.cups??0)<orderSize(id,p)){
@@ -191,7 +191,14 @@ for(const id of ["station0","station1","wish","phone"]){
  const spot=places().find(p=>p.id===id),[u,v]=spotAnchor(spot);
  assert.equal(isoPick(u,v-15).id,id);
 }
-visit({id:"phone"});assert(screen.includes("Accept pickup order"));
+assert(!pendingPickup("cookies"));clickD({takeOrder:"cookies"});assert.equal(state.plans.cookies.phoneOrder,undefined);
+visit(table);assert(screen.includes("How much will you make"));clickD({stockSize:"6"});
+visit({id:"station1"});stepTime();clickD({mini:"pull"});assert(!pendingPickup("cookies"));
+visit({id:"station2"});assert(pendingPickup("cookies"));
+let tones=0;
+phoneAudio={state:"running",currentTime:1,createGain:()=>({gain:{setValueAtTime(){},linearRampToValueAtTime(){}},connect(){}}),createOscillator:()=>({frequency:{},connect(){},start(){tones++;},stop(){}})};
+ringForPickup();ringForPickup();assert.equal(tones,4);
+visit({id:"phone"});assert(screen.includes("Accept pickup order"));clickD({takeOrder:"cookies"});assert(!pendingPickup("cookies"));
 log("Licensed first-time owner reached home orders; table, oven, phone and wish list have distinct tap targets.");
 `,env);
 vm.runInContext(`

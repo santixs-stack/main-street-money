@@ -57,7 +57,7 @@ function homeBakery(unitPrice=businesses.cookies.standard){
   else if(ownerBusy()){line="Your kitchen is ready. Today’s personal shifts are full. Open tomorrow after lunch.";}
   else{
     const fee=bookingFee(id),budget=estimate(id,unitPrice,"owner").total;
-    line="Open your kitchen for one shift at "+money(unitPrice)+" per cookie. Pay "+money(fee)+" now and keep up to "+money(budget-fee)+" for ingredients. Answer the home phone for pickup orders.";
+    line="Open your kitchen for one shift at "+money(unitPrice)+" per cookie. Pay "+money(fee)+" now and keep up to "+money(budget-fee)+" for ingredients. Choose your batch at the mixing table. Pickup calls start after you bake and set the tray down.";
     if(spendable()<budget)line+=" You need "+money(budget-spendable())+" more available.";
     selectBusiness(id,false);staff="owner";price=unitPrice;
     actions='<label>Price per cookie <select id="home-cookie-price">'+b.prices.map(v=>'<option value="'+v+'" '+(v===unitPrice?"selected":"")+'>'+money(v)+'</option>').join("")+'</select></label><button class="primary" data-book="cookies" '+(spendable()<budget?"disabled":"")+'>Open for cookie orders</button>';
@@ -83,8 +83,44 @@ function installedGear(){
 function boxes(){
   return Object.keys(state.unpacked??{}).filter(setupDue).map((id,i)=>({id:"box-"+id,name:"Set up "+businesses[id].name,x:300+100*i,y:330,box:[270+100*i,282,60,48],prop:"lunchbag"}));
 }
+function pendingPickup(id){
+  if(!homeShift(id))return false;
+  const p=state.plans[id],t=p.till;
+  if(p.staff!=="owner" || state.work[id]===3 || p.phoneOrder===(t?.orders??0))return false;
+  if(id==="cookies")return cookieTrayOnCounter(p) && !!t && t.sold<t.target;
+  return t?t.sold<t.target:dayDemand(id,p.price,false)>0;
+}
+let phoneAudio,lastRingingPlan,lastRingingOrder;
+function enablePhoneAudio(){
+  if(!insideHome || document.hidden)return;
+  const Audio=window.AudioContext||window.webkitAudioContext;
+  if(!Audio)return;
+  try{
+    phoneAudio??=new Audio();
+    if(phoneAudio.state==="suspended")phoneAudio.resume().catch(()=>{});
+  }catch{}
+}
+document.addEventListener("click",enablePhoneAudio,true);
+document.addEventListener("keydown",enablePhoneAudio);
+function ringForPickup(){
+  if(jobsite!=="cookies" || !pendingPickup(jobsite) || !phoneAudio || phoneAudio.state!=="running" || document.hidden || byId("modal").open)return;
+  const p=state.plans.cookies,n=p.till.orders;
+  if(lastRingingPlan===p && lastRingingOrder===n)return;
+  lastRingingPlan=p;lastRingingOrder=n;
+  const audio=phoneAudio,now=audio.currentTime;
+  for(const offset of [0,.22]){
+    const start=now+offset,end=start+.15,gain=audio.createGain();
+    gain.gain.setValueAtTime(0,start);gain.gain.linearRampToValueAtTime(.045,start+.015);gain.gain.linearRampToValueAtTime(0,end);
+    gain.connect(audio.destination);
+    for(const hz of [440,480]){
+      const tone=audio.createOscillator();tone.frequency.value=hz;tone.connect(gain);
+      tone.start(start);tone.stop(end);tone.onended=()=>tone.disconnect();
+    }
+  }
+}
 function answerOrder(id){
   const p=state.plans[id];if(!p||!homeShift(id)||p.staff!=="owner")return;
+  if(id==="cookies" && !cookieTrayOnCounter(p)){announce(p.till?"Finish baking and set the tray at the doorstep first.":"Choose your batch at the mixing table first.");return;}
   const n=p.till?.orders??0,qty=p.till?orderSize(id,p):Math.min(3,dayDemand(id,p.price,false));
   if(!qty || state.work[id]===3){announce("No more calls today.");return;}
   const who=shoppers[n%shoppers.length];
@@ -120,7 +156,7 @@ document.addEventListener("click",e=>{
     if(spendable()<cost)return;
     (state.premises??={})[id]=t+1;recordTownAction((t===1?"Bought business · ":"Bought property · ")+p.shop,-cost);openTownTab("business",id);return;
   }
-  if(b.dataset.takeOrder===jobsite && jobsite && homeShift(jobsite)){
+  if(b.dataset.takeOrder===jobsite && jobsite && pendingPickup(jobsite)){
     const p=state.plans[jobsite];p.phoneOrder=p.till?.orders??0;save();openTown();announce("Pickup booked. "+(p.till?"Bring the order to the doorstep.":"Start at the "+premises[jobsite].station+"."));return;
   }
 });
