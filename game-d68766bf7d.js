@@ -342,7 +342,7 @@ function closeDay() {
     if (business.model === "inventory") state.inventory[id] = result.leftover;
     state.cash += (state.plans[id].paid ?? 0) + result.cashChange - (till ? result.sales : 0);
     state.opened[id] = true;
-    if (staffing === "owner" && shiftReady(id,state.plans[id]) && sold>0) state.ownerShifts += 1;
+    if (staffing === "owner" && !state.plans[id].endedEarly && shiftReady(id,state.plans[id]) && sold>0) state.ownerShifts += 1;
     if (project && sold===project.units) state.clientsServed[project.name] = (state.clientsServed[project.name] ?? 0) + 1;
     const row={ id, ...result, unitPrice, weather:weatherFor(state.day).name, operatingFee:business.fixed,autoFee:plan.autoFee, prepaid:state.plans[id].paid??0, helper:!!state.plans[id].helper, client: project?.name, equipment:plan.setup };
     if(id==="web" && state.plans[id].siteStage!=null){

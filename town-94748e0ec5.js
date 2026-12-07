@@ -53,7 +53,7 @@ function venueDoor(id){
 }
 const shiftTasks = {
   lemonade:["Mix a pitcher","Pour a cup for Maya","Serve the next customer"],
-  bike:["Fill the wash bucket","Scrub the bike frame","Rinse and hand it back"],
+  bike:["Fill the wash bucket","Scrub the bike frame","Return the bike to the rider"],
   crafts:["Sort the beads","String a bracelet","Help a customer pick a color"],
   cookies:["Mix the dough","Bake the cookies at the oven","Carry the baked tray to the customer counter"],
   dogs:["Collect the leash","Walk around the park","Return the dog to its owner"],
@@ -105,6 +105,14 @@ function stationAction(place) {
     district=address.district;
     const door=locationPlace(address.door,districtArt[district]);
     employeeSite=false;jobsite=null; Object.assign(avatar,{x:door.x,y:door.y,target:null,place:null}); openTown(); return;
+  }
+  if(jobsite==="bike"){
+    const p=bikeShift(),step=employeeSite?p?.step:(state.work.bike??0);
+    if(p && (employeeSite || p.staff==="owner") && riderNeedsGreeting(p,step)){
+      if(place.id!=="station2"){announce("Greet the rider at pickup on the right.");return;}
+      if(!employeeSite && !beginCustomers("bike").target){shiftSummary("bike");return;}
+      bikeWindow(p,step);return;
+    }
   }
   if(employeeSite){jobStation(jobsite,place);return;}
   const id=jobsite, step=state.work[id] ?? 0;
@@ -446,7 +454,8 @@ function mountTown() {
     const tally=jobsite && !employeeSite?shiftCaption(jobsite,progress):"";
     const visitor=doorVisitor();
     const waiting=waitingAtDoor();
-    const hint=waiting?doorstepHint(waiting):visitor?(visitor==="lunch" && state.courierInside?"Your courier is here. Tap the front door to take your lunch.":(visitor==="lunch"?"Tap the front door to let the lunch courier in.":"Walk to the front door and answer the knock.")):deskShift()?(progress===3?"Computer work finished for today.":"Tap the computer desk · "+shiftTasks[jobsite][progress]):insideHome && jobsite?(progress===3?"Shift finished. Your bed is ready.":!state.plans[jobsite]?"Book your home shift.":pendingPickup(jobsite)?"The home phone is ringing. Tap it to take a pickup order.":jobsite==="lemonade" && !pitcherOnTable(state.plans.lemonade)?lemonadePrepHint():jobsite==="cookies" && progress===0?"Tap the mixing table to choose how many cookies to bake.":jobsite==="cookies" && progress===2 && !cookieTrayOnCounter(state.plans.cookies)?"Set the baked tray on the pickup counter for pickup.":progress===2?"Serve your customer at the pickup counter.":tipHomeWork(jobsite,progress)):employeeSite?(state.jobsToday?.[jobsite]?.done?"Paid shift finished.":state.jobsToday?.[jobsite]?(jobsite==="cookies"?bakeryJobHint(state.jobsToday.cookies):jobs[jobsite].steps[progress]):"Visit a station to meet your employer."):state.plans[jobsite]?.helperReady ? "Lee is working. Head to the "+activeStations(jobsite)[2][0]+"." : tally ? (state.plans[jobsite]?.till?.betweenWalks || progress===3 || (progress===2 && businesses[jobsite].model!=="service") ? tally : tip+" · "+tally) : tip;
+    const bikeGreeting=jobsite==="bike" && (employeeSite || state.plans.bike?.staff==="owner") && riderNeedsGreeting(bikeShift(),progress);
+    const hint=bikeGreeting?"Greet the rider at pickup on the right.":waiting?doorstepHint(waiting):visitor?(visitor==="lunch" && state.courierInside?"Your courier is here. Tap the front door to take your lunch.":(visitor==="lunch"?"Tap the front door to let the lunch courier in.":"Walk to the front door and answer the knock.")):deskShift()?(progress===3?"Computer work finished for today.":"Tap the computer desk · "+shiftTasks[jobsite][progress]):insideHome && jobsite?(progress===3?"Shift finished. Your bed is ready.":!state.plans[jobsite]?"Book your home shift.":pendingPickup(jobsite)?"The home phone is ringing. Tap it to take a pickup order.":jobsite==="lemonade" && !pitcherOnTable(state.plans.lemonade)?lemonadePrepHint():jobsite==="cookies" && progress===0?"Tap the mixing table to choose how many cookies to bake.":jobsite==="cookies" && progress===2 && !cookieTrayOnCounter(state.plans.cookies)?"Set the baked tray on the pickup counter for pickup.":progress===2?"Serve your customer at the pickup counter.":tipHomeWork(jobsite,progress)):employeeSite?(state.jobsToday?.[jobsite]?.done?"Paid shift finished.":state.jobsToday?.[jobsite]?(jobsite==="cookies"?bakeryJobHint(state.jobsToday.cookies):jobs[jobsite].steps[progress]):"Visit a station to meet your employer."):state.plans[jobsite]?.helperReady ? "Lee is working. Head to the "+activeStations(jobsite)[2][0]+"." : tally ? (state.plans[jobsite]?.till?.betweenWalks || progress===3 || (progress===2 && businesses[jobsite].model!=="service") ? tally : tip+" · "+tally) : tip;
     ringForPickup();soundDoorKnock(visitor);
     if (hint!==hover){byId("map-tip").textContent=hint;hover=hint;}
     const width=Math.max(1,canvas.clientWidth),height=Math.max(1,canvas.clientHeight);
@@ -480,9 +489,19 @@ function mountTown() {
     else if(jobsite){
       const p=state.plans[jobsite],stations=activeStations(jobsite);
       if(progress<3&&(employeeSite?state.jobsToday?.[jobsite]:p?.staff==="owner")){
-        const target=visitor?homeSpots.find(p=>p.id==="exit"):pendingPickup(jobsite)?places().find(spot=>spot.id==="phone"):places()[p?.helperReady&&jobsite!=="cookies"?2:progress];
+        const target=visitor?homeSpots.find(p=>p.id==="exit"):pendingPickup(jobsite)?places().find(spot=>spot.id==="phone"):places()[bikeGreeting || (p?.helperReady && jobsite!=="cookies")?2:progress];
         const [a,b]=scenePoint(target.x,target.y);
         if(!inApartment())drawWorkTile(ctx,a,b,clock);
+      }
+      if(jobsite==="bike"){
+        const shift=bikeShift();
+        if(shift && (employeeSite || shift.staff==="owner") && progress<3){
+          const riderX=770,riderY=285;
+          const waiting=riderNeedsGreeting(shift,progress);
+          const bikeX=waiting?592:393,bikeY=waiting?275:244;
+          actors.push({depth:bikeY,draw:()=>stamp(ctx,"cycle",bikeX,bikeY,195,106)});
+          actors.push({depth:riderY,draw:()=>drawResident(ctx,riderX,riderY,customerLook("bike",shift,shift.till?.orders??0),0,-1,standingHeight(riderY))});
+        }
       }
       if(jobsite==="dogs"){
         const withPlayer=progress===1||progress===2;

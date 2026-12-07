@@ -74,7 +74,7 @@ function bakeryJobHint(s){
 }
 function jobOffer(id){
   const j=jobs[id],s=state.jobsToday?.[id];
-  npc(j.title,j.boss,s?.done?"You finished today’s shift and earned "+money(j.rate*2)+".":s?(id==="cookies"?bakeryJobHint(s):j.steps[s.step]):
+  npc(j.title,j.boss,s?.done?"You finished today’s shift and earned "+money(s.earlyWage??j.rate*2)+".":s?(id==="cookies"?bakeryJobHint(s):j.steps[s.step]):
     "I’ll pay "+money(j.rate)+" an hour for two hours. I supply the equipment and pay for materials. Finish the shift to earn "+money(j.rate*2)+" and practice "+courses[j.skill].toLowerCase()+". "+shiftStatus(),
     s?"":!ownerLimit()?'<button class="primary" data-home-lunch="'+id+'">Go home for lunch</button>':actionButton("Take paid shift","take-job",ownerBusy()));
 }
@@ -82,6 +82,7 @@ function jobStation(id,place){
   const j=jobs[id],s=state.jobsToday?.[id];
   if(!s || s.done){jobOffer(id);return;}
   if(place.id!=="station"+s.step){announce(j.steps[s.step]);return;}
+  if(id==="bike"){bikeWindow(s,s.step);return;}
   if(id==="cookies" && s.step===1){
     if(!s.oven){s.oven=Date.now()+3500;animateJob(id,1,"load");save();}ovenGame(s);return;
   }
