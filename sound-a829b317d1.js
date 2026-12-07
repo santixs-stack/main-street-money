@@ -1,27 +1,4 @@
 "use strict";
-const songbook={"home": ["Kettle by the Window", "Warm light, come home", 85, 3, "Steam curls up slow", "Stars cross the sill"],
-  "cookies": ["Flour on My Sleeves", "Rise up, warm bread", 111, 3, "Flour on my sleeves", "Crumbs for the moon"],
-  "dogs": ["Four Paws at the Fork", "Four paws, one trail", 111, 4, "Creek sings our tune", "Paws pat back home"],
-  "lemonade": ["Yellow Parasol", "Sun in my cup", 108, 4, "Ice sings like bells", "Last sip of sun"],
-  "crafts": ["Thread the Sky", "Red thread, blue sky", 93, 3, "Loop back to me", "Thread in the stars"],
-  "plants": ["Glasshouse Rain", "Green leaves reach high", 84, 6, "One new leaf grows", "Close up, green leaves"],
-  "bike": ["Spokes in the Sun", "Spin round, ride on", 117, 4, "Bright spokes hum low", "Coast down the lane"],
-  "yard": ["Under the Maple", "Red leaves drift down", 96, 6, "Rake to the beat", "Rest, old shade tree"],
-  "car": ["Soap and Chrome", "Foam flies, wheels shine", 113, 4, "Sun on the chrome", "Tail lights roll home"],
-  "shoes": ["Lace Up", "Tie tight, step light", 105, 4, "Go chase the day", "Step home with me"],
-  "web": ["Little Blue Cursor", "One link lights up", 98, 4, "Tap and say hi", "Blue lights blink slow"],
-  "design": ["Paper Moons", "Ink blooms on white", 92, 3, "Draw me a moon", "Ink dries by dusk"],
-  "devices": ["Copper and Tin", "Click, spark, wake up", 109, 4, "Tin hearts beat on", "Sleep, small bright spark"],
-  "mainstreet": ["Meet Me on Main", "Meet me on Main", 104, 4, "Wave as you pass", "Street lamps shine gold"],
-  "marketlane": ["Awning to Awning", "Red roofs, bright stalls", 109, 6, "Flags catch the breeze", "Fold up the flags"],
-  "workshoprow": ["Windows Full of Light", "Tap time, build dreams", 101, 4, "Hands keep the time", "Tools down, stars out"],
-  "bank": ["Pennies in a Pocket", "Small coins grow tall", 88, 3, "Save for the spring", "Count sheep, dream big"],
-  "grocer": ["Peaches by the Pound", "Sweet plums, ripe pears", 107, 4, "One for the road", "Shades down, lights low"],
-  "garden": ["Where the Bees Sleep", "Soft rain, roots drink", 78, 6, "Wake up, sweet pea", "Bees fold their wings"],
-  "workshop": ["Last Bus to Main", "Come ride with me", 92, 4, "Next stop is home", "Last bus rolls home"],
-  "study": ["A Lamp Left On", "Turn one more page", 73, 3, "One thought takes flight", "One lamp burns late"],
-  "sunroom": ["Oranges at Dusk", "Gold fills this room", 81, 6, "Light warms my knees", "Moon through the glass"]};
-
 // Music and effects have separate saved levels. Browsers unlock the mixer on a player gesture.
 const soundPrefs={music:52,effects:72};
 try{
@@ -57,7 +34,7 @@ document.addEventListener("visibilitychange",()=>{
 });
 function musicLocation(){
   if(tab==="market")return "bank";
-  if(insideHome && (deskShift() || state.studyToday?.some(s=>!s.done) && extraRoom))return "study";
+  if(insideHome && deskShift())return jobsite;
   return locationKey()||"home";
 }
 function fadeScore(loop){
@@ -67,18 +44,8 @@ function fadeScore(loop){
   loop.gain.gain.setTargetAtTime(0,t,.15);
   loop.source.stop(t+.8);
 }
-function scoreEdition(room){
-  if(room==="home" && ["cookies","lemonade"].includes(jobsite) && state.plans[jobsite]?.till && state.work[jobsite]===0 && !state.ovenReady)return "-prep";
-  if(room==="cookies" && (employeeSite?state.jobsToday?.cookies?.trayPlaced:state.plans.cookies?.trayPlaced) && (employeeSite?!state.jobsToday.cookies.done:state.work.cookies!==3))return "-rush";
-  if(room==="dogs" && state.work.dogs===1)return "-creek";
-  if(room==="car" && state.work.car!==1)return "-idle";
-  return "";
-}
 function sessionFor(place){
-  if(place==="cookies")return "fern-and-flour";
-  const firstWalk=state.day===1 && !state.plans.dogs?.till?.sold && daylightProgress()<.68;
-  if(firstWalk && (place==="mainstreet" || place==="dogs" || (place==="home" && !jobsite)))return "saturday-on-main";
-  return "";
+  return sceneTrack(place,daylightProgress()>=.68);
 }
 async function changeScore(key){
   scoreAbort?.abort();scoreAbort=null;scoreRequest=key;
@@ -91,18 +58,12 @@ async function changeScore(key){
     if(controller.signal.aborted)return;
     const source=mixer.createBufferSource(),gain=mixer.createGain(),t=mixer.currentTime;
     source.buffer=buffer;source.loop=true;
-    // Cut MP3 encoder padding at the exact end of the composed 16 bars.
-    const [place,phase]=key.split("-"),night=phase==="night",part=songbook[place];
-    const duration=Object.hasOwn(lyriaSessions,key)?buffer.duration:16*part[3]*60/((74+(part[2]-85)*.4)*(night?({home:.92,cookies:.89,mainstreet:.98,dogs:.94}[place]??.84):1))*(part[3]===6?.5:1);
-    source.loopStart=Math.max(0,Math.min(.05,buffer.duration-duration));
-    source.loopEnd=Math.min(buffer.duration,source.loopStart+duration);
+    source.loopStart=0;source.loopEnd=buffer.duration;
     gain.gain.setValueAtTime(0,t);gain.gain.linearRampToValueAtTime(1,t+.75);
     source.connect(gain);gain.connect(scoreBus);
     source.onended=()=>{source.disconnect();gain.disconnect();};
-    const family=place+"-"+phase;
-    const origin=activeLoop?.family===family?activeLoop.origin:t;
-    source.start(t,source.loopStart+(t-origin)%duration);
-    fadeScore(activeLoop);activeLoop={source,gain,family,origin};
+    source.start(t);
+    fadeScore(activeLoop);activeLoop={source,gain};
   }catch{
     if(!controller.signal.aborted){scoreRequest="";retryAfter=Date.now()+5000;}
   }
@@ -123,7 +84,7 @@ function syncSound(){
   }
   const place=musicLocation();
   ambientBed(room==="dogs" && state.work.dogs===1?"creek":weatherFor(state.day).name==="Rainy" && (insideHome || onStreet())?"rain":null);
-  const key=soundPrefs.music?sessionFor(place)||place+(daylightProgress()>=.68?"-night":"-day")+scoreEdition(place):"";
+  const key=soundPrefs.music?sessionFor(place):"";
   if(key!==scoreRequest && Date.now()>=retryAfter)changeScore(key);
   const oven=jobsite==="cookies" && (employeeSite?state.jobsToday?.cookies?.oven:state.ovenReady);
   if(oven && Date.now()>=oven && oven!==lastOvenCue){lastOvenCue=oven;gameSound("oven");}
@@ -209,9 +170,9 @@ function gameSound(kind){
   }
 }
 function soundSettings(){
-  const song=songbook[musicLocation()],phase=daylightProgress()>=.68?"Evening":"Daytime";
+  const song=recordings.get(sessionFor(musicLocation()));
   const sliders=Object.keys(soundPrefs).map(key=>'<label class="sound-level">'+(key==="music"?"Music":"Sound effects")+' <input type="range" min="0" max="100" value="'+soundPrefs[key]+'" data-sound-level="'+key+'"><output>'+soundPrefs[key]+'%</output></label>').join("");
-  showModal('<h2 id="dialog-title">Town radio</h2><p><strong>'+(lyriaSessions[sessionFor(musicLocation())]||song[0])+'</strong> · '+phase+'</p>'+sliders+'<button class="primary" id="listen-radio">Listen to Town Radio</button><button class="secondary" id="dismiss">Close</button>');
+  showModal('<h2 id="dialog-title">Town radio</h2><p><strong>'+song.title+'</strong> · '+song.phase+'</p>'+sliders+'<button class="primary" id="listen-radio">Listen to Town Radio</button><button class="secondary" id="dismiss">Close</button>');
 }
 function musicAccent(name){
   if(!mixer || radioStarted || !soundPrefs.music)return;
