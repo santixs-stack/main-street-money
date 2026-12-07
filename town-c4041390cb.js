@@ -167,7 +167,7 @@ function renderTown() {
   const location=insideHome?(extraRoom?(state.homeTier===3?"Sunroom":"Study"):currentHome().name):jobsite?venues[jobsite].name:civicNames[civicRoom]??districts[district].name;
   return `<details class="map-menu day-menu"><summary aria-label="Day ${state.day}, open game menu"><img src="sprites/weather-${weatherFor(state.day).name.toLowerCase()}.png" alt=""> Day ${state.day}</summary>
     <div><strong>${location}</strong>
-    ${insideHome?'<button class="secondary" data-forecast="home">Read the newspaper</button>':""}
+    ${insideHome?'<button class="secondary" data-career="paper">Read the newspaper</button>':""}
     ${insideHome && !jobsite && tier("cookies")===1 && (state.opened.cookies || state.plans.cookies) && !setupDue("cookies")?'<button class="secondary" id="home-bakery">My home bakery</button>':""}
     <button class="secondary" data-town-tab="business">Business planner</button>
     <button class="secondary" data-town-tab="home">Home &amp; food</button>
