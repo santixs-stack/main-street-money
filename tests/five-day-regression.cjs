@@ -81,7 +81,7 @@ log('Tutorial choice, skip persistence, unchanged starting resources and guidanc
 vm.runInContext(`
 state=newRun();recordPrices();resetAvatar();
 const cash=state.cash;
-newspaperWindow();assert(screen.includes("Help Wanted"));assert(screen.includes("Bakery helper"));assert(screen.includes("Bike wash helper"));
+assert(renderTown().includes('data-career="paper">Read the newspaper'));clickD({career:"paper"});assert(screen.includes("Help Wanted"));assert(screen.includes("Bakery helper"));assert(screen.includes("Bike wash helper"));
 selectBusiness("cookies");clickD({book:"cookies"});assert(!state.plans.cookies);
 clickD({},"kit-cookies");assert(!state.opened.cookies);
 clickD({jobVisit:"cookies"});clickD({},"take-job");assert.equal(ownerCount(),1);
