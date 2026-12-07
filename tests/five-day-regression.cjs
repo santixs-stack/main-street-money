@@ -328,6 +328,9 @@ for(const paid of [false,true]){
     assert(screen.includes("1 of 3 pumps"));clickD({bike:"pump"});clickD({bike:"pump"});
     assert.equal(stage(),1);assert.equal(state.cash,cash-(paid?0:businesses.bike.cost));
     stationAction({id:"station1"});assert(screen.includes("Soap the bike"));assert.equal(screen.split("sprites/wash-cycle-v1.png").length-1,1);assert.equal((screen.match(/bike-dirt-spots\.png/g)||[]).length,3);
+    assert.equal(washGround({},0),"");assert.equal(washGround({},1),"");
+    assert(washGround({spots:1},1).includes("<circle"));
+    assert(washGround({spots:7,rinsed:7},1).includes("wash-ground"));assert(!washGround({spots:7,rinsed:7},1).includes("<circle"));
     clickD({bike:"rinse0"});assert.equal(bikeShift().rinsed,undefined);
     for(let i=0;i<3;i++)clickD({bike:"soap"+i});
     assert(screen.includes("Rinse the bike"));clickD({bike:"rinse1"});state=load();

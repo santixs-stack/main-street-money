@@ -149,8 +149,32 @@ function bikeCoat(plan,step,i){
 }
 const bikeTextures={mud:"sprites/bike-dirt-spots.png",foam:"sprites/bike-suds-spots.png"};
 const bikeCoats={};
+const washWaterShape="M5 8 Q9 5 20 6 Q27 3 39 5 Q46 2 54 4 Q60 5 69 4 Q79 3 85 6 Q96 6 94 8 Q92 10 80 9 Q73 13 62 11 Q51 13 41 11 Q31 13 22 10 Q10 11 5 8Z";
+const groundBubbles=[[20,8,1.5],[23,7,1],[31,9,.85],[46,6,1.4],[49,5,1],[57,8,.85],[73,7,1.45],[76,6,1],[84,8,.85]];
+function washGround(p,step){
+  const count=bits=>washParts.reduce((n,_,i)=>n+((bits>>i)&1),0);
+  const scrubbed=step===2?3:count(p.spots),rinsed=step===2?3:count(p.rinsed);
+  if(!step || !scrubbed)return "";
+  const scale=.59+.08*scrubbed+.055*rinsed;
+  const foam=groundBubbles.slice(0,3*Math.max(0,scrubbed-rinsed)).map(([x,y,r])=>
+    `<circle cx="${x}" cy="${y}" r="${r}" fill="#d6e8df" stroke="#819da0" stroke-width=".4"/><circle cx="${x-.3}" cy="${y-.4}" r=".36" fill="#fff9e8"/>`
+  ).join("");
+  return `<g class="wash-ground" transform="translate(50 0) scale(${scale} 1) translate(-50 0)"><path d="${washWaterShape}" fill="#729aab" fill-opacity=".54"/><path d="M15 8h8m15 1h6m18-3h7m8 2h6" fill="none" stroke="#d7e4db" stroke-width=".7"/>${foam}</g>`;
+}
+const groundImages=new Map();
+function drawWashGround(ctx,x,y,width,markup){
+  if(!markup)return;
+  let image=groundImages.get(markup);
+  if(!image){
+    image=new Image();
+    image.src="data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="200" height="28" viewBox="0 0 100 14">'+markup+'</svg>');
+    groundImages.set(markup,image);
+  }
+  if(image.naturalWidth)ctx.drawImage(image,x,y,width,width*.14);
+}
 function drawWashBike(ctx,x,y,plan,step){
   const height=106,width=height*100/70,left=Math.round(x-width/2),top=y-height;
+  drawWashGround(ctx,left,y-9,width,washGround(plan,step));
   stamp(ctx,"wash-cycle",x,y,195,height);
   for(let i=0;i<washParts.length;i++){
     const coat=bikeCoat(plan,step,i);
@@ -192,7 +216,7 @@ function bikeWindow(p,step,justCleaned=false){
   const glints=justCleaned?[[17,42],[55,39],[87,49]].map(([x,y],i)=>
     `<g transform="translate(${x} ${y})"><path class="bike-glint" style="animation-delay:${i*130}ms" d="M0 -5 L1 -1 L5 0 L1 1 L0 5 L-1 1 L-5 0 L-1 -1 Z"/></g>`
   ).join(""):"";
-  const picture=`<div class="bike-workbench"><div class="bike-display"><svg class="wash-picture" aria-hidden="true" viewBox="0 0 100 70"><image href="sprites/wash-cycle-v1.png" width="100" height="70"/>${layers.join("")}${glints}</svg><div class="bike-targets">${buttons.join("")}</div></div></div>`;
+  const picture=`<div class="bike-workbench"><div class="bike-display"><svg class="wash-picture" aria-hidden="true" viewBox="0 0 100 78"><g transform="translate(0 63)">${washGround(p,step)}</g><image href="sprites/wash-cycle-v1.png" width="100" height="70"/>${layers.join("")}${glints}</svg><div class="bike-targets">${buttons.join("")}</div></div></div>`;
   npc(finished?"Bike is clean!":verb+" the bike","Bicycle stand",finished?"Take the clean bike back to its rider.":rinse?"Tap the suds on each part to rinse them away.":"Tap each muddy part to scrub the spots.",picture+(finished?button("ready","Take bike to pickup"):"")+leave);
 }
 document.addEventListener("click",event=>{
