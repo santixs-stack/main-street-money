@@ -179,9 +179,21 @@ function renderTown() {
     <button class="secondary" data-town-tab="market">Stock market</button><button class="secondary" data-town-tab="ledger">Money log</button></div></details>
   <canvas id="town-map" width="832" height="480" tabindex="0" aria-label="Walk with arrow keys. Press E at a station or choose a destination."></canvas>
   ${jobsite && !employeeSite && helperJobs[jobsite] && state.plans[jobsite]?.siteStage==null && state.plans[jobsite]?.staff==="owner" && state.plans[jobsite].till && !state.plans[jobsite].helper && (state.work[jobsite]??0)<2 && canHire() && spendable()>=WORKER_PAY ? '<button class="secondary hire-assistant" id="hire-assistant">Hire Lee to '+helperJobs[jobsite]+' · '+money(WORKER_PAY)+' · Expected shift result '+signed(helperProfit(jobsite))+'</button>' : ""}
-  <p class="scene-tip" id="map-tip"></p>`;
+  ${insideHome?'<button type="button" class="scene-tip dismissible-tip" id="map-tip" title="Tap to dismiss"></button>':'<p class="scene-tip" id="map-tip"></p>'}`;
 
 }
+
+const dismissedHomeMessages=new Set();
+function homeMessageKey(message){return state.day+"|"+message;}
+function dismissHomeMessage(){
+  const tip=byId("map-tip");
+  if(!insideHome || !tip?.textContent)return;
+  dismissedHomeMessages.add(homeMessageKey(tip.textContent));
+  tip.textContent="";
+}
+document.addEventListener("click",event=>{
+  if(event.target.closest("#map-tip"))dismissHomeMessage();
+});
 
 function openTown() {
   byId("modal").close();
@@ -465,7 +477,9 @@ function mountTown() {
     }
     const hint=departure?"":bikeGreeting?"Greet the rider at pickup on the right.":waiting?doorstepHint(waiting):visitor?(visitor==="lunch" && state.courierInside?"Your courier is here. Tap the front door to take your lunch.":(visitor==="lunch"?"Tap the front door to let the lunch courier in.":"Walk to the front door and answer the knock.")):deskShift()?(progress===3?"Computer work finished for today.":"Tap the computer desk · "+shiftTasks[jobsite][progress]):insideHome && jobsite?(progress===3?"Shift finished. Your bed is ready.":!state.plans[jobsite]?"Book your home shift.":pendingPickup(jobsite)?"The home phone is ringing. Tap it to take a pickup order.":jobsite==="lemonade" && !pitcherOnTable(state.plans.lemonade)?lemonadePrepHint():jobsite==="cookies" && progress===0?"Tap the mixing table to choose how many cookies to bake.":jobsite==="cookies" && progress===2 && !cookieTrayOnCounter(state.plans.cookies)?"Set the baked tray on the pickup counter for pickup.":progress===2?"Serve your customer at the pickup counter.":tipHomeWork(jobsite,progress)):employeeSite?(state.jobsToday?.[jobsite]?.done?"Paid shift finished.":state.jobsToday?.[jobsite]?(jobsite==="cookies"?bakeryJobHint(state.jobsToday.cookies):jobs[jobsite].steps[progress]):"Visit a station to meet your employer."):state.plans[jobsite]?.helperReady ? "Lee is working. Head to the "+activeStations(jobsite)[2][0]+"." : tally ? (state.plans[jobsite]?.till?.betweenWalks || progress===3 || (progress===2 && businesses[jobsite].model!=="service") ? tally : tip+" · "+tally) : tip;
     ringForPickup();soundDoorKnock(visitor);
-    if (hint!==hover){byId("map-tip").textContent=hint;hover=hint;}
+    const visibleHint=insideHome && dismissedHomeMessages.has(homeMessageKey(hint))?"":hint;
+    if(byId("map-tip").textContent!==visibleHint)byId("map-tip").textContent=visibleHint;
+    hover=hint;
     const width=Math.max(1,canvas.clientWidth),height=Math.max(1,canvas.clientHeight);
     const pixelsW=Math.round(width*density),pixelsH=Math.round(height*density);
     if(canvas.width!==pixelsW || canvas.height!==pixelsH){
