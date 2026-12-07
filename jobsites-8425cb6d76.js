@@ -139,8 +139,9 @@ function paintPip(ctx,progress){
   const dogIndex=Math.max(0,(till?.orders??0)-(home?1:0));
   const withPlayer=progress===1||progress===2;
   const dir=withPlayer ? avatar.facing : 1;
-  const x=withPlayer ? avatar.x-dir*25 : home?679:123;
-  const y=withPlayer ? avatar.y+7 : home?248:237;
+  const stand=sceneFixtures.dogs[home?"porch":"gate"];
+  const x=withPlayer ? avatar.x-dir*25 : stand[4]+16;
+  const y=withPlayer ? avatar.y+7 : stand[5]+3;
   if(withPlayer){ctx.strokeStyle="#6c493d";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(avatar.x-dir*7,avatar.y-10);ctx.lineTo(x+dir*8,y-9);ctx.stroke();}
   ctx.save();ctx.translate(Math.round(x),Math.round(y));ctx.scale(dir,1);
   const rect=(a,b,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(a,b,w,h);};

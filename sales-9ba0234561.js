@@ -64,12 +64,17 @@ function walkReceipt(){
     greeting+"You got "+money(t.last.amount)+" for this walk. "+invitation,
     remaining ? '<button class="primary" id="next-dog">Meet '+dogName()+'</button>' : "");
 }
-function finishOrder(id){
+function finishOrder(id,atDoor=false){
   const plan=state.plans[id],t=plan.till;
   if(homeShift(id) && plan.admittedOrder!==t.orders)return;
   if(Date.now()<t.arrival+850){announce("Your next customer is coming.");return;}
   const count=orderSize(id,plan);
   if(count<=0)return;
+  if(homeShift(id)){
+    if(!atDoor){plan.parcelOrder=t.orders;save();openTown();return;}
+    if(!inApartment() || plan.parcelOrder!==t.orders)return;
+    delete plan.parcelOrder;delete plan.bag;delete plan.greetedAt;
+  }
   const amount=id==="web" && plan.client ? clientFor("web").budget : count*plan.price;
   animateJob(id,2,"handoff");
   t.sold+=count;t.orders++;state.cash+=amount;
@@ -84,25 +89,22 @@ function finishOrder(id){
   announce(count+" × "+money(plan.price)+" = "+money(amount)+". Paid into your wallet.");
 }
 function drawCustomers(ctx,id,step){
-  if((employeeSite && id!=="cookies") || id==="dogs" || serviceWork[id])return;
+  if(homeShift(id) || (employeeSite && id!=="cookies") || id==="dogs" || serviceWork[id])return;
   const plan=id==="cookies"?bakeryPlan():state.plans[id],t=plan?.till;if(!t)return;
-  const service=businesses[id].model==="service",now=Date.now();
+  const now=Date.now();
   const station=activeStations(id)[2];
   const x=station[1]+34,y=station[2]+8;
   const arrival=Math.min(1,Math.max(0,(now-t.arrival)/850));
   ctx.save();
   const lastShopper=!employeeSite && waitingAfterSellout(id);
-  if((!homeShift(id) || plan.admittedOrder===t.orders) && ((step===2 && (!homeShift(id) || plan.phoneOrder===t.orders) && (id!=="cookies" || cookieTrayOnCounter(plan))) || lastShopper)){
+  if((step===2 && (id!=="cookies" || cookieTrayOnCounter(plan))) || lastShopper){
     const px=x+(1-arrival)*(homeShift(id)?-52:820-x),py=y+(1-arrival)*(homeShift(id)?16:336-y);
     drawResident(ctx,px,py,customerLook(id,plan,t.orders),arrival<1?now:0,-1);
     if(id==="car"){
       ctx.fillStyle=shirts[t.orders%shirts.length];ctx.fillRect(px-45,py+2,54,12);ctx.fillRect(px-35,py-6,28,10);
       ctx.fillStyle="#b8dfdf";ctx.fillRect(px-32,py-4,20,6);ctx.fillStyle="#334542";ctx.fillRect(px-38,py+12,8,6);ctx.fillRect(px-6,py+12,8,6);
     }
-    const who=plan.client?clientFor(id).name:shoppers[t.orders%shoppers.length];
-    const label=lastShopper?(id==="cookies"?"Any cookies left?":"Any lemonade left?"):service?who:who+" · "+orderSize(id,plan)+" "+businesses[id].unit;
-    ctx.font="bold 13px monospace";const w=ctx.measureText(label).width+12;
-    const lx=Math.min(826-w/2,Math.max(w/2+6,px));ctx.fillStyle="#fff4d6";ctx.fillRect(lx-w/2,py-51,w,19);ctx.fillStyle="#263d32";ctx.textAlign="center";ctx.fillText(label,lx,py-37);
+
   }
   if(t.last && now-t.last.time<850){
     const handoff=activeStations(id)[2],leaving=(now-t.last.time)/850;
@@ -115,7 +117,7 @@ function drawPayment(ctx,id){
   const t=state.plans[id]?.till;if(!t)return;
   const now=Date.now();ctx.save();
   if(t.last && now-t.last.time<1700){
-    const p=(now-t.last.time)/1700;const till=activeStations(id)[2];
+    const p=(now-t.last.time)/1700;const till=homeShift(id)?["Door",115,278]:activeStations(id)[2];
     ctx.globalAlpha=Math.min(1,(1-p)*3);ctx.font="bold 23px monospace";ctx.textAlign="center";ctx.lineWidth=5;ctx.strokeStyle="#193e32";ctx.fillStyle="#eeffac";
     const value="+"+money(t.last.amount),py=till[2]-60-p*36;ctx.strokeText(value,till[1],py);ctx.fillText(value,till[1],py);
   }

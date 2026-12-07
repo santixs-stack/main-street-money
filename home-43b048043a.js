@@ -10,7 +10,7 @@ const homeSpots=[
  {id:"phone",name:"Home phone",x:244,y:237,box:[175,260,107,89]},
  {id:"bed",name:"Bed",x:697,y:328,box:[631,102,134,142]},
  {id:"packing",name:"Packing table",x:430,y:308,box:[334,205,183,105]},
- {id:"exit",name:"Front door",x:115,y:281,box:[0,270,68,80]}
+ {id:"exit",name:"Front door",x:141,y:281,box:[0,270,68,80]}
 ];
 function lunchPlanner(){
   const food=state.foodToday;
@@ -84,15 +84,32 @@ function doorVisitor(){
   if(state.foodToday==="ordered")return "lunch";
   return Object.keys(premises).find(doorPickup);
 }
+function waitingAtDoor(){
+  if(!insideHome || extraRoom)return null;
+  return Object.keys(premises).find(id=>{
+    const p=state.plans[id],t=p?.till;
+    return homeShift(id) && p.staff==="owner" && t && p.admittedOrder===t.orders && (t.sold<t.target || waitingAfterSellout(id));
+  });
+}
+function doorstepHint(id){
+  const p=state.plans[id],qty=orderSize(id,p);
+  if(waitingAfterSellout(id))return "Tell the customer at the door you’ve sold out.";
+  if(p.parcelOrder===p.till.orders)return "Carry the order to the open front door and hand it over.";
+  return id==="cookies"?"Pack "+qty+" "+(qty===1?"cookie":"cookies")+" at the table, then bring the bag to the door.":"Prepare the order at the pickup counter, then bring it to the door.";
+}
 function answerFrontDoor(visitor){
   if(visitor==="lunch"){
     state.courierInside=true;save();openTown();
     npc("Lunch delivery","Jo · courier","Thanks for letting me in! Here’s the lunch you ordered.",actionButton("Take my lunch","receive-lunch"));return;
   }
   const p=state.plans[visitor];
-  p.admittedOrder=p.till.orders;p.till.arrival=Date.now();save();
-  jobsite=visitor;openTown();
-  announce(shoppers[p.till.orders%shoppers.length]+" came in. Meet them at the pickup counter.");
+  jobsite=visitor;const t=p.till;
+  if(p.admittedOrder===t.orders && p.parcelOrder===t.orders){finishOrder(visitor,true);return;}
+  const first=p.admittedOrder!==t.orders;
+  if(first){p.admittedOrder=t.orders;p.greetedAt=Date.now();save();}
+  openTown();
+  if(waitingAfterSellout(visitor)){stationAction({id:"station2"});return;}
+  if(!first)announce(doorstepHint(visitor));
 }
 function homeVisit(place){
   if(place.id==="packing"){if(tier("cookies")===1)homeBakery();else announce("Your work table is ready for packing orders.");return;}
@@ -114,7 +131,7 @@ function homeVisit(place){
   if(place.id==="office"){openTownTab("market");return;}
   if(place.id==="wish"){goalWindow();return;}
   const food=state.foodToday;
-  if(place.id==="exit"){insideHome=false;Object.assign(avatar,{x:104,y:217,target:null,place:null});openTown();return;}
+  if(place.id==="exit"){insideHome=false;district=1;const door=locationPlace(townPlaces[0],"mainstreet");Object.assign(avatar,{x:door.x,y:door.y,target:null,place:null,route:[]});openTown();return;}
   if(place.id==="bed"){confirmSleep();return;}
   if(food==="cooked"||food==="delivered"){announce(mealMessage());return;}
   if(place.id==="fridge" && !food){

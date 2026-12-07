@@ -192,3 +192,8 @@ body{color:var(--ink);background:#354849}
 .scene-tip{bottom:2.5%;padding:7px 16px;max-width:min(86%,760px);line-height:1.25;pointer-events:none}
 .hire-assistant{top:64px}.paper-weather img,.business .icon img{object-fit:contain;image-rendering:pixelated}
 @media(max-width:800px){.game-stage>.tabs{justify-content:safe center}.map-menu>summary{font-size:20px}}
+.packing-board{display:flex;align-items:center;justify-content:center;gap:24px;padding:14px;background:#e0b888;border:2px solid #9a7559;border-radius:4px}
+.cookie-tray{display:grid;grid-template-columns:repeat(4,1fr);align-content:center;justify-items:center;gap:6px;width:min(62%,212px);height:86px;padding:7px;background:#b4b2a8;border:4px solid #62606a;border-radius:8px;box-shadow:inset 0 0 0 2px #ede3d1}
+.cookie-tray .sample-cookie{width:26px;height:23px;border-width:2px;pointer-events:none}.paper-bag{width:62px;height:79px;color:#46333a;background:#e1aa6f;border:3px solid #856246;border-top:7px double #926b48;box-shadow:inset -7px 0 #cb935e;transform:rotate(-3deg)}
+.paper-bag strong{display:inline-block;background:#ffefd1;border-radius:50%;padding:3px 9px}
+.packing-board button:disabled{opacity:1}
