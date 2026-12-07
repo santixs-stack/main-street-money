@@ -4,7 +4,7 @@ const businesses = {
   lemonade: { name: "Lemonade stand", icon: "🍋", unit: "cups", model: "batch", setup: 2400, fixed: 200, cost: 45, batch: 30, demand: 25, prices: [150, 200, 250, 300], standard: 200, sensitivity: 8, description: "Mix, cups and ice. Leftovers spoil at closing." },
   bike: { name: "Bike wash", icon: "🚲", unit: "washes", model: "service", setup: 3800, fixed: 800, cost: 100, batch: 12, demand: 9, prices: [500, 600, 700, 800], standard: 600, sensitivity: 2, description: "Soap and water used per wash. You pay for supplies as you use them." },
   crafts: { name: "Craft booth", icon: "🧵", unit: "bracelets", model: "inventory", setup: 3000, fixed: 200, cost: 150, batch: 18, demand: 14, prices: [350, 450, 550, 650], standard: 450, sensitivity: 3, description: "Cord and beads. Unsold bracelets carry over." },
-  cookies: { name: "Cookie stall", icon: "🍪", unit: "cookies", model: "batch", setup: 7800, fixed: 200, cost: 64, batch: 28, demand: 21, prices: [150, 200, 250, 300], standard: 250, sensitivity: 7, description: "Baking trays, ingredients and bags. Unsold cookies are written off at closing." },
+  cookies: { get name(){return cookieBusinessName(state.premises?.cookies);}, icon: "🍪", unit: "cookies", model: "batch", setup: 7800, fixed: 200, cost: 64, batch: 28, demand: 21, prices: [150, 200, 250, 300], standard: 250, sensitivity: 7, description: "Baking trays, ingredients and bags. Unsold cookies are written off at closing." },
   dogs: { name: "Dog walking", icon: "🐕", unit: "walks", model: "service", setup: 1800, fixed: 400, cost: 120, batch: 4, demand: 3, prices: [1200, 1600, 2000, 2400], standard: 1600, sensitivity: .27, timeDivisor: 4, description: "Walks take 30 minutes. After Pip’s park day, pickups and returns leave time for three walks. Use waste bags and treats on each walk." },
   plants: { name: "Plant stall", icon: "🪴", unit: "plants", model: "inventory", setup: 3500, fixed: 800, cost: 255, batch: 12, demand: 8, prices: [500, 650, 800, 950], standard: 650, sensitivity: 1.3, description: "Buy small herb plants, pots and soil. Keep unsold plants for next time." },
   yard: { name: "Yard cleanup", icon: "🍂", unit: "jobs", model: "service", setup: 5500, fixed: 600, cost: 275, batch: 3, demand: 2, prices: [1800, 2400, 3000, 3600], standard: 2400, sensitivity: .17, timeDivisor: 4, description: "Rake or sweep small yards in 40-minute jobs. Two separate yards fit a shift. Neighbor bookings can add a third yard." },
@@ -15,6 +15,13 @@ const businesses = {
   devices: { name: "Device setup", icon: "📱", unit: "device setups", model: "service", tech: true, setup: 8500, fixed: 450, cost: 250, batch: 4, demand: 3, prices: [1200, 1600, 2000, 2400], standard: 1600, sensitivity: .25, timeDivisor: 4, description: "Set up devices, printers and apps for customers. Buy a basic toolkit and pay for supplies per job." },
 };
 
+function cookieBusinessName(level=1){
+  return level===1?"Home Cookie Bakery":"Fern & Flour Bakery";
+}
+function receiptBusinessName(row){
+  if(row.id==="cookies")return row.bakeryTier?cookieBusinessName(row.bakeryTier):"Cookie bakery";
+  return businesses[row.id].name;
+}
 const dailyFeeNames={lemonade:"Water and cleanup",bike:"Wash station rental",crafts:"Worktable supplies",cookies:"Kitchen utilities",dogs:"Route booking fee",plants:"Market stall rental",yard:"Tool transport",car:"Wash bay rental",shoes:"Cleaning bench rental",web:"Studio access",design:"Design studio access",devices:"Repair bench rental"};
 const websiteFee=10000;
 const clientProjects = {
@@ -351,6 +358,7 @@ function closeDay() {
     if(row.projectSummary){row.projectSummary.startup+=cost;row.projectSummary.costs+=cost;row.projectSummary.profit-=cost;state.siteJob.accounting={...row.projectSummary};}
   }
   settlePremises(businessResults);
+  for(const row of businessResults)if(row.id==="cookies")row.bakeryTier=tier("cookies");
   delete state.kitsToday;delete state.studyToday;delete state.jobsToday;
   if(state.siteJob?.delivered){
     (state.websiteCustomers??={})[clientFor("web").name]=true;
@@ -422,7 +430,7 @@ function makeMoneyReview(entry){
   const questions=[];
   if(recent.length>=2){
     const a=recent[0],b=recent[1];
-    const name=r=>businesses[r.id].name+" (day "+r.day+")";
+    const name=r=>receiptBusinessName(r)+" (day "+r.day+")";
     const cost=r=>businessFinance(r).costs;
     const facts=r=>name(r)+" had "+money(r.sales)+" in sales and "+money(cost(r))+" in costs.";
     const winner=a.profit>=b.profit?a:b,other=winner===a?b:a;
@@ -493,8 +501,8 @@ function receiptQuestion(entry){
   if(shifts.length>=2 && !entry.review?.some(q=>q.topic==="Compare your businesses")){
     const ranked=[...shifts].sort((a,b)=>b.profit-a.profit);
     const first=ranked[0],last=ranked[ranked.length-1];
-    const firstName=businesses[first.id].name,lastName=businesses[last.id].name;
-    const math=r=>businesses[r.id].name+" took in "+money(r.sales)+" and had "+money(businessFinance(r).costs)+" in costs, leaving "+signed(r.profit)+".";
+    const firstName=receiptBusinessName(first),lastName=receiptBusinessName(last);
+    const math=r=>receiptBusinessName(r)+" took in "+money(r.sales)+" and had "+money(businessFinance(r).costs)+" in costs, leaving "+signed(r.profit)+".";
     choices.push({
       prompt:"Which of these two businesses finished ahead after costs?",
       options:[firstName,lastName,"They tied"],correct:first.profit===last.profit?2:0,
@@ -517,7 +525,7 @@ function receiptQuestion(entry){
   if(!choices.length){
     const r=shifts[entry.day%shifts.length],cost=businessFinance(r).costs;
     choices.push({
-      prompt:businesses[r.id].name+" earned "+money(r.sales)+" in sales and had "+money(cost)+" in costs. How did it do?",
+      prompt:receiptBusinessName(r)+" earned "+money(r.sales)+" in sales and had "+money(cost)+" in costs. How did it do?",
       options:["Made a profit","Took a loss","Broke even"],correct:r.profit>0?0:r.profit<0?1:2,
       hint:"Compare sales with costs. Which number is bigger?",
       why:r.profit>0?"Sales covered every cost and left "+money(r.profit)+" in profit.":r.profit<0?"Costs were "+money(-r.profit)+" higher than sales. That difference is your loss.":"Sales exactly covered the costs."
@@ -564,7 +572,7 @@ function showDailyReceipt(entry, waking=false){
           (r.incident?receiptRow(r.incident.name,-r.incident.cost,"receipt-item"):"")+(r.autoFee?receiptRow("Automatic cycle · power and maintenance",-r.autoFee,"receipt-item"):"")+(r.wages?receiptRow("Worker pay",-r.wages,"receipt-item"):"");
       }
     }
-    return `<details class="receipt-shift"><summary>${b.name}<span>${signed(r.profit)}</span></summary>
+    return `<details class="receipt-shift"><summary>${receiptBusinessName(r)}<span>${signed(r.profit)}</span></summary>
       <dl>${receiptRow(r.sold+" "+b.unit+" sold",r.sales)}${items}</dl>
       ${r.waste?"<p>"+r.waste+" "+b.unit+(r.id==="cookies"?" burned":" spilled")+". Supplies for these are included in costs.</p>":""}
       ${r.id==="cookies"?"<p>"+cookieFeedback(r)+"</p>":""}
@@ -740,7 +748,7 @@ function renderLedger() {
   ${state.trades.length ? '<article class="ledger"><h3>Today’s trades</h3>' + tradeList(state.trades) + '</article>' : ""}
   ${state.log.length ? state.log.map(entry => `<article class="ledger"><h3>${entry.legacy ? "Week" : "Day"} ${entry.day} · ${entry.title}</h3><p class="muted">${entry.detail}</p>${entry.legacy?"":'<button class="secondary" data-receipt-day="'+entry.day+'">View receipt</button>'}
     ${entry.completedGoal ? `<p class="is-good">You reached your ${money(entry.completedGoal)} money goal.</p>` : ""}
-    ${entry.businesses.length ? entry.businesses.map(result => `<details class="business-result" ${entry === state.log[0] ? "open" : ""}><summary>${businesses[result.id].name} · ${result.helper ? "You + Lee" : result.wages ? "Worker" : "You"}</summary>
+    ${entry.businesses.length ? entry.businesses.map(result => `<details class="business-result" ${entry === state.log[0] ? "open" : ""}><summary>${receiptBusinessName(result)} · ${result.helper ? "You + Lee" : result.wages ? "Worker" : "You"}</summary>
     <p>${result.client ? `Completed <strong>${result.sold} ${businesses[result.id].unit}</strong> for ${result.client}.` : `Sold <strong>${result.sold} ${businesses[result.id].unit}</strong>.`}${result.extraWanted ? " Customers wanted "+result.extraWanted+" more "+businesses[result.id].unit+" after you sold out." : ""}${result.leftover ? ` ${result.leftover} ${businesses[result.id].unit} ${businesses[result.id].model === "inventory" ? "carried over" : "went unsold and were written off"}.` : ""}</p>
     <dl><div><dt>Sales</dt><dd>${money(result.sales)}</dd></div><div><dt>Worker wages</dt><dd>${money(result.wages)}</dd></div><div><dt>Total cash spent · includes wages</dt><dd>${money(result.spend)}</dd></div><div><dt>Business profit</dt><dd class="${result.profit < 0 ? "is-bad" : "is-good"}">${signed(result.profit)}</dd></div>${result.profit !== result.cashChange ? `<div><dt>Cash change · includes inventory purchases</dt><dd>${signed(result.cashChange)}</dd></div>` : ""}</dl>${projectReceipt(result)}</details>`).join("") : "<p>No business was open.</p>"}
     <dl>${entry.cashBeforeClose !== undefined ? `<div><dt>Cash change from closing the day</dt><dd>${signed(entry.cash - entry.cashBeforeClose)}</dd></div>` : ""}<div><dt>Change in investments you held</dt><dd>${signed(entry.portfolioMove)}</dd></div><div><dt>Interest added to savings</dt><dd>${money(entry.savingsInterest??0)}</dd></div><div><dt>Closing cash / total value</dt><dd>${money(entry.cash)} / ${money(entry.worth)}</dd></div></dl>
