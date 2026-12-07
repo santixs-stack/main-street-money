@@ -1,6 +1,8 @@
 "use strict";
 const deliveryCost=700;
+const computerDesk={id:"computer",name:"Computer desk",x:644,y:352,box:[599,277,90,75]};
 const homeSpots=[
+ computerDesk,
  {id:"paper",name:"Newspaper",x:524,y:231,box:[490,132,73,65]},
  {id:"wish",name:"Wish list",x:310,y:306,box:[266,270,90,49]},
  {id:"fridge",name:"Fridge",x:102,y:210,box:[65,86,78,130]},
@@ -41,7 +43,7 @@ function morningAgenda(){
     (state.siteJob && !state.siteJob.delivered?'<button class="secondary" data-town-tab="clients">See client project</button>':"")+
     (state.expense && !state.expense.paid?'<button class="secondary" id="read-bill">Read bill</button>':"");
   npc("Your day "+state.day+" plan","Morning at home",
-    weatherFor(state.day).icon+" "+weatherFor(state.day).name+" today.<br><br><strong>Your businesses</strong><br>"+(labels.join(" · ")||"Use your home phone to start a business.")+
+    weatherFor(state.day).icon+" "+weatherFor(state.day).name+" today.<br><br><strong>Your businesses</strong><br>"+(labels.join(" · ")||"Visit your computer desk to plan work or study.")+
     "<br><br><strong>Things to do</strong><br>"+(tasks.length?tasks.join("<br>"):"Choose where you want to work today.")+
     (ready?"<br>Lunch is ready. You have "+ownerLimit()+" personal shift"+(ownerLimit()===1?"":"s")+" today.":""),buttons+'<button class="secondary" data-career="planner">Work and study</button><button class="secondary" data-forecast="home">Town forecast</button>');
 }
@@ -53,6 +55,9 @@ function finishLunch(food){
   const job=state.lunchStop?.day===state.day ? state.lunchStop.id : state.day<=2 ? "cookies" : null;
   delete state.lunchStop;
   state.noteDay=state.day;save();openTown();
+  if(state.day===2 && job==="cookies" && state.licenses?.cookies && tier("cookies")===1){
+    homeBakery();actionMotion(food==="cooked"?"cook":"delivery","Lunch ready");return;
+  }
   if(state.tutorial==="skipped" && state.day<=2){announce("Lunch is ready. Choose a business to visit.");actionMotion("cook","Lunch ready");return;}
   if(!job){morningAgenda();actionMotion("cook","Lunch ready");return;}
   const yesterday=state.log[0]?.businesses?.find(b=>b.id==="cookies");
@@ -69,8 +74,15 @@ function mealMessage(){
   return ({ingredients:"Carry your ingredients to the stove.",ordered:"Your food is here. Pick it up on the delivery mat.",cooked:"Lunch cooked. Follow the front door to town.",delivered:"Lunch delivered. Follow the front door to town."})[state.foodToday] || "Fridge + stove · $0 extra, 1 shift   |   Phone delivery · $7, 2 shifts";
 }
 function homeVisit(place){
-  if(place.id==="phone" && (ownerLimit() || !state.foodToday || state.foodToday==="ingredients")){
-    npc("Home phone","Apartment","Plan your work, read job openings or study at home.",'<button class="primary" data-career="planner">Work and study</button>'+(!ownerLimit()?actionButton("Order lunch · $7","order-food",spendable()<deliveryCost):""));return;
+  if(place.id==="computer"){
+    if(place.studyBaking && !skilled("cookies")){studyMenu();return;}
+    planner();return;
+  }
+  if(place.id==="phone"){
+    const available=!ownerLimit() && state.foodToday!=="ordered";
+    const pickup=Object.keys(premises).find(id=>tier(id)===1 && state.plans[id]?.staff==="owner" && (state.work[id]??0)<3);
+    if(pickup){enterJob(pickup);answerOrder(pickup);return;}
+    npc("Home phone","Apartment",available?"Order lunch for delivery.":state.foodToday==="ordered"?"Your lunch is on the delivery mat.":"Lunch is ready. Customer calls come in when your home business opens.",available?actionButton("Order lunch · $7","order-food",spendable()<deliveryCost):"");return;
   }
   if(place.id==="paper"){newspaperWindow();return;}
   if(place.id==="room" || place.id==="return-room"){
@@ -86,10 +98,6 @@ function homeVisit(place){
   if(place.id==="fridge" && !food){
     npc("What’s for lunch?","Apartment kitchen","Cook rice and vegetables from the weekly groceries. You pay $0 extra and have time for one business shift. Ordering lunch costs $7 and leaves time for two shifts.",
       actionButton("Take ingredients","get-food"));return;
-  }
-  if(place.id==="phone" && (!food||food==="ingredients")){
-    npc("Lunch delivery","Corner Café","A rice bowl costs $7 from your wallet. Pickup takes less time than cooking, so you can work two different businesses today. At home, cooking from the pantry costs $0 extra and leaves time for one.",
-      actionButton("Order a rice bowl · $7","order-food",spendable()<deliveryCost));return;
   }
   if(place.id==="stove" && food==="ingredients"){finishLunch("cooked");return;}
   if(place.id==="delivery" && food==="ordered"){finishLunch("delivered");return;}

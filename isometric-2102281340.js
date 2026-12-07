@@ -18,11 +18,12 @@ function requestArt(name){
 }
 for(let i=0;i<6;i++)requestArt('hero'+i);
 const shopArt={house:'house',workshop:'workshop',plants:'greenhouse',crafts:'craftshop',car:'carshop',bike:'cycleshop',shoes:'shoeshop',web:'webstudio',design:'printshop',yard:'yardgate',dogs:'doggate',garden:'gardenmarket'};
-const homeArt={paper:'paper',phone:'telephone',wish:'wish',exit:'exit',room:'exit','return-room':'exit',delivery:'delivery',office:'office'};
+const homeArt={computer:'code',paper:'paper',phone:'telephone',wish:'wish',exit:'exit',room:'exit','return-room':'exit',delivery:'delivery',office:'office'};
 function illustrationFor(p){
   if(insideHome){
     if(p.prop==='mix')return ['mix',80,56];
     if(p.prop)return illustratedProps[p.prop]??[p.prop,78,64];
+    if(p.id==="computer")return [state.desk?"office":"code",84,68];
     const name=homeArt[p.id];
     if(name)return [name,p.id==='office'?90:60,p.id==='delivery'?31:58];
     return illustratedProps[p.id];

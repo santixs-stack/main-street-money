@@ -22,14 +22,20 @@ const careerSlots=()=>Object.keys(state.jobsToday??{}).length+(state.studyToday?
 function learn(key){
   (state.training??={})[key]=Math.min(lessons[key].length,skillLevel(key)+1);
 }
+function walkToComputer(studyBaking=false){
+  if(!insideHome || extraRoom || jobsite)resetAvatar();
+  openTown();walkTo(computerDesk.x,computerDesk.y,{...computerDesk,studyBaking});
+}
 function planner(){
-  npc("What will you do today?","Home work table",shiftStatus()+" A job pays for your time. With your own business, you buy tools and keep what is left after costs. A lesson uses one shift.",
-    '<button class="primary" data-career="paper">Read Help Wanted</button><button class="secondary" data-town-tab="business">Start or run a business</button><button class="secondary" data-career="study">Study a skill</button>');
+  const ongoing=["web","design"].filter(id=>state.plans[id]?.staff==="owner" && (state.work[id]??0)<3);
+  const resume=ongoing.map(id=>'<button class="primary" data-desk-work="'+id+'">Continue '+businesses[id].name+'</button>').join("");
+  npc("What will you do today?","Computer desk",shiftStatus()+" A job pays for your time. With your own business, you buy tools and keep what is left after costs. A lesson uses one shift.",
+    resume+'<button class="primary" data-career="paper">Read Help Wanted</button><button class="secondary" data-town-tab="business">Start or run a business</button><button class="secondary" data-career="study">Study a skill</button>');
 }
 function studyMenu(){
   const active=state.studyToday?.find(s=>!s.done);
   if(active){studyQuestion(active);return;}
-  npc("Study at home","Home work table",shiftStatus()+" Each lesson takes one personal shift. Practice the skill, then answer a question.",
+  npc("Study at home","Computer desk",shiftStatus()+" Each lesson takes one personal shift. Practice the skill, then answer a question.",
     Object.keys(courses).map(k=>actionButton(courses[k]+" · "+skillLevel(k)+"/"+lessons[k].length,"lesson-"+k,ownerBusy()||skillLevel(k)>=lessons[k].length)).join(""));
 }
 function studyQuestion(s,feedback=""){
@@ -39,7 +45,7 @@ function studyQuestion(s,feedback=""){
 function equipmentPanel(id){
   const key=tradeSkills[id],cost=businesses[id].setup;
   return '<div class="plan"><h3>Start '+businesses[id].name+' from home</h3><p>Buy your '+kits[id]+' once for '+money(cost)+'. You keep it between shifts.</p>'+
-    (key?'<p>'+courses[key]+': '+skillLevel(key)+' of '+lessons[key].length+' lessons. '+(Object.values(jobs).some(j=>j.skill===key)?'A paid training shift also counts.':'Study at the home work table.')+'</p>':'<p>No lessons required.</p>')+
+    (key?'<p>'+courses[key]+': '+skillLevel(key)+' of '+lessons[key].length+' lessons. '+(Object.values(jobs).some(j=>j.skill===key)?'A paid training shift also counts.':'Study at the computer desk.')+'</p>':'<p>No lessons required.</p>')+
     (!insideHome?actionButton("Go home to set up","career-home"):!skilled(id)?actionButton("Study at home","career-study"):actionButton("Buy equipment · "+money(cost),"kit-"+id,spendable()<cost))+
     (spendable()<cost?'<p>Save another '+money(cost-spendable())+' for this kit.</p>':'')+'</div>';
 }
@@ -105,9 +111,12 @@ document.addEventListener("click",e=>{
     if(t.sold===t.target){finishPaidJob("cookies",p);return;}
     save();render();announce("Order delivered. Fern keeps the sale. Your wage is paid after the shift.");return;
   }
+  if(b.id==="desk-baking"){walkToComputer(true);return;}
+  const remote=b.dataset.deskWork;
+  if(insideHome && ["web","design"].includes(remote) && state.plans[remote]?.staff==="owner" && (state.work[remote]??0)<3){enterJob(remote,false,true);stationAction({id:"station"+(state.work[remote]??0)});return;}
   if(b.id==="find-jobs"){byId("paper-jobs")?.focus();return;}
   if(b.dataset.jobVisit && jobs[b.dataset.jobVisit] && tier(b.dataset.jobVisit)===1){enterJob(b.dataset.jobVisit,true);jobOffer(jobsite);return;}
-  if(b.id==="career-home" || b.dataset.career==="planner"){resetAvatar();openTown();planner();return;}
+  if(b.id==="career-home" || b.dataset.career==="planner"){walkToComputer();return;}
   if(b.dataset.career==="paper"){newspaperWindow();return;}
   if(!insideHome && b.id==="take-job" && employeeSite && jobs[jobsite] && !state.jobsToday?.[jobsite] && !ownerBusy()){
     (state.jobsToday??={})[jobsite]={step:0};save();openTown();announce(jobs[jobsite].steps[0]);return;

@@ -653,7 +653,7 @@ function renderHome() {
     ${state.expense?`<div class="plan"><h3>Apartment mail</h3><p>${state.expense.name} · ${money(state.expense.cost)} · ${state.expense.paid?"Paid":"Due tonight"}</p><button class="secondary" id="read-bill">Read bill</button></div>`:""}
     <button class="secondary" id="town-rentals">Explore town rentals</button><h3 class="home-heading">Today’s lunch</h3><p>Use the fridge and stove to cook from your groceries and work one shift. Order a $7 lunch by phone and pick it up at the door to fit two shifts into the day.</p><p>${mealMessage()} ${shiftStatus()}</p>
     <button class="secondary" id="visit-home">Go inside your home</button>
-    <div class="plan home-budget upgrade"><div><h3>Secondhand desk</h3><p class="hint">A one-time purchase for your room. It comes out of the cash you could save or invest.</p></div>
+    <div class="plan home-budget upgrade"><div><h3>Computer desk upgrade</h3><p class="hint">Your apartment comes with a computer for work and study. This optional purchase replaces its desk.</p></div>
     <button class="secondary" id="buy-desk" ${state.desk || spendable() < DESK ? "disabled" : ""}>${state.desk ? "Bought" : "Buy for " + money(DESK)}</button></div>`;
 }
 
@@ -917,7 +917,7 @@ document.addEventListener("click", event => {
     const prior = state.plans[id];
     if (prior && (prior.staff !== staff || Boolean(prior.client) !== useClient)) delete state.work[id];
     bookShift(id, { price, staff, client: useClient });
-    if (staff === "owner") enterJob(id); else openTown();
+    if (staff === "owner") enterJob(id,false,insideHome && ["web","design"].includes(id)); else openTown();
     announce(project ? project.name + " accepted your quote for " + businesses[id].name + "." : businesses[id].name + " booked for day " + state.day + ".");
   } else if (button.dataset.cancel) {
     const id = button.dataset.cancel;
