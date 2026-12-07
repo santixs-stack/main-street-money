@@ -194,3 +194,11 @@ for(const id of ["station0","station1","wish","phone"]){
 visit({id:"phone"});assert(screen.includes("Accept pickup order"));
 log("Licensed first-time owner reached home orders; table, oven, phone and wish list have distinct tap targets.");
 `,env);
+vm.runInContext(`
+state=newRun();resetAvatar();recordPrices();visit(computerDesk);assert(screen.includes("Study a skill"));
+homeVisit({id:"phone"});assert(!screen.includes("Work and study"));state.day=2;state.licenses={cookies:true};finishLunch("delivered");
+assert(screen.includes("My home bakery"));clickD({},"desk-baking");assert.equal(avatar.place.id,"computer");visit(avatar.place);assert(screen.includes("Study at home"));clickD({},"lesson-baking");clickD({studyAnswer:"yes"});assert(screen.includes("Buy mixer and trays"));
+state.opened.design=true;state.licenses.design=true;selectBusiness("design");clickD({book:"design"});
+assert(deskShift());visit(computerDesk);assert(screen.includes("Take the brief"));clickD({review:"yes"});assert.equal(state.work.design,1);
+log("Day 2 bakery guidance, computer lessons, desk work and phone separation passed.");
+`,env);

@@ -74,18 +74,20 @@ const heldKeys = new Set();
 let townFrame;
 let jobsite = null;
 let insideHome=true;
+function deskShift(){return insideHome && (jobsite==="web" || jobsite==="design");}
 function places() {
+  if(deskShift())return roomSpots();
   if(insideHome && jobsite)return workRoom();
   if(insideHome) return [...roomSpots(),...(extraRoom?[]:[...boxes(),...installedGear()])];
   if(!jobsite) return [...districts[district].shops,...roadExits()];
   return [...venueStations(jobsite), {id:"exit",name:["park","trail","lawn","orchard"].includes(venues[jobsite].kind)?"Town path":"Town door",x:415,y:355,box:[350,342,130,90]}];
 }
-function enterJob(id, employment=false) {
+function enterJob(id, employment=false, atDesk=false) {
   employeeSite=employment && !!jobs[id];
-  insideHome=homeShift(id);extraRoom=false;
+  insideHome=atDesk||homeShift(id);extraRoom=false;
   jobsite = id;
   jobEnteredAt=Date.now();
-  Object.assign(avatar,{x:415,y:320,target:null,place:null});
+  Object.assign(avatar,{x:atDesk?computerDesk.x:415,y:atDesk?computerDesk.y:320,target:null,place:null});
   heldKeys.clear();
   openTown();
 }
@@ -226,6 +228,10 @@ function visit(place) {
   if(insideHome && place.id.startsWith("gear-")){const id=place.id.slice(5);if(state.plans[id]?.staff==="owner")enterJob(id);else openTownTab("business",id);return;}
   if(insideHome && place.id.startsWith("box-")){
     const id=place.id.slice(4);if(setupDue(id)){delete state.unpacked[id];save();if(id==="cookies"){openTown();homeBakery();return;}openTownTab("business",id);announce("Equipment installed. You can book your first shift.");}return;
+  }
+  if(deskShift()){
+    if(place.id==="computer"){stationAction({id:"station"+(state.work[jobsite]??0)});return;}
+    jobsite=null;openTown();homeVisit(place);return;
   }
   if(insideHome && jobsite){
     if(place.id==="phone"){answerOrder(jobsite);return;}
@@ -403,7 +409,7 @@ function mountTown() {
       (progress+1)+"/3 · "+(jobsite==="cookies"?["Mix dough at the table","Put the dough in the oven","Hand the tray to the customer"][progress]:shiftTasks[jobsite][progress])) :
       near ? near.name+" · Press E to visit" : "Tap a place to walk there · Arrow keys to walk · E to interact";
     const tally=jobsite && !employeeSite?shiftCaption(jobsite,progress):"";
-    const hint=insideHome && jobsite?(progress===3?"Shift finished. Your bed is ready.":!state.plans[jobsite]?"Book your home shift.":dayDemand(jobsite,state.plans[jobsite].price,false)>0 && state.plans[jobsite].phoneOrder!==(state.plans[jobsite].till?.orders??0)?"The home phone is ringing. Tap it to take a pickup order.":progress===2?"Bring the order to the doorstep for pickup.":tipHomeWork(jobsite,progress)):employeeSite?(state.jobsToday?.[jobsite]?.done?"Paid shift finished.":state.jobsToday?.[jobsite]?(jobsite==="cookies"?bakeryJobHint(state.jobsToday.cookies):jobs[jobsite].steps[progress]):"Visit a station to meet your employer."):state.plans[jobsite]?.helperReady ? "Lee is working. Head to the "+activeStations(jobsite)[2][0]+"." : tally ? (state.plans[jobsite]?.till?.betweenWalks || progress===3 || (progress===2 && businesses[jobsite].model!=="service") ? tally : tip+" · "+tally) : tip;
+    const hint=deskShift()?(progress===3?"Computer work finished for today.":"Tap the computer desk · "+shiftTasks[jobsite][progress]):insideHome && jobsite?(progress===3?"Shift finished. Your bed is ready.":!state.plans[jobsite]?"Book your home shift.":dayDemand(jobsite,state.plans[jobsite].price,false)>0 && state.plans[jobsite].phoneOrder!==(state.plans[jobsite].till?.orders??0)?"The home phone is ringing. Tap it to take a pickup order.":progress===2?"Bring the order to the doorstep for pickup.":tipHomeWork(jobsite,progress)):employeeSite?(state.jobsToday?.[jobsite]?.done?"Paid shift finished.":state.jobsToday?.[jobsite]?(jobsite==="cookies"?bakeryJobHint(state.jobsToday.cookies):jobs[jobsite].steps[progress]):"Visit a station to meet your employer."):state.plans[jobsite]?.helperReady ? "Lee is working. Head to the "+activeStations(jobsite)[2][0]+"." : tally ? (state.plans[jobsite]?.till?.betweenWalks || progress===3 || (progress===2 && businesses[jobsite].model!=="service") ? tally : tip+" · "+tally) : tip;
     if (hint!==hover){byId("map-tip").textContent=hint;hover=hint;}
     const width=Math.max(1,canvas.clientWidth),height=Math.max(1,canvas.clientHeight);
     const pixelsW=Math.round(width*density),pixelsH=Math.round(height*density);
@@ -431,7 +437,8 @@ function mountTown() {
       ctx.restore();
     }}];
     if(!insideHome&&!jobsite)paintTraffic(ctx,clock,actors);
-    if(jobsite){
+    if(deskShift()){const [x,y]=scenePoint(computerDesk.x,computerDesk.y);if(progress<3)drawWorkTile(ctx,x,y,clock);}
+    else if(jobsite){
       const p=state.plans[jobsite],stations=activeStations(jobsite);
       if(progress<3&&(employeeSite?state.jobsToday?.[jobsite]:p?.staff==="owner")){
         const target=places()[p?.helperReady&&jobsite!=="cookies"?2:progress];

@@ -45,7 +45,7 @@ function homeBakery(unitPrice=businesses.cookies.standard){
     if(lesson)actions=btn("Resume "+courses[lesson.key],"career-study");
     else if(!ownerLimit())actions=btn("Plan lunch for a study shift","agenda-lunch");
     else if(ownerBusy())line+=" Your shifts are full today. Come back tomorrow.";
-    else actions=btn("Study Baking Basics · 1 shift","lesson-baking")+'<button class="secondary" data-job-visit="cookies">Visit Fern for paid training</button>';
+    else actions=btn("Study Baking Basics at the desk · 1 shift","desk-baking")+'<button class="secondary" data-job-visit="cookies">Visit Fern for paid training</button>';
   }else if(needsKit(id)){
     line="Your license and baking training are ready. Buy the mixer and baking trays, then unpack them in your apartment.";
     if(spendable()<b.setup)line+=" You still need "+money(b.setup-spendable())+".";
@@ -65,6 +65,7 @@ function homeBakery(unitPrice=businesses.cookies.standard){
   npc("My home bakery","Apartment kitchen",line,actions);
 }
 function activeStations(id){
+  if(deskShift() && id===jobsite)return venues[id].stations.map(([name,x,y,prop])=>[name,computerDesk.x,computerDesk.y,prop]);
   if(!homeShift(id))return venues[id].stations;
   const p=premises[id];return [[p.station,...homeWorktables[id],venues[id].stations[0][3]],[p.second,245,211,venues[id].stations[1][3]],["Doorstep pickup",100,351,"delivery"]];
 }
