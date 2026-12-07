@@ -120,7 +120,7 @@ function answerFrontDoor(visitor){
   if(!first)announce(doorstepHint(visitor));
 }
 function homeVisit(place){
-  if(place.id==="packing"){if(tier("cookies")===1)homeBusiness("cookies");else announce("Your work table is ready for packing orders.");return;}
+  if(place.id==="packing"){homeTableMenu();return;}
   if(place.id==="computer"){
     if(place.studyBaking && !skilled("cookies")){studyMenu();return;}
     planner();return;

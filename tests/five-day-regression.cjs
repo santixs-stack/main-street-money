@@ -422,3 +422,11 @@ mixer=null;changeScore=cachedScore;ambientBed=cachedBed;
 clickD({},"wake-note");assert.equal(load().bedtimeScene,undefined);
 log("Rain and evening audio survive the receipt and reload until Start day.");
 `,env);
+
+vm.runInContext(`
+state=newRun();resetAvatar();visit({id:"packing"});
+for(const id of ["cookies","lemonade","crafts"])assert(screen.includes("license-"+id));
+const tableCash=state.cash;clickD({},"license-lemonade");visit({id:"packing"});
+assert(screen.includes("table-lemonade"));assert(screen.includes("license-cookies"));
+assert.equal(state.cash,tableCash-permitFee);clickD({},"license-lemonade");assert.equal(state.cash,tableCash-permitFee);
+`,env);

@@ -260,6 +260,7 @@ function visit(place) {
     if(guest){answerFrontDoor(guest);return;}
     jobsite=null;employeeSite=false;homeVisit(place);return;
   }
+  if(inApartment() && place.id==="station2" && homeShift(jobsite) && state.work[jobsite]===3 && !waitingAfterSellout(jobsite)){homeTableMenu();return;}
   if(inApartment() && place.id==="packing" && waitingAtDoor()){
     jobsite=waitingAtDoor();openTown();stationAction({id:"station2"});return;
   }

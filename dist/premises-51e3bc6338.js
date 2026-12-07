@@ -50,6 +50,13 @@ function kitchenConflict(id){
   const current=counterTool();
   return ownsKitchenTool(id) && current && current!==id;
 }
+function homeTableMenu(){
+  const actions=Object.keys(homeShopDetails).filter(id=>tier(id)===1).map(id=>{
+    const name={cookies:"cookies",lemonade:"lemonade",crafts:"bracelets"}[id];
+    return permitDue(id)?actionButton("Register "+name+" · $15","license-"+id,spendable()<permitFee):actionButton("Manage "+name,"table-"+id);
+  }).join("");
+  npc("Home work table","Apartment","You can sell cookies, lemonade, or bracelets from home. Each business needs its own $15 license. For website or graphic design work, use your computer desk.",actions);
+}
 function homeBusiness(id,unitPrice=shopPrice(id)){
   if(!insideHome || !premises[id] || tier(id)!==1)return;
   if(kitchenConflict(id)){kitchenCupboard();return;}
@@ -226,6 +233,7 @@ document.addEventListener("click",e=>{
   if(inApartment() && b.id.startsWith("equip-") && !counterTool() && ownsKitchenTool(id)){
     state.counterTool=id;save();openTown();homeBusiness(id);return;
   }
+  if(inApartment() && b.id?.startsWith("table-") && homeShopDetails[id]){homeBusiness(id);return;}
   if(b.id==="home-bakery"){homeBusiness("cookies");return;}
   if(b.id?.startsWith("license-") && insideHome && permitDue(id) && spendable()>=permitFee){
     (state.licenses??={})[id]=true;(state.permitsToday??={})[id]=permitFee;state.cash-=permitFee;save();if(premises[id] && tier(id)===1){openTown();homeBusiness(id);return;}openTownTab("business",id);announce("Business license issued.");return;
