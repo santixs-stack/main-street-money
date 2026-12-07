@@ -86,19 +86,6 @@ function kitchenDrink(ctx,x,y,pitcher,iced,level=1){
   ctx.rect(u-w/2,v-h*(.1+.9*Math.min(1,level)),w,h);
   ctx.clip();stamp(ctx,key+(iced?"-full":"-juice"),u,v,w,h);ctx.restore();
 }
-function countertopPress(ctx){
-  // Lever, plunger, halved lemon and catch bowl share a small countertop base.
-  ctx.save();ctx.translate(391,130);
-  artPoly(ctx,[[0,-2],[17,-6],[26,-2],[9,3]],"#515b58");
-  ctx.fillStyle="#607b72";ctx.fillRect(17,-28,4,24);
-  ctx.fillStyle="#b4c7ac";ctx.fillRect(17,-27,2,22);
-  artPoly(ctx,[[5,-26],[18,-31],[24,-28],[9,-22]],"#41625b");
-  ctx.fillStyle="#c3c8ae";ctx.fillRect(9,-24,3,9);
-  artPoly(ctx,[[6,-16],[9,-20],[13,-20],[16,-17],[16,-15]],"#738a7b");
-  artOval(ctx,10,-11,6,4,"#eab940");
-  artPoly(ctx,[[1,-11],[18,-12],[15,-6],[7,-5]],"#789993");
-  ctx.fillStyle="#c5d6bc";ctx.fillRect(2,-12,15,2);ctx.restore();
-}
 // Pane masks follow the apartment illustration, leaving the sash and curtains visible.
 function paintNightWindow(ctx){
   ctx.save();ctx.beginPath();
@@ -186,7 +173,7 @@ function apartmentScene(ctx){
       for(let i=0;i<3;i++)target.fillRect(x+9+i*5,y+1-i,4,1);
     }});
     if((state.opened.cookies && !setupDue("cookies") && tier("cookies")===1) || jobsite==="cookies")item("mixer-top",373,134,34,36,190);
-    if((state.opened.lemonade && !setupDue("lemonade") && tier("lemonade")===1) || jobsite==="lemonade")props.push({depth:190,draw:()=>countertopPress(target)});
+    if((state.opened.lemonade && !setupDue("lemonade") && tier("lemonade")===1) || jobsite==="lemonade")item("counter-juicer",404,132,29,36,190);
     if(jobsite==="lemonade" && jobAnimation?.id==="lemonade" && jobAnimation.step===1 && clock>0){
       const t=(Date.now()-jobAnimation.at)/650;
       if(t>=0 && t<1)props.push({depth:211,draw:()=>{
