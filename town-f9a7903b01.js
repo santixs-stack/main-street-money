@@ -435,7 +435,7 @@ function mountTown() {
     const tally=jobsite && !employeeSite?shiftCaption(jobsite,progress):"";
     const visitor=doorVisitor();
     const waiting=waitingAtDoor();
-    const hint=waiting?doorstepHint(waiting):visitor?(visitor==="lunch" && state.courierInside?"Your courier is here. Tap the front door to take your lunch.":(visitor==="lunch"?"Tap the front door to let the lunch courier in.":"Walk to the front door and answer the knock.")):deskShift()?(progress===3?"Computer work finished for today.":"Tap the computer desk · "+shiftTasks[jobsite][progress]):insideHome && jobsite?(progress===3?"Shift finished. Your bed is ready.":!state.plans[jobsite]?"Book your home shift.":pendingPickup(jobsite)?"The home phone is ringing. Tap it to take a pickup order.":jobsite==="cookies" && progress===0?"Tap the mixing table to choose how many cookies to bake.":jobsite==="cookies" && progress===2 && !cookieTrayOnCounter(state.plans.cookies)?"Set the baked tray on the pickup counter for pickup.":progress===2?"Serve your customer at the pickup counter.":tipHomeWork(jobsite,progress)):employeeSite?(state.jobsToday?.[jobsite]?.done?"Paid shift finished.":state.jobsToday?.[jobsite]?(jobsite==="cookies"?bakeryJobHint(state.jobsToday.cookies):jobs[jobsite].steps[progress]):"Visit a station to meet your employer."):state.plans[jobsite]?.helperReady ? "Lee is working. Head to the "+activeStations(jobsite)[2][0]+"." : tally ? (state.plans[jobsite]?.till?.betweenWalks || progress===3 || (progress===2 && businesses[jobsite].model!=="service") ? tally : tip+" · "+tally) : tip;
+    const hint=waiting?doorstepHint(waiting):visitor?(visitor==="lunch" && state.courierInside?"Your courier is here. Tap the front door to take your lunch.":(visitor==="lunch"?"Tap the front door to let the lunch courier in.":"Walk to the front door and answer the knock.")):deskShift()?(progress===3?"Computer work finished for today.":"Tap the computer desk · "+shiftTasks[jobsite][progress]):insideHome && jobsite?(progress===3?"Shift finished. Your bed is ready.":!state.plans[jobsite]?"Book your home shift.":pendingPickup(jobsite)?"The home phone is ringing. Tap it to take a pickup order.":jobsite==="lemonade" && !pitcherOnTable(state.plans.lemonade)?lemonadePrepHint():jobsite==="cookies" && progress===0?"Tap the mixing table to choose how many cookies to bake.":jobsite==="cookies" && progress===2 && !cookieTrayOnCounter(state.plans.cookies)?"Set the baked tray on the pickup counter for pickup.":progress===2?"Serve your customer at the pickup counter.":tipHomeWork(jobsite,progress)):employeeSite?(state.jobsToday?.[jobsite]?.done?"Paid shift finished.":state.jobsToday?.[jobsite]?(jobsite==="cookies"?bakeryJobHint(state.jobsToday.cookies):jobs[jobsite].steps[progress]):"Visit a station to meet your employer."):state.plans[jobsite]?.helperReady ? "Lee is working. Head to the "+activeStations(jobsite)[2][0]+"." : tally ? (state.plans[jobsite]?.till?.betweenWalks || progress===3 || (progress===2 && businesses[jobsite].model!=="service") ? tally : tip+" · "+tally) : tip;
     ringForPickup();soundDoorKnock(visitor);
     if (hint!==hover){byId("map-tip").textContent=hint;hover=hint;}
     const width=Math.max(1,canvas.clientWidth),height=Math.max(1,canvas.clientHeight);
@@ -462,8 +462,10 @@ function mountTown() {
         ctx.fillStyle="#646c64";ctx.fillRect(4,-15,19,5);
         for(let i=0;i<3;i++)artOval(ctx,7+6*i,-16,3,2,progress===1?"#edd39d":"#c48b53");
       }
+      if(inApartment() && jobsite==="lemonade" && progress>0 && progress<3 && !pitcherOnTable(state.plans.lemonade))kitchenDrink(ctx,avatar.facing*12,-13,true,progress===2);
       if(waiting && state.plans[waiting].parcelOrder===state.plans[waiting].till.orders){
-        stamp(ctx,"lunchbag",avatar.facing*13,-12,21,25);
+        if(waiting==="lemonade")kitchenDrink(ctx,avatar.facing*13,-12,false,true);
+        else stamp(ctx,"lunchbag",avatar.facing*13,-12,21,25);
       }
       if(insideHome&&state.foodToday==="ingredients")artOval(ctx,9,-12,6,4,"#779358");
       ctx.restore();
@@ -477,7 +479,7 @@ function mountTown() {
     else if(jobsite){
       const p=state.plans[jobsite],stations=activeStations(jobsite);
       if(progress<3&&(employeeSite?state.jobsToday?.[jobsite]:p?.staff==="owner")){
-        const target=visitor?homeSpots.find(p=>p.id==="exit"):jobsite==="cookies" && pendingPickup(jobsite)?places().find(spot=>spot.id==="phone"):places()[p?.helperReady&&jobsite!=="cookies"?2:progress];
+        const target=visitor?homeSpots.find(p=>p.id==="exit"):pendingPickup(jobsite)?places().find(spot=>spot.id==="phone"):places()[p?.helperReady&&jobsite!=="cookies"?2:progress];
         const [a,b]=scenePoint(target.x,target.y);
         if(!inApartment())drawWorkTile(ctx,a,b,clock);
       }

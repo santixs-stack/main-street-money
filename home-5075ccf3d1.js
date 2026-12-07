@@ -77,7 +77,7 @@ function doorPickup(id){
   if(!homeShift(id))return false;
   const p=state.plans[id],t=p.till;
   if(p.staff!=="owner" || !t || p.admittedOrder===t.orders)return false;
-  return waitingAfterSellout(id) || (state.work[id]===2 && t.sold<t.target && p.phoneOrder===t.orders && (id!=="cookies" || cookieTrayOnCounter(p)));
+  return waitingAfterSellout(id) || (state.work[id]===2 && t.sold<t.target && p.phoneOrder===t.orders && (id!=="cookies" || cookieTrayOnCounter(p)) && (id!=="lemonade" || pitcherOnTable(p)));
 }
 function doorVisitor(){
   if(!insideHome || extraRoom)return null;
@@ -95,6 +95,7 @@ function doorstepHint(id){
   const p=state.plans[id],qty=orderSize(id,p);
   if(waitingAfterSellout(id))return "Tell the customer at the door you’ve sold out.";
   if(p.parcelOrder===p.till.orders)return "Carry the order to the open front door and hand it over.";
+  if(id==="lemonade")return "Pour "+qty+" "+(qty===1?"cup":"cups")+" at the table and bring the order to the door.";
   return id==="cookies"?"Pack "+qty+" "+(qty===1?"cookie":"cookies")+" at the table, then bring the bag to the door.":"Prepare the order at the pickup counter, then bring it to the door.";
 }
 function answerFrontDoor(visitor){
