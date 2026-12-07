@@ -328,6 +328,7 @@ function closeDay() {
     const sold = till?.sold ?? dayDemand(id,unitPrice,client);
     const result = businessOutcome(business, plan, unitPrice, sold,state.plans[id].materialSpend);
     if(id==="cookies" || id==="lemonade"){
+      result.waste=state.plans[id].waste??0;result.leftover=Math.max(0,result.leftover-result.waste);
       result.demand=requestedUnits(id,unitPrice,client);
       if(result.leftover===0)result.extraWanted=Math.max(0,result.demand-sold);
     }
@@ -565,6 +566,7 @@ function showDailyReceipt(entry, waking=false){
     }
     return `<details class="receipt-shift"><summary>${b.name}<span>${signed(r.profit)}</span></summary>
       <dl>${receiptRow(r.sold+" "+b.unit+" sold",r.sales)}${items}</dl>
+      ${r.waste?"<p>"+r.waste+" "+b.unit+(r.id==="cookies"?" burned":" spilled")+". Supplies for these are included in costs.</p>":""}
       ${r.id==="cookies"?"<p>"+cookieFeedback(r)+"</p>":""}
       ${b.model==="inventory"?"<dl>"+receiptRow("Cash spent today",-r.spend)+receiptRow("Cash change from this shift",r.cashChange)+receiptRow("Profit on items sold",r.profit)+"</dl>":""}
       ${b.model==="inventory" && r.operatingFee!=null && r.cashChange!==r.profit?"<p>Cash spent on stock: "+money(r.spend-(r.operatingFee??0)-(r.equipment??0)-(r.wages??0))+". Unsold items stay on your shelf.</p>":""}</details>`;

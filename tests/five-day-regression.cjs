@@ -12,6 +12,12 @@ function playShift(id,client=false){
  selectBusiness(id,client);clickD({book:id});assert(state.plans[id],"book "+id);const p=state.plans[id];
  for(let guard=0;state.work[id]!==3 && guard<160;guard++){
   stepTime();const step=state.work[id]??0;if(homeShift(id)){visit({id:"phone"});clickD({takeOrder:id});}stationAction({id:"station"+step});
+  if(id==="dogs" && step===1 && !p.parkStop){clickD({mini:"calm"});clickD({mini:"walk"});}
+  if(id==="cookies" && step===1 && state.ovenReady)clickD({mini:"pull"});
+  if(id==="lemonade" && step===2 && p.till && (p.cups??0)<orderSize(id,p)){
+    const cups=orderSize(id,p);for(let i=p.cups??0;i<cups;i++)finishPour(p,100);
+  }
+  if(id==="web" && p.siteStage===2 && step===2)for(const key of ["tryLink","fixLink","retest","confirmTest"])clickD({mini:key});
   if(!p.till){clickD({stockSize:id==="cookies"?"22":"30"});continue;}
   if(id==="cookies" && step===2 && p.trayPlaced && p.till.sold<p.till.target){
     for(let i=0;i<orderSize(id,p);i++)clickD({cookieBag:"add"});
@@ -76,7 +82,7 @@ newspaperWindow();assert(screen.includes("Help Wanted"));assert(screen.includes(
 selectBusiness("cookies");clickD({book:"cookies"});assert(!state.plans.cookies);
 clickD({},"kit-cookies");assert(!state.opened.cookies);
 clickD({jobVisit:"cookies"});clickD({},"take-job");assert.equal(ownerCount(),1);
-stationAction({id:"station0"});stationAction({id:"station1"});stepTime();stationAction({id:"station1"});
+stationAction({id:"station0"});stationAction({id:"station1"});stepTime();stationAction({id:"station1"});clickD({mini:"pull"});
 stationAction({id:"station2"});assert(state.jobsToday.cookies.trayPlaced);
 for(const qty of [3,2,4]){
  stepTime();stationAction({id:"station2"});clickD({cookieBag:"give"});assert.equal(state.cash,cash);
@@ -147,4 +153,27 @@ for(const id of Object.keys(premises)){
  }
 }
 assert.equal(repairRange("cookies",2),"$12.60 to $33.30");log("Tier prices and the pre-purchase repair range match actual bills.");
+`,env);
+vm.runInContext(`
+for(const id of ["crafts","car","cookies","lemonade"]){
+ state=newRun();resetAvatar();state.opened[id]=true;state.licenses={[id]:true};
+ selectBusiness(id);clickD({book:id});const p=state.plans[id];
+ stationAction({id:"station0"});
+ if(id==="car"){for(const i of [2,0,1])clickD({mud:String(i)});assert.equal(state.work.car,1);continue;}
+ if(homeShift(id)){answerOrder(id);clickD({takeOrder:id});stationAction({id:"station0"});}
+ clickD({stockSize:"6"});stationAction({id:"station1"});
+ if(id==="crafts"){
+   clickD({mini:"bead0"});clickD({mini:"tie"});assert.equal(state.work.crafts,1);
+   clickD({mini:"undo"});for(const i of braceletPattern(p))clickD({mini:"bead"+i});
+   clickD({mini:"tie"});assert.equal(state.work.crafts,2);
+ }else if(id==="cookies"){
+   clickD({mini:"pull"});assert.equal(state.work.cookies,1);stepTime();stepTime();
+   clickD({mini:"pull"});assert.equal(p.waste,2);assert(p.till.target<=4);
+   closeDay();assert.equal(state.log[0].businesses[0].waste,2);
+ }else{
+   finishPour(p,52);assert.equal(p.fill,52);finishPour(p,118);assert.equal(p.waste,1);
+   assert(p.till.target<=5);assert.equal(p.cups,1);
+ }
+}
+log("Station mistakes, retries, clean spots, bead patterns and waste accounting passed.");
 `,env);

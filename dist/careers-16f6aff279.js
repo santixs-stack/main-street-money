@@ -71,12 +71,11 @@ function jobStation(id,place){
   if(!s || s.done){jobOffer(id);return;}
   if(place.id!=="station"+s.step){announce(j.steps[s.step]);return;}
   if(id==="cookies" && s.step===1){
-    if(!s.oven){s.oven=Date.now()+3500;animateJob(id,1,"load");save();announce("Tray in the oven. Return when it’s baked.");return;}
-    if(Date.now()<s.oven){announce("The tray is still baking.");return;}
+    if(!s.oven){s.oven=Date.now()+3500;animateJob(id,1,"load");save();}ovenGame(s);return;
   }
   if(id==="cookies" && s.step===2){
     if(s.trayPlaced){packCookies();return;}
-    s.batch=9;s.trayPlaced=true;s.till={orders:0,sold:0,target:9,arrival:Date.now()};
+    s.batch??=9;s.trayPlaced=true;s.till={orders:0,sold:0,target:s.batch,arrival:Date.now()};
     animateJob(id,2,"place");save();openTown();announce("Tray ready. Pack a bag for each of Fern’s three customers.");return;
   }
   animateJob(id,s.step,s.step===2?"handoff":"work");

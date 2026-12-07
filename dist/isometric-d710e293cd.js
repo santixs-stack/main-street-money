@@ -319,7 +319,7 @@ function bakeryProp(ctx,p,step,clock){
     block(ctx,x+15,y+35,48,2,17,31,'#66716b',baking?'#efab58':'#343e3d','#495648');
     if(baking)for(let i=0;i<3;i++){const phase=(clock/800+i/3)%1;artOval(ctx,u+i*4,v-31-12*phase,2,2,'#f3e8d980');}
   }else if(cookieTrayOnCounter(bakeryPlan())){
-    const p=bakeryPlan(),left=Math.max(0,(p.batch??28)-(p.till?.sold??0));
+    const p=bakeryPlan(),left=Math.max(0,(p.batch??28)-(p.waste??0)-(p.till?.sold??0));
     floorFace(ctx,x+9,y+6,56,27,27,'#636d67');
     for(let i=0;i<Math.min(left,9);i++){const [a,b]=scenePoint(x+16+i%3*15,y+10+Math.floor(i/3)*7,29);artOval(ctx,a,b,3,2,'#e3a65c');}
   }
@@ -374,7 +374,7 @@ function makeIsoScene(ctx,outdoor){
         if(p.prop==='counter' && cookieTrayOnCounter(bakeryPlan())){
           const plan=bakeryPlan();
           floorFace(sceneContext,p.x-35,p.y-28,38,19,32,'#666e69');
-          for(let i=0;i<Math.min(8,(plan.batch??28)-(plan.till?.sold??0));i++){
+          for(let i=0;i<Math.min(8,(plan.batch??28)-(plan.waste??0)-(plan.till?.sold??0));i++){
             const [a,b]=scenePoint(p.x-31+i%4*9,p.y-24+Math.floor(i/4)*9,34);
             artOval(sceneContext,a,b,2.8,1.9,'#df9e57');sceneContext.fillStyle='#6e4737';sceneContext.fillRect(a,b-1,1,1);
           }

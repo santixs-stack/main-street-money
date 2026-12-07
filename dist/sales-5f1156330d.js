@@ -17,7 +17,7 @@ function dayDemand(id,price,client){
 function waitingAfterSellout(id){
   if(id!=="cookies" && id!=="lemonade")return false;
   const plan=state.plans[id],capacity=plan?.batch??businesses[id].batch;
-  return Boolean(plan?.till && !plan.till.answered && plan.till.sold===capacity && requestedUnits(id,plan.price,false)>capacity);
+  return Boolean(plan?.till && !plan.till.answered && plan.till.sold===capacity-(plan.waste??0) && requestedUnits(id,plan.price,false)>plan.till.sold);
 }
 function cookieFeedback(result){
   if(!result.sold && !result.leftover && result.equipment && !result.operatingFee)return "You bought the baking equipment. Your first selling shift is still ahead.";
@@ -133,7 +133,7 @@ function shiftCaption(id,step){
   if(id==="dogs" && t.betweenWalks)return tally+" · Visit the leash gate when you want another walk.";
   if(waitingAfterSellout(id))return "Sold out · Talk to the last shopper at the counter.";
   if(step===3)return tally+" · Done for today";
-  if(step===2 && businesses[id].model!=="service")return tally+" · "+(id==="cookies" ? (p.batch??28)-t.sold+" cookies on tray · " : "")+"Hand over "+orderSize(id,p)+" at the counter";
+  if(step===2 && businesses[id].model!=="service")return tally+" · "+(id==="cookies" ? (p.batch??28)-(p.waste??0)-t.sold+" cookies on tray · " : "")+"Hand over "+orderSize(id,p)+" at the counter";
   return tally;
 }
 function quickOffer(id){
