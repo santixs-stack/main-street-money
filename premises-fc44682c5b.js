@@ -187,7 +187,7 @@ document.addEventListener("click",e=>{
   if(b.id?.startsWith("upgrade-") && premises[id] && state.opened[id] && !blockedStartup(id) && !state.plans[id] && !state.jobsToday?.[id] && tier(id)<3){
     const p=premises[id],t=tier(id),cost=t===1?p.sale:p.building;
     if(spendable()<cost)return;
-    (state.premises??={})[id]=t+1;recordTownAction((t===1?"Bought business · ":"Bought property · ")+p.shop,-cost);openTownTab("business",id);return;
+    (state.premises??={})[id]=t+1;recordTownAction((t===1?"Bought business · ":"Bought property · ")+p.shop,-cost);openTownTab("business",id);if(id==="cookies" && t===1){npc("Your name is on the bakery","Fern","I kept the sign from my first day. Want to turn it over together?",'<button class="primary" id="bakery-opening">Open the bakery</button><button class="secondary" id="dismiss">Later</button>');}return;
   }
   if(b.dataset.takeOrder===jobsite && jobsite && pendingPickup(jobsite)){
     const p=state.plans[jobsite];p.phoneOrder=p.till?.orders??0;save();openTown();announce("Pickup booked. "+(doorPickup(jobsite)?"Your customer is knocking. Tap the front door.":"Prepare the order at the "+activeStations(jobsite)[state.work[jobsite]??0][0]+"."));return;

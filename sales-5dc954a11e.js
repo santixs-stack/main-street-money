@@ -50,6 +50,7 @@ function walkReceipt(){
   const t=state.plans.dogs.till;
   const finished=dogNames[(t.orders-1)%dogNames.length];
   const remaining=t.target-t.sold;
+  if (!remaining)musicAccent("last-walk");
   if (!remaining && state.day!==1){shiftSummary("dogs");return;}
   if (!remaining && state.day===1) {
     npc("Congrats! Your first workday is over.",dogOwnerName()+" · "+finished+"’s owner",

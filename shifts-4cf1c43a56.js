@@ -193,7 +193,7 @@ document.addEventListener("click",event=>{
       const job=state.siteJob,question=websiteQuestions(job)[job.solved];
       if(!question)return;
       if(Number(btn.dataset.sitePick)!==question[1]){siteWorkshop(p,step,question[2]);return;}
-      job.solved++;save();
+      job.solved++;musicAccent("puzzle");save();
       if(job.solved===websiteQuestions(job).length)advanceTask(id,step);else siteWorkshop(p,step);
       return;
     }

@@ -97,7 +97,7 @@ function jobStation(id,place){
 }
 function finishPaidJob(id,s){
   if(s.done)return;
-  const j=jobs[id];s.step=3;s.done=true;learn(j.skill);recordTownAction(j.employer+" wages · 2 hours",j.rate*2);
+  const j=jobs[id];s.step=3;s.done=true;musicAccent("payday");learn(j.skill);recordTownAction(j.employer+" wages · 2 hours",j.rate*2);
   bookingEffect={amount:-j.rate*2,start:Date.now()};
   npc("Shift complete",j.boss,"You earned "+money(j.rate*2)+" for two hours. "+courses[j.skill]+" progress: "+skillLevel(j.skill)+"/"+lessons[j.skill].length+".",'<button class="primary" id="evening-home">Go home</button>');
 }
@@ -114,7 +114,7 @@ document.addEventListener("click",e=>{
     if(p.bag!==qty){packCookies("Check the order and adjust the bag.");return;}
     delete p.bag;openTown();
     if(!employeeSite){finishOrder("cookies");return;}
-    animateJob("cookies",2,"handoff");t.sold+=qty;t.orders++;t.last={time:Date.now(),count:qty};t.arrival=Date.now();
+    animateJob("cookies",2,"handoff");gameSound("bag");t.sold+=qty;t.orders++;t.last={time:Date.now(),count:qty};t.arrival=Date.now();
     if(t.sold===t.target){finishPaidJob("cookies",p);return;}
     save();render();announce("Order delivered. Fern keeps the sale. Your wage is paid after the shift.");return;
   }
