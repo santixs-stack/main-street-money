@@ -336,7 +336,7 @@ for(const paid of [false,true]){
     clickD({bike:"rinse0"});assert.equal(bikeShift().rinsed,undefined);
     for(let i=0;i<3;i++)clickD({bike:"soap"+i});
     assert(screen.includes("Rinse the bike"));clickD({bike:"rinse1"});state=load();
-    stationAction({id:"station1"});assert.equal((screen.match(/wash-foam-(?:teal|coral|blue|plum)\.png/g)||[]).length,2);
+    stationAction({id:"station1"});assert.equal((screen.match(/wash-foam-(?:teal|coral|blue|plum|red|orange)\.png/g)||[]).length,2);
     const previousSound=gameSound,cues=[];gameSound=cue=>cues.push(cue);
     clickD({bike:"rinse0"});assert(!screen.includes("bike-glint"));
     clickD({bike:"rinse2"});assert(screen.includes("bike-glint"));

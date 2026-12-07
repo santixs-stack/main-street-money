@@ -148,7 +148,7 @@ function bikeCoat(plan,step,i){
   if(step>=2 || ((plan.rinsed??0)&bit))return "";
   return (plan.spots??0)&bit?"foam":"mud";
 }
-const bikeColors=["teal","coral","blue","plum"];
+const bikeColors=["teal","coral","blue","plum","red","orange"];
 function riderBikeColor(rider){
   return bikeColors[Math.max(0,shoppers.indexOf(rider))%bikeColors.length];
 }
