@@ -177,3 +177,20 @@ for(const id of ["crafts","car","cookies","lemonade"]){
 }
 log("Station mistakes, retries, clean spots, bead patterns and waste accounting passed.");
 `,env);
+vm.runInContext(`
+state=newRun();resetAvatar();recordPrices();state.licenses={cookies:true};
+clickD({},"home-bakery");assert(screen.includes("Study Baking Basics"));assert(!screen.includes("Buy business license"));
+clickD({},"lesson-baking");clickD({studyAnswer:"yes"});assert(screen.includes("Buy mixer and trays"));
+clickD({},"kit-cookies");assert(screen.includes("Walk to the equipment box"));visit(boxes()[0]);
+assert(screen.includes("shifts are full"));closeDay();state.foodToday="cooked";resetAvatar();
+const idle=installedGear().find(p=>p.id==="gear-cookies");
+clickD({},"home-bakery");assert(screen.includes("Open for cookie orders"));clickD({book:"cookies"});
+assert.equal(insideHome,true);assert.equal(jobsite,"cookies");const table=places()[0];
+assert.deepEqual([idle.x,idle.y],[table.x,table.y]);
+for(const id of ["station0","station1","wish","phone"]){
+ const spot=places().find(p=>p.id===id),[u,v]=spotAnchor(spot);
+ assert.equal(isoPick(u,v-15).id,id);
+}
+visit({id:"phone"});assert(screen.includes("Accept pickup order"));
+log("Licensed first-time owner reached home orders; table, oven, phone and wish list have distinct tap targets.");
+`,env);

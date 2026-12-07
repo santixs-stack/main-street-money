@@ -122,13 +122,13 @@ document.addEventListener("click",e=>{
   if(b.dataset.studyAnswer){
     const s=state.studyToday?.find(s=>!s.done);if(!s)return;
     if(b.dataset.studyAnswer!=="yes"){studyQuestion(s,"Try again. "+lessons[s.key][s.level][3]+" ");return;}
-    s.done=true;learn(s.key);state.townActions.push({label:"Studied "+courses[s.key]+" · 1 shift",amount:0});save();openTown();planner();return;
+    s.done=true;learn(s.key);state.townActions.push({label:"Studied "+courses[s.key]+" · 1 shift",amount:0});save();openTown();if(s.key==="baking" && state.licenses?.cookies && tier("cookies")===1)homeBakery();else planner();return;
   }
   if(b.id?.startsWith("kit-")){
     const id=b.id.slice(4);if(!kits[id]||permitDue(id)||!needsKit(id)||!skilled(id)||spendable()<businesses[id].setup)return;
     state.opened[id]=true;(state.kitsToday??={})[id]=businesses[id].setup;
     state.cash-=businesses[id].setup;bookingEffect={amount:businesses[id].setup,start:Date.now()};
-    if(premises[id]){(state.unpacked??={})[id]=true;save();resetAvatar();openTown();announce("Your equipment arrived. Tap the setup box or choose it under At home.");return;}
+    if(premises[id]){(state.unpacked??={})[id]=true;save();resetAvatar();openTown();if(id==="cookies"){homeBakery();return;}announce("Your equipment arrived. Tap the setup box or choose it under At home.");return;}
     save();openTownTab("business",id);announce("Your "+kits[id]+" is ready. Choose a shift when you want to work.");
   }
 });

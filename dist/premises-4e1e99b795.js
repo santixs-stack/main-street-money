@@ -4,6 +4,7 @@ const premises={
   lemonade:{shop:"Sunbeam Lemon Cart",sale:32000,building:110000,rent:850,station:"Citrus press",second:"Icing station"},
   crafts:{shop:"Buttonwood Makers’ Tent",sale:35000,building:125000,rent:900,station:"Bead tray",second:"Bracelet loom"}
 };
+const homeWorktables={cookies:[527,356],lemonade:[218,355],crafts:[780,352]};
 const permitFee=1500;
 const tier=id=>state.premises?.[id]??1;
 const permitDue=id=>!!kits[id] && !state.licenses?.[id] && !state.plans[id];
@@ -27,9 +28,45 @@ function premisesPanel(id){
   return '<div class="plan"><h3>Tier '+t+' · '+(t===1?"Home business":p.shop)+'</h3><p>'+(t===1?'Take phone orders and serve neighbors at your door. Buy '+p.shop+' to reach more customers. Building rent is '+money(p.rent)+' every day, including days you close.':t===2?'You own the business and rent the premises for '+money(p.rent)+' per day. Equipment and shop repairs can still come up. Buying the property ends the rent.':'You own the business and the property. There is no rent. You cover equipment, shop and building repairs.')+'</p>'+
     '<p>Possible surprise bills here: '+repairRange(id,t)+'.'+(t<3?' After upgrading: '+repairRange(id,t+1)+' per bill.':'')+'</p>'+(t<3?actionButton((t===1?'Buy the business':'Buy the property')+' · '+money(cost),'upgrade-'+id,!!state.plans[id]||!!state.jobsToday?.[id]||spendable()<cost)+(state.plans[id]||state.jobsToday?.[id]?'<p>Change locations before booking a shift on another day.</p>':''):'')+'</div>';
 }
+function homeBakery(){
+  if(!insideHome || tier("cookies")!==1)return;
+  const id="cookies",p=state.plans.cookies,b=businesses.cookies;
+  const btn=(label,key,disabled=false)=>actionButton(label,key,disabled);
+  let line="",actions="";
+  if(p){
+    if(p.staff!=="owner" || state.work.cookies===3){line=p.staff==="worker"?"Your employee is covering today’s orders.":"Today’s cookie shift is finished. You can open again tomorrow.";}
+    else {enterJob(id);return;}
+  }else if(permitDue(id)){
+    line="Register your home cookie business. Next you’ll learn baking and set up a mixer and trays.";
+    actions=btn("Buy business license · $15","license-cookies",spendable()<permitFee);
+  }else if(needsKit(id) && !skilled(id)){
+    line="You have your license. Learn Baking Basics by studying here for one shift or finishing a paid shift at Fern’s.";
+    const lesson=state.studyToday?.find(s=>!s.done);
+    if(lesson)actions=btn("Resume "+courses[lesson.key],"career-study");
+    else if(!ownerLimit())actions=btn("Plan lunch for a study shift","agenda-lunch");
+    else if(ownerBusy())line+=" Your shifts are full today. Come back tomorrow.";
+    else actions=btn("Study Baking Basics · 1 shift","lesson-baking")+'<button class="secondary" data-job-visit="cookies">Visit Fern for paid training</button>';
+  }else if(needsKit(id)){
+    line="Your license and baking training are ready. Buy the mixer and baking trays, then unpack them in your apartment.";
+    if(spendable()<b.setup)line+=" You still need "+money(b.setup-spendable())+".";
+    actions=btn("Buy mixer and trays · "+money(b.setup),"kit-cookies",spendable()<b.setup);
+  }else if(setupDue(id)){
+    line="Your equipment box has arrived. Unpack it to set up the mixing table.";
+    actions=btn("Walk to the equipment box","unpack-cookies");
+  }else if(!ownerLimit()){line="Your kitchen is ready. Make or order lunch before opening.";actions=btn("Plan lunch","agenda-lunch");}
+  else if(ownerBusy()){line="Your kitchen is ready. Today’s personal shifts are full. Open tomorrow after lunch.";}
+  else{
+    const fee=bookingFee(id),budget=estimate(id,b.standard,"owner").total;
+    line="Open your kitchen for one shift at "+money(b.standard)+" per cookie. Pay "+money(fee)+" now and keep up to "+money(budget-fee)+" for ingredients. Answer the home phone for pickup orders.";
+    if(spendable()<budget)line+=" You need "+money(budget-spendable())+" more available.";
+    selectBusiness(id,false);staff="owner";
+    actions='<button class="primary" data-book="cookies" '+(spendable()<budget?"disabled":"")+'>Open for cookie orders</button><button class="secondary" data-town-business="cookies">Set my own price</button>';
+  }
+  npc("My home bakery","Apartment kitchen",line,actions);
+}
 function activeStations(id){
   if(!homeShift(id))return venues[id].stations;
-  const p=premises[id];return [[p.station,317,267,venues[id].stations[0][3]],[p.second,245,211,venues[id].stations[1][3]],["Doorstep pickup",100,351,"delivery"]];
+  const p=premises[id];return [[p.station,...homeWorktables[id],venues[id].stations[0][3]],[p.second,245,211,venues[id].stations[1][3]],["Doorstep pickup",100,351,"delivery"]];
 }
 function tipHomeWork(id,step){return id==="cookies" && state.ovenReady?(Date.now()<state.ovenReady?"Cookies baking.":"Collect the cookies from the oven."):"Work at the "+activeStations(id)[step][0]+"."; }
 function workRoom(){
@@ -38,8 +75,8 @@ function workRoom(){
 }
 function installedGear(){
   return Object.keys(premises).filter(id=>state.opened[id] && !setupDue(id) && tier(id)===1).map(id=>{
-    const x={cookies:295,lemonade:460,crafts:610}[id];
-    return {id:"gear-"+id,name:premises[id].station,x,y:291,box:[x-32,235,64,56],prop:venues[id].stations[0][3]};
+    const [x,y]=homeWorktables[id];
+    return {id:"gear-"+id,name:premises[id].station,x,y,box:[x-40,y-56,80,56],prop:venues[id].stations[0][3]};
   });
 }
 function boxes(){
@@ -70,8 +107,9 @@ function settlePremises(rows){
 document.addEventListener("click",e=>{
   const b=e.target.closest("button");if(!b||b.disabled)return;
   const id=b.id?.split("-").slice(1).join("-");
+  if(b.id==="home-bakery"){homeBakery();return;}
   if(b.id?.startsWith("license-") && insideHome && permitDue(id) && spendable()>=permitFee){
-    (state.licenses??={})[id]=true;(state.permitsToday??={})[id]=permitFee;state.cash-=permitFee;save();openTownTab("business",id);announce("Business license issued.");return;
+    (state.licenses??={})[id]=true;(state.permitsToday??={})[id]=permitFee;state.cash-=permitFee;save();if(id==="cookies" && tier(id)===1){openTown();homeBakery();return;}openTownTab("business",id);announce("Business license issued.");return;
   }
   if(b.id?.startsWith("unpack-") && setupDue(id)){
     resetAvatar();openTown();const box=boxes().find(p=>p.id==="box-"+id);walkTo(box.x,box.y,box);return;
