@@ -327,11 +327,11 @@ for(const paid of [false,true]){
     clickD({bike:"pump"});state=load();stationAction({id:"station0"});
     assert(screen.includes("1 of 3 pumps"));clickD({bike:"pump"});clickD({bike:"pump"});
     assert.equal(stage(),1);assert.equal(state.cash,cash-(paid?0:businesses.bike.cost));
-    stationAction({id:"station1"});assert(screen.includes("Soap the bike"));assert.equal((screen.match(/bike-mud.svg/g)||[]).length,3);
+    stationAction({id:"station1"});assert(screen.includes("Soap the bike"));assert.equal((screen.match(/bike-mud\.png/g)||[]).length,3);
     clickD({bike:"rinse0"});assert.equal(bikeShift().rinsed,undefined);
     for(let i=0;i<3;i++)clickD({bike:"soap"+i});
     assert(screen.includes("Rinse the bike"));clickD({bike:"rinse1"});state=load();
-    stationAction({id:"station1"});assert.equal((screen.match(/bike-foam.svg/g)||[]).length,2);
+    stationAction({id:"station1"});assert.equal((screen.match(/bike-foam\.png/g)||[]).length,2);
     for(const i of [0,2])clickD({bike:"rinse"+i});
     assert(screen.includes("Bike is clean!"));clickD({bike:"ready"});
     assert.equal(stage(),2);stationAction({id:"station2"});clickD({bike:"return"});
