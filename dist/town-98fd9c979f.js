@@ -530,7 +530,7 @@ function mountTown() {
       ctx.save();ctx.setTransform(canvas.width/832,0,0,canvas.height/480,0,0);
       drawWeather(ctx,weather,clock);ctx.restore();
     }
-    const dusk=daylightProgress();
+    const dusk=state.bedtimeScene?.light??daylightProgress();
     if(dusk>0){ctx.fillStyle="rgba(105,64,109,"+dusk*.12+")";ctx.fillRect(0,0,832,480);}
     if(jobsite){const [,x,y]=activeStations(jobsite)[2];anchored(ctx,x,y,()=>drawPayment(ctx,jobsite));}
     anchored(ctx,avatar.x,avatar.y,()=>drawBookingCost(ctx));
@@ -774,6 +774,7 @@ function paintJob(ctx) {
 }
 document.addEventListener("keydown",event=>{if(event.key==="Escape" && tab!=="town" && !byId("modal").open)openTown();});
 function resumeDay(){
+  if(state.bedtimeScene && state.log[0]){showDailyReceipt(state.log[0],true);return;}
   const shifts=Object.entries(state.plans).filter(([,plan])=>plan.staff==="owner");
   if(shifts.length && shifts.length>=ownerLimit() && shifts.every(([id,plan])=>shiftReady(id,plan))){
     npc("Welcome back! Your shifts are finished.","Evening · Day "+state.day,

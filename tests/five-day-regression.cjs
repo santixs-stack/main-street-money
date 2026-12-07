@@ -404,3 +404,19 @@ productionWindow("cookies");assert(screen.includes('data-stock-size="9"'));asser
 state.day++;productionWindow("cookies");assert(!screen.includes("Your plan"));
 log("Weekly parade, returning rider, wage question and next-day batch plan passed.");
 `,env);
+
+vm.runInContext(`
+state=newRun();resetAvatar();state.deck[0]=1;state.deck[1]=0;
+state.tutorial="skipped";recordPrices();
+scoreRequest="room-home-night";ambience={kind:"rain"};closeDay();
+assert.equal(state.day,2);assert.equal(weatherFor(state.day).name,"Sunny");
+state=load();assert.equal(state.bedtimeScene.weather,"Rainy");
+resumeDay();assert(screen.includes("Start day 2"));
+const cachedScore=changeScore,cachedBed=ambientBed,heard=[];
+changeScore=key=>heard.push(key);ambientBed=key=>heard.push(key);
+mixer={state:"running"};scoreRequest="";syncSound();
+assert.deepEqual(heard,["room-home-night","rain"]);
+mixer=null;changeScore=cachedScore;ambientBed=cachedBed;
+clickD({},"wake-note");assert.equal(load().bedtimeScene,undefined);
+log("Rain and evening audio survive the receipt and reload until Start day.");
+`,env);
