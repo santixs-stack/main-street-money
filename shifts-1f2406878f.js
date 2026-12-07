@@ -141,7 +141,7 @@ function drawWashBike(ctx,x,y,plan,step){
     const coat=bikeCoat(plan,step,i);
     if(!coat)continue;
     if(!bikeCoats[coat]){
-      const img=new Image();img.src="sprites/bike-"+coat+".svg";bikeCoats[coat]=img;
+      const img=new Image();img.src="sprites/bike-"+coat+".png";bikeCoats[coat]=img;
     }
     const img=bikeCoats[coat],start=bikeCuts[i],w=bikeCuts[i+1]-start;
     if(img.naturalWidth)ctx.drawImage(img,start,0,w,70,left+start*width/100,top,w*width/100,height);
@@ -167,8 +167,8 @@ function bikeWindow(p,step){
     const coat=bikeCoat(p,step,i),key=(rinse?"rinse":"soap")+i;
     const done=rinse?!coat:coat==="foam";
     const start=bikeCuts[i],w=bikeCuts[i+1]-start;
-    const overlay=coat?'<image href="sprites/bike-'+coat+'.svg" width="100" height="70"/>':"";
-    return '<button class="bike-part" style="flex:'+w+'" data-bike="'+key+'" aria-label="'+verb+' '+name+'" '+(done?"disabled":"")+'><svg aria-hidden="true" viewBox="'+start+' 0 '+w+' 70"><image href="sprites/cycle-v1.png" width="100" height="70"/>'+overlay+'</svg><span>'+name+(done?" ✓":"")+'</span></button>';
+    const sprite=coat?"sprites/bike-"+coat+".png":"sprites/cycle-v1.png";
+    return '<button class="bike-part" style="flex:'+w+'" data-bike="'+key+'" aria-label="'+verb+' '+name+'" '+(done?"disabled":"")+'><svg aria-hidden="true" viewBox="'+start+' 0 '+w+' 70"><image href="'+sprite+'" width="100" height="70"/></svg><span>'+name+(done?" ✓":"")+'</span></button>';
   }).join("");
   npc(finished?"Bike is clean!":verb+" the bike","Bicycle stand",finished?"All three parts are rinsed. Take the bike back to its rider.":rinse?"Tap each soapy part to rinse off the bubbles.":"Tap each muddy part to cover it with soap.",'<div class="bike-workbench"><div>'+picture+'</div></div>'+(finished?button("ready","Take bike to pickup"):"")+leave);
 }
