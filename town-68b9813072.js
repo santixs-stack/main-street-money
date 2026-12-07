@@ -146,6 +146,7 @@ function resetAvatar() {
 function renderTown() {
   return `<span class="scene-badge">${insideHome && jobsite ? "Home · "+businesses[jobsite].name : insideHome ? (extraRoom?(state.homeTier===3?"Sunroom":"Study"):currentHome().name)+" · Day "+state.day : jobsite ? (employeeSite?jobs[jobsite].employer:jobsite==="cookies"?"Fern & Flour Bakery":venues[jobsite].name) : districts[district].name}</span>
   ${insideHome?'<button class="secondary forecast-button" data-forecast="home">'+weatherFor(state.day).icon+' Forecast</button>':""}
+  ${insideHome && !jobsite && tier("cookies")===1?'<button class="secondary home-bakery-button" id="home-bakery">My home bakery</button>':""}
   <canvas id="town-map" width="832" height="480" tabindex="0" aria-label="Walk with arrow keys. Press E at a station or choose a destination."></canvas>
   ${jobsite && !employeeSite && helperJobs[jobsite] && state.plans[jobsite]?.siteStage==null && state.plans[jobsite]?.staff==="owner" && state.plans[jobsite].till && !state.plans[jobsite].helper && (state.work[jobsite]??0)<2 && canHire() && spendable()>=WORKER_PAY ? '<button class="secondary hire-assistant" id="hire-assistant">Hire Lee to '+helperJobs[jobsite]+' · '+money(WORKER_PAY)+' · Expected shift result '+signed(helperProfit(jobsite))+'</button>' : ""}
   <p class="scene-tip" id="map-tip"></p>
@@ -223,7 +224,7 @@ function workDialogue(id) {
 function visit(place) {
   if(insideHome && place.id.startsWith("gear-")){const id=place.id.slice(5);if(state.plans[id]?.staff==="owner")enterJob(id);else openTownTab("business",id);return;}
   if(insideHome && place.id.startsWith("box-")){
-    const id=place.id.slice(4);if(setupDue(id)){delete state.unpacked[id];save();openTownTab("business",id);announce("Equipment installed. You can book your first shift.");}return;
+    const id=place.id.slice(4);if(setupDue(id)){delete state.unpacked[id];save();if(id==="cookies"){openTown();homeBakery();return;}openTownTab("business",id);announce("Equipment installed. You can book your first shift.");}return;
   }
   if(insideHome && jobsite){
     if(place.id==="phone"){answerOrder(jobsite);return;}
