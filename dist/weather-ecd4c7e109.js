@@ -17,11 +17,12 @@ function weatherFor(day,event=forecastEvent(day)){
   if(event===1)return weatherTypes.rainy;
   return [weatherTypes.cloudy,weatherTypes.sunny,weatherTypes.rainy][(day+event)%3];
 }
+const paradeDay=day=>day%7===6;
 function localDemandChange(id,day){
   const event=forecastEvent(day);
   // The sunshine and storm events already include their weather effects.
   const weather=event<=1?0:(weatherFor(day,event).demand[id]??0);
-  return (events[event].demand[id]??0)+weather+(id==="cookies" && day%7===3?8:0);
+  return (events[event].demand[id]??0)+weather+(id==="bike" && paradeDay(day)?4:0)+(id==="cookies" && day%7===3?8:0);
 }
 function forecastWindow(){
   const rows=Array.from({length:3},(_,i)=>{

@@ -71,6 +71,7 @@ async function changeScore(key){
     if(!controller.signal.aborted){scoreRequest="";retryAfter=Date.now()+5000;}
   }
 }
+let lastParadeBellDay=0;
 function syncSound(){
   if(radioStarted || !mixer || mixer.state!=="running" || document.hidden)return;
   const room=locationKey()||"home";
@@ -84,6 +85,9 @@ function syncSound(){
   if(["dogs","garden","yard","bike"].includes(room) && mixer.currentTime-lastBirdAt>19 && !byId("modal").open){
     lastBirdAt=mixer.currentTime;
     if(weatherFor(state.day).name!=="Rainy")gameSound(daylightProgress()>=.68?"cricket":"bird");
+  }
+  if(paradeDay(state.day) && daylightProgress()<.8 && (inApartment() || onStreet()) && lastParadeBellDay!==state.day && !byId("modal").open){
+    lastParadeBellDay=state.day;gameSound("cycle-bell");
   }
   const place=musicLocation();
   ambientBed(room==="dogs" && state.work.dogs===1?"creek":weatherFor(state.day).name==="Rainy" && (insideHome || onStreet())?"rain":null);
@@ -151,6 +155,7 @@ function gameSound(kind){
   }
   function bell(t,hz,gain){tone(t,hz,hz,.58,gain);tone(t,hz*2.68,hz*2.66,.22,gain*.32);}
   switch(kind){
+    case "cycle-bell":bell(0,1860,.055);bell(.19,1860,.04);break;
     case "bakery-door":bell(0,1180,.13);bell(.12,1568,.08);break;
     case "grocer-door":noise(.04,.46,710,.17);tone(0,1050,1050,.075,.10);tone(.095,1397,1397,.095,.11);break;
     case "oven":for(const d of [0,.19,.38])tone(d,1640,1640,.12,.12);break;

@@ -371,3 +371,25 @@ assert(screen.includes("Open for today"));clickD({accept:"bike"});clickD({accept
 assert.equal(state.cash,beforeVisit-businesses.bike.fixed);assert.equal(state.plans.bike.price,700);
 log("Planner visit is free. Opening an owned bike wash charges the daily fee once and uses the saved price.");
 `,env);
+
+vm.runInContext(`
+state=newRun();resetAvatar();recordPrices();
+for(const day of [4,5,6,7,13]){
+  state.day=day;
+  newspaperWindow();
+  assert.equal(screen.includes("parade"),[4,5,6,13].includes(day));
+}
+state.day=6;
+bikeWindow({till:{orders:0}},0);assert(screen.includes("We just rode"));
+state.mayaWashDay=4;save();state=load();
+bikeWindow({till:{orders:0}},0);assert(screen.includes("You washed my bike before"));
+const rideResult={id:"bike",sold:5,unitPrice:600};
+const paradeQuiz=receiptQuestion({day:6,businesses:[rideResult]});
+assert.equal(Number(paradeQuiz.options[paradeQuiz.correct]),Math.ceil(WORKER_PAY/(600-businesses.bike.cost)));
+assert(nightlyLearning({day:6,businesses:[rideResult]}).includes("After the parade"));
+state.plans.cookies={price:businesses.cookies.standard,staff:"owner"};
+clickD({batchPlan:"cookies",qty:"9"});state=load();
+productionWindow("cookies");assert(screen.includes('data-stock-size="9"'));assert(screen.includes("Your plan"));
+state.day++;productionWindow("cookies");assert(!screen.includes("Your plan"));
+log("Weekly parade, returning rider, wage question and next-day batch plan passed.");
+`,env);

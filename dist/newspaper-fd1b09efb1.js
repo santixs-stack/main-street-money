@@ -61,7 +61,12 @@ function newspaperWindow(){
   gameSound("paper");
   const day=state.day,id=forecastEvent(day),last=state.log[0];
   const [headline,story,symbol]=businessDesk[id];
-  const [lead,brief,report]=townReports[id];
+  const paradeNews={
+    4:["Maya ties the first ribbon","Maya and her little brother are getting their bikes ready for Saturday’s parade.","Meet the riders on Main Street on day "+(day+2)+". Everyone can watch."],
+    5:["Tomorrow: the Main Street bike parade","Look for the ribbon on the lead bike.","The riders will follow the road along Main Street. Maya’s little brother gets to ride with her this year."],
+    6:["Listen for the bicycle bells","The Saturday parade is rolling along Main Street today.","Look through your apartment window or step outside. You can watch without booking a shift."]
+  };
+  const [lead,brief,report]=paradeNews[day%7]??townReports[id];
   const weather=Array.from({length:3},(_,i)=>{const w=weatherFor(day+i);return '<div><img width="24" height="24" alt="" src="sprites/weather-'+w.name.toLowerCase()+'.png"><strong>'+(i===0?'Today':i===1?'Tomorrow':'Day '+(day+i))+'</strong><p>'+w.name+'</p></div>';}).join("");
   const recap=(last?.marketClose??[]).map(r=>{const move=(r.close-r.open)*r.qty;return '<p><strong>'+r.symbol+'</strong>: '+(move===0?'unchanged':(move>0?'gained ':'lost ')+money(Math.abs(move)))+' in value across your '+r.qty+' shares. '+r.explanation+'</p>';}).join("");
   const client=clientFor("web");

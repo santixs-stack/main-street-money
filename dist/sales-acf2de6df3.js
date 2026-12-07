@@ -181,7 +181,9 @@ function openingNote(){
 }
 function goalWindow(){
   const buttons=Object.entries(wishes).map(([id,v])=>state.rewards?.[id]?"":`<button class="secondary" data-wish="${id}">${state.wish===id?"Buy":"Save for"} ${v.name} · ${money(v.price)}</button>`).join("");
-  npc("What are you saving for?","Bedroom wish list","A bike lets you travel faster. A fish tank brings fish to your room. Choose a goal, then buy it when you have enough spending money.",buttons+'<button class="secondary" id="town-rentals">Explore town rentals</button>');
+  const goal=wishes[state.wish];
+  const progress=goal?" Your goal: "+goal.name+". "+money(Math.min(goal.price,Math.max(0,spendable())))+" of "+money(goal.price)+" ready.":"";
+  npc("What are you saving for?","Bedroom wish list","A bike lets you travel faster. A fish tank brings fish to your room. Choose a goal, then buy it when you have enough spending money."+progress,buttons+'<button class="secondary" id="town-rentals">Explore town rentals</button>');
 }
 document.addEventListener("click",e=>{
   const b=e.target.closest("button");if(!b)return;

@@ -497,6 +497,11 @@ function moneyReviewHtml(entry,indices=entry.review?.map((_,i)=>i)??[]){
 function receiptQuestion(entry){
   const shifts=entry.businesses;
   if(!shifts.length)return null;
+  const ride=paradeDay(entry.day) && shifts.find(r=>r.id==="bike" && r.sold>0 && r.unitPrice>businesses.bike.cost);
+  if(ride){
+    const margin=ride.unitPrice-businesses.bike.cost,n=Math.ceil(WORKER_PAY/margin);
+    return {prompt:"After the parade, each extra wash at your price leaves "+money(margin)+" after supplies. How many extra washes would cover "+money(WORKER_PAY)+" in wages?",options:[String(n),String(n+2),String(Math.max(0,n-1))],correct:0,hint:"Add up the money left from each wash until it covers the wage.",why:n+" extra washes would leave "+money(n*margin)+" before wages. You washed "+ride.sold+" bikes that day."};
+  }
   const choices=[];
   if(shifts.length>=2 && !entry.review?.some(q=>q.topic==="Compare your businesses")){
     const ranked=[...shifts].sort((a,b)=>b.profit-a.profit);
@@ -549,7 +554,7 @@ function nightlyLearning(entry){
   const candidates=(entry.review??[]).map((_,i)=>i);
   if(receiptQuestion(entry))candidates.push(-1);
   if(!candidates.length)return "";
-  const main=candidates[(entry.day-1)%candidates.length];
+  const main=paradeDay(entry.day) && entry.businesses.some(r=>r.id==="bike" && r.sold>0) && candidates.includes(-1)?-1:candidates[(entry.day-1)%candidates.length];
   const render=i=>i===-1?receiptQuiz(entry):moneyReviewHtml(entry,[i]);
   const extras=candidates.filter(i=>i!==main);
   return '<section class="nightly-learning"><h3>One thing to think about</h3><p>Try one question, or start tomorrow whenever you’re ready.</p>'+render(main)+
@@ -596,7 +601,11 @@ function showDailyReceipt(entry, waking=false){
     <h3>End of day</h3><dl>${entry.savingsInterest?receiptRow("Interest earned in savings",entry.savingsInterest):""}
     ${entry.savings?receiptRow("Savings balance",entry.savings):""}${entry.billsOwed?receiptRow("Bills still owed",entry.billsOwed):""}
     ${receiptRow("Cash in your wallet",entry.cash,"receipt-total")}</dl>
-    ${nightlyLearning(entry)}</article><button class="primary receipt-next" id="${waking?"wake-note":"dismiss"}">${waking?"Start day "+state.day:"Back to money log"}</button>`);
+    ${nightlyLearning(entry)}
+    ${entry.day===state.day-1?shifts.filter(r=>["cookies","lemonade"].includes(r.id) && r.sold+r.leftover>0).map(r=>{
+      const made=r.sold+r.leftover+(r.waste??0);
+      return `<details><summary>Plan tomorrow’s ${r.id==="cookies"?"cookies":"lemonade"}</summary><p>You made ${made} and sold ${r.sold}. How many would you like to make on day ${state.day}?</p>${[...new Set([Math.max(1,r.sold),made])].map(q=>`<button class="secondary" data-batch-plan="${r.id}" data-qty="${q}">Plan ${q} ${businesses[r.id].unit}</button>`).join("")}<p role="status" data-plan-note="${r.id}">${state.batchPlan?.[r.id]?.day===state.day?"Planned: "+state.batchPlan[r.id].qty:""}</p></details>`;
+    }).join(""):""}</article><button class="primary receipt-next" id="${waking?"wake-note":"dismiss"}">${waking?"Start day "+state.day:"Back to money log"}</button>`);
 }
 
 function trade(symbol, direction, quantity=1) {
@@ -864,6 +873,12 @@ function selectBusiness(id, client = state.plans[id]?.client ?? false) {
 document.addEventListener("click", event => {
   const button = event.target.closest("button");
   if (!button || button.disabled) return;
+  if(button.dataset.batchPlan){
+    const id=button.dataset.batchPlan,qty=Number(button.dataset.qty);
+    if(!["cookies","lemonade"].includes(id)||!Number.isSafeInteger(qty)||qty<1)return;
+    (state.batchPlan??={})[id]={day:state.day,qty};save();
+    document.querySelector('[data-plan-note="'+id+'"]').textContent="Planned: "+qty+". You can change your mind at the counter.";return;
+  }
   if(button.dataset.reviewPick!==undefined){
     const panel=button.closest("[data-money-review]");
     const entry=state.log.find(item=>item.day===Number(panel.dataset.day));
