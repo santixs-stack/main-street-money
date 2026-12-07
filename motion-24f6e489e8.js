@@ -31,7 +31,7 @@ function actionMotion(kind,label){
   root.querySelector?.('.action-motion')?.remove();
   const fx=document.createElement('div');fx.className='action-motion '+kind;fx.setAttribute('aria-hidden','true');
   const icons={cook:'♨',wash:'◌',garden:'💧',sale:'✓',trade:'▥',work:'⚙',delivery:'▣'};
-  fx.innerHTML='<span>'+icons[kind]+'</span><small>'+label+'</small>';root.append(fx);
+  fx.innerHTML=(kind==='cook'?'<img class="meal-art" src="sprites/lunch-rice-v1.png" alt="">':'<span>'+icons[kind]+'</span>')+'<small>'+label+'</small>';root.append(fx);
   setTimeout(()=>fx.remove(),950);
 }
 
