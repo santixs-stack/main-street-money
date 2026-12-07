@@ -276,13 +276,14 @@ body:has(.toast:not(:empty)) .scene-tip{visibility:hidden}
 }
 
 .bike-workbench{flex:1 0 100%;display:grid;place-items:center;background:#cbd7c7 url(scenes/bike-empty.jpg) center 67% / cover no-repeat;border:2px solid #665b55;border-radius:4px;padding:6px}
-.bike-workbench>div{display:flex;width:min(100%,232px)}
-.bike-workbench .bike-part{min-width:0;padding:0;border:0;background:transparent;box-shadow:none;color:#fff;display:grid;align-content:end;gap:4px}
-.bike-part svg{display:block;width:100%;image-rendering:pixelated}
-.bike-part span{background:#302b29ed;padding:2px 0;font:700 12px/1.25 system-ui;text-align:center}
-.bike-workbench .bike-part:disabled{opacity:1}
+.bike-display{position:relative;width:min(100%,232px);padding-bottom:36px}
+.wash-picture{display:block;width:100%;height:auto;image-rendering:pixelated}
+.bike-targets{position:absolute;inset:0;display:grid;grid-template-columns:33fr 33fr 34fr}
+.bike-workbench .bike-part{min-width:0;margin:0;padding:0;display:flex;flex-direction:column;justify-content:end;align-items:stretch;opacity:1;background:transparent;border:0;border-radius:0;box-shadow:none;color:white}
+.bike-part span,.bike-part small{background:#302b29ed;font:700 11px/16px system-ui;text-align:center;white-space:nowrap}
+.bike-part:focus-visible{outline:2px solid #efc16d;outline-offset:-2px}
 #modal .actions:has(.bike-workbench){position:static}
-@media (max-height:500px){.bike-workbench>div{max-width:180px}}
+@media (max-height:500px){.bike-display{width:min(100%,200px)}}
 
 .planner-selects{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
 .planner-selects label{display:flex;align-items:center;gap:6px}
