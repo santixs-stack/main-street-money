@@ -79,7 +79,7 @@ function pourGame(p){
   let start=null,frame;
   const level=()=>Math.min(125,(p.fill??0)+(start===null?0:(performance.now()-start)/19));
   function paint(){const juice=byId("juice");juice.style.setProperty("--surface",(88-level()*.60)+"%");juice.closest(".pour-scene").classList.toggle("pouring",start!==null);if(start!==null && btn.isConnected)frame=requestAnimationFrame(paint);}
-  function down(){if(start===null){start=performance.now();paint();}}
+  function down(){if(start===null){gameSound("pour");start=performance.now();paint();}}
   function up(){
     if(start===null)return;const amount=level();start=null;cancelAnimationFrame(frame);
     finishPour(p,amount);
@@ -115,7 +115,7 @@ document.addEventListener("click",e=>{
   if(employeeSite)return;
   if(id==="crafts" && step===1 && key){
     const cord=p.beads??=[];
-    if(/^bead[012]$/.test(key) && cord.length<4)cord.push(Number(key.slice(-1)));
+    if(/^bead[012]$/.test(key) && cord.length<4){cord.push(Number(key.slice(-1)));gameSound("bead");}
     else if(key==="undo")cord.pop();
     else if(key==="tie"){
       if(cord.join()!==braceletPattern(p).join()){announce("Check the sketch. Slide off beads to fix the pattern.");return;}
@@ -129,7 +129,7 @@ document.addEventListener("click",e=>{
     if(key==="walk" && p.leashReady){delete p.leashReady;p.parkStop=1;save();openTown();announce("Walk to the water bowl.");}
   }
   if(id==="car" && step===0 && btn.dataset.mud!==undefined){
-    const bit=1<<Number(btn.dataset.mud);p.cleanMask=(p.cleanMask??0)|bit;save();
+    gameSound("spray");const bit=1<<Number(btn.dataset.mud);p.cleanMask=(p.cleanMask??0)|bit;save();
     if(p.cleanMask===7){delete p.cleanMask;advanceTask(id,0);}else btn.hidden=true;
   }
   if(id==="web" && p.siteStage===2 && step===2 && !p.phonePassed){

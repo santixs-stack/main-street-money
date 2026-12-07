@@ -59,7 +59,14 @@ function isoLabel(ctx,title,x,y){
   ctx.fillStyle='#40323e';ctx.fillText(title,x,y-1);ctx.restore();
 }
 let jobAnimation=null;
-function animateJob(id,step,action='work'){jobAnimation={id,step,action,at:Date.now()};}
+function animateJob(id,step,action='work'){
+  jobAnimation={id,step,action,at:Date.now()};
+  if(action==="handoff")return;
+  if(id==="cookies")gameSound(step===0?"stir":"tray");
+  else if(id==="lemonade" && step===1)gameSound("ice");
+  else if(["web","design","devices"].includes(id))gameSound("keys");
+  else if(id==="bike" && step===0)gameSound("spray");
+}
 function stationFeedback(ctx){
   if(!jobAnimation || jobAnimation.id!==jobsite || jobsite==='cookies')return;
   const t=(Date.now()-jobAnimation.at)/720;

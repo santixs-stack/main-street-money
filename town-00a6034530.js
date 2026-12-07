@@ -126,6 +126,7 @@ function stationAction(place) {
   if(id==="dogs" && step===1 && !state.plans.dogs.parkStop){
     leashGame(state.plans.dogs);return;
   }
+  if(step===0)gameSound("bark");
   state.work[id]=step+1;
   save();render();
   announce(["Leash clipped. Take "+dogName()+" across the creek bridge.",dogName()+" had a drink. Return to the owner’s porch."][step]);
@@ -156,7 +157,7 @@ function renderTown() {
     ${insideHome?'<button class="secondary" data-forecast="home">Read the newspaper</button>':""}
     ${insideHome && !jobsite && tier("cookies")===1?'<button class="secondary" id="home-bakery">My home bakery</button>':""}
     <button class="secondary" data-town-tab="business">Business planner</button><button class="secondary" data-town-tab="clients">Clients</button>
-    <button class="secondary" data-town-tab="home">Home &amp; food</button><button class="secondary" id="map-help">Help</button>
+    <button class="secondary" data-town-tab="home">Home &amp; food</button><button class="secondary" id="map-help">Help</button><button class="secondary" id="town-radio">Music &amp; sounds</button>
     <details><summary>Walk to a place</summary>${places().map(p=>`<button class="secondary" data-travel="${p.id}">${p.name}</button>`).join("")}</details></div></details>
     <details class="map-menu wallet-menu"><summary aria-label="Wallet ${money(state.cash)}, open balances"><img src="sprites/wallet.png" alt=""> ${money(state.cash)}</summary>
     <div><strong>Wallet</strong><p>Cash <b>${money(state.cash)}</b></p><p>Savings <b>${money(state.savings??0)}</b></p><p>Investments <b>${money(holdings())}</b></p><p>Total value <b>${money(worth())}</b></p>
@@ -338,7 +339,7 @@ document.addEventListener("click", event => {
     recordTownAction("Herb seeds", -SEED_COST);
     civicAction("garden");
   } else if (button.id === "town-water" && state.garden && state.garden.water < 3 && !state.garden.watered) {
-    state.garden.water += 1;
+    gameSound("pour");state.garden.water += 1;
     state.garden.watered = true;
     save();
     civicAction("garden");
@@ -387,6 +388,7 @@ function mountTown() {
   const canvas = byId("town-map");
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
+  syncSound();
   const density=Math.min(2,Math.max(1,window.devicePixelRatio || 1));
   let camera=null;
   cancelAnimationFrame(townFrame);
@@ -418,6 +420,7 @@ function mountTown() {
 
   function tick(now) {
     if (!canvas.isConnected) return;
+    tickSound(now);
     const elapsed = Math.min(40, now - (previous ?? now));
     previous = now;
     if (tab==="town" && !byId("modal").open) stepAvatar(elapsed);
@@ -523,6 +526,7 @@ function stepAvatar(elapsed) {
   if (!distance) { avatar.step = 0; return; }
   const speed=state.rewards?.bike && !insideHome && !jobsite?1.7:1;
   const move = avatar.target ? Math.min(distance, elapsed * .30*speed) : elapsed * .22*speed;
+  const oldX=avatar.x,oldY=avatar.y;
   const nx=avatar.x+dx/distance*move,ny=avatar.y+dy/distance*move;
   if(inApartment()){
     const [x,y]=apartmentFloor(nx,ny);
@@ -538,7 +542,10 @@ function stepAvatar(elapsed) {
   const screenX=dx,screenY=dy;
   if(Math.abs(screenX)>.01)avatar.facing=Math.sign(screenX);
   if(Math.abs(screenY)>.01)avatar.back=screenY<0;
+  const foot=Math.floor(avatar.step/340);
   avatar.step += elapsed;
+  if((oldX!==avatar.x || oldY!==avatar.y) && speed===1 && Math.floor(avatar.step/340)!==foot)
+    gameSound(insideHome || ["cookies","web","design","devices","shoes","grocer","bank"].includes(locationKey())?"wood-step":"path-step");
 }
 
 function playerCargo(progress,waiting,active){

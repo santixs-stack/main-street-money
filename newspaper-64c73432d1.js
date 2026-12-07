@@ -48,6 +48,7 @@ function paperIllustration(){
   return '<img class="paper-illustration" src="sprites/daily-town.png" width="200" height="72" alt="Pixel illustration of the grocer, bank and bakery on Main Street">';
 }
 function newspaperWindow(){
+  gameSound("paper");
   const day=state.day,id=forecastEvent(day),last=state.log[0];
   const [headline,story,symbol]=businessDesk[id];
   const [lead,brief,report]=townReports[id];
