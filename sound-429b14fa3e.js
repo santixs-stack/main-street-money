@@ -74,6 +74,12 @@ async function changeScore(key){
 let lastParadeBellDay=0;
 function syncSound(){
   if(radioStarted || !mixer || mixer.state!=="running" || document.hidden)return;
+  if(state.bedtimeScene){
+    const key=soundPrefs.music?state.bedtimeScene.track:"";
+    if(key!==scoreRequest && Date.now()>=retryAfter)changeScore(key);
+    ambientBed(state.bedtimeScene.ambient);
+    return;
+  }
   const room=locationKey()||"home";
   if(previousRoom && room!==previousRoom){
     if(room==="cookies")gameSound("bakery-door");
@@ -129,7 +135,7 @@ function quietForCue(oven=false){
   scoreBus.gain.setTargetAtTime(level,t+(oven?.92:.55),.23);
 }
 function gameSound(kind){
-  if(!mixer || mixer.state!=="running" || !soundPrefs.effects || document.hidden)return;
+  if(state.bedtimeScene || !mixer || mixer.state!=="running" || !soundPrefs.effects || document.hidden)return;
   if(["oven","bakery-door","grocer-door"].includes(kind))quietForCue(kind==="oven");
   const now=mixer.currentTime;
   function tone(delay,hz,end,duration,level,wave="sine",cutoff=2200){

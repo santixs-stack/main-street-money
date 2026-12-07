@@ -100,6 +100,29 @@ function clipApartmentWindow(ctx){
   }
   ctx.clip();
 }
+function paintOvercastWindow(ctx,rain,evening){
+  clipApartmentWindow(ctx);
+  const sky=ctx.createLinearGradient(0,40,0,152);
+  sky.addColorStop(0,rain?"#657780":"#939ea4");sky.addColorStop(1,rain?"#a2aca8":"#cbd0c7");
+  ctx.fillStyle=sky;ctx.fillRect(580,25,86,138);
+  for(const [x,y,w] of [[583,41,32],[603,65,41],[629,73,34],[585,81,24]]){
+    ctx.fillStyle=rain?"#849298":"#acb6b6";ctx.fillRect(x,y,w,3);ctx.fillRect(x+4,y-2,w-8,2);
+  }
+  for(const [x,y,w] of [[583,106,10],[594,99,9],[605,110,14],[621,116,8],[632,118,11],[645,128,10],[657,127,7]]){
+    ctx.fillStyle="#697a7b";ctx.fillRect(x,y,w,47);ctx.fillStyle="#bbc4ba";ctx.fillRect(x+2,y+4,2,3);
+  }
+  artPoly(ctx,[[583,121],[596,115],[605,126],[616,123],[628,133],[641,130],[654,141],[665,138],[665,164],[583,164]],"#677e72");
+  if(evening){ctx.fillStyle="rgba(25,38,60,"+evening*.74+")";ctx.fillRect(580,25,86,138);}
+  ctx.restore();
+}
+function rainOnPanes(ctx,clock){
+  clipApartmentWindow(ctx);ctx.strokeStyle="#d1dcdc";ctx.globalAlpha=.67;ctx.lineWidth=.85;ctx.beginPath();
+  for(let i=0;i<56;i++){
+    const y=25+(i*37+clock*(.04+i%3*.009))%138,x=582+(i*29+138-(y-25)*.21)%84;
+    ctx.moveTo(x,y);ctx.lineTo(x-1.2,y+4+i%3);
+  }
+  ctx.stroke();ctx.restore();
+}
 function paintNightWindow(ctx){
   clipApartmentWindow(ctx);
   const sky=ctx.createLinearGradient(0,29,0,149);
@@ -151,8 +174,16 @@ function apartmentScene(ctx){
     }
   }
   return (target,clock,actors)=>{
-    const evening=Math.min(1,Math.max(0,(daylightProgress()-apartmentDuskStart)/(1-apartmentDuskStart)));
-    if(room && paradeDay(state.day) && daylightProgress()<1){
+    const light=state.bedtimeScene?.light??daylightProgress();
+    const weather=state.bedtimeScene?.weather??weatherFor(state.day).name;
+    const overcast=weather!=="Sunny",rain=weather==="Rainy";
+    const evening=Math.min(1,Math.max(0,(light-apartmentDuskStart)/(1-apartmentDuskStart)));
+    if(overcast && room){
+      paintOvercastWindow(target,rain,evening);
+      target.save();target.globalAlpha=rain?.95:.65;
+      stamp(target,"evening-floor",556,234,152,59);target.restore();
+    }
+    if(room && paradeDay(state.bedtimeScene?.day??state.day) && light<1){
       clipApartmentWindow(target);
       for(const [i,offset] of [0,21,38].entries()){
         const x=568+(clock*.016+offset)%127;
@@ -160,12 +191,13 @@ function apartmentScene(ctx){
       }
       target.restore();
     }
-    if(evening>0 && room){
+    if(evening>0 && room && !overcast){
       target.save();target.globalAlpha=evening;
       paintNightWindow(target);
       stamp(target,"evening-floor",556,234,152,59);
       target.restore();
     }
+    if(rain && room)rainOnPanes(target,clock);
     const guest=waitingAtDoor();
     if(guest){
       const p=state.plans[guest],who=customerLook(guest,p,p.till.orders);

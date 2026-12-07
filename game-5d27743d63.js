@@ -310,6 +310,7 @@ const canHire = () => state.ownerShifts >= HIRE_SHIFTS && state.cash >= HIRE_CAS
 const shiftReady = (id, plan) => plan.staff === "machine" || plan.staff === "worker" || (state.work[id] ?? 0) >= 3;
 
 function closeDay() {
+  state.bedtimeScene={day:state.day,weather:weatherFor(state.day).name,light:daylightProgress(),track:scoreRequest||sessionFor(musicLocation()),ambient:ambience?.kind??null};
   // Settle actual costs even if a saved estimate exceeds the wallet.
   const slot = (state.day - 1) % events.length;
 
@@ -986,7 +987,7 @@ document.addEventListener("click", event => {
     announce(businesses[id].name + " booking canceled.");
   } else if (button.id === "go-work") enterJob(selected);
   else if (button.id === "close-day") confirmSleep();
-  else if (button.id === "wake-note"){openTown();morningReveal();}
+  else if (button.id === "wake-note"){delete state.bedtimeScene;save();openTown();morningReveal();}
   else if (button.id === "help") showHelp();
   else if (button.id === "results") showResults();
   else if (button.id === "dismiss") byId("modal").close();
@@ -1039,6 +1040,7 @@ document.querySelector(".tabs").addEventListener("keydown", event => {
   byId("tab-" + tab).focus();
 });
 
+byId("modal").addEventListener("cancel",event=>{if(state.bedtimeScene)event.preventDefault();});
 function startGame() {
   save();
 
