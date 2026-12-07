@@ -354,3 +354,15 @@ for(const paid of [false,true]){
 }
 log("Ending a bike shift early keeps completed work, persists and pays only once.");
 `,env);
+
+vm.runInContext(`
+state=newRun();resetAvatar();state.opened.bike=true;state.licenses={bike:true};state.shopPrices={bike:700};
+selectBusiness("bike");const bikePlanner=renderBusiness();
+assert(bikePlanner.includes('data-visit-owned="bike"'));assert(!bikePlanner.includes('data-book="bike"'));
+assert(bikePlanner.indexOf('id="staff"')<bikePlanner.indexOf('id="price"'));
+assert(bikePlanner.includes("<details><summary>Costs and estimated profit</summary>"));
+const beforeVisit=state.cash;clickD({visitOwned:"bike"});assert.equal(state.cash,beforeVisit);assert(!state.plans.bike);
+assert(screen.includes("Open for today"));clickD({accept:"bike"});clickD({accept:"bike"});
+assert.equal(state.cash,beforeVisit-businesses.bike.fixed);assert.equal(state.plans.bike.price,700);
+log("Planner visit is free. Opening an owned bike wash charges the daily fee once and uses the saved price.");
+`,env);

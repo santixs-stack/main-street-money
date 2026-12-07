@@ -657,6 +657,10 @@ function renderHome() {
     <button class="secondary" id="buy-desk" ${state.desk || spendable() < DESK ? "disabled" : ""}>${state.desk ? "Bought" : "Buy for " + money(DESK)}</button></div>`;
 }
 
+function shopPrice(id){
+  const saved=state.shopPrices?.[id];
+  return businesses[id].prices.includes(saved)?saved:businesses[id].standard;
+}
 function renderBusiness() {
   const business = businesses[selected];
   const booking = state.plans[selected];
@@ -683,23 +687,26 @@ function renderBusiness() {
     <div class="shop-filters" aria-label="Filter businesses">${[["all", "All businesses"], ["owned", "My businesses"], ["local", "Local"], ["tech", "Tech"]].map(([id, label]) => `<button class="secondary" id="filter-${id}" data-shop-filter="${id}" ${id==="owned" && !Object.keys(businesses).some(key=>state.opened[key] || state.plans[key])?"disabled":""} aria-pressed="${id === shopFilter}">${label}</button>`).join("")}</div>
     ${state.shopBill?actionButton(businesses[state.shopBill.id].name+" bill · "+money(state.shopBill.cost),"read-shop-bill"):""}
     <p class="muted">${shiftStatus()}</p>
-    <details><summary>Planning tools</summary><button class="secondary" data-career="planner">Home work planner</button><button class="secondary" data-town-tab="clients">Client projects</button>${!ownerLimit()?'<button class="secondary" id="visit-home">Go home for lunch</button>':""}</details>
-    ${premisesPanel(selected)}
     ${permitDue(selected) ? "" : blockedStartup(selected) ? startupPanel(selected) : booking?.till ? `<div class="plan"><h3>${business.name}</h3><p>${shiftCaption(selected,state.work[selected]??0)}</p><p>Prices are set for this shift. Return to the jobsite to serve customers.</p><button class="secondary" id="go-work">Enter jobsite</button></div>` : `<div class="plan">
+      <div class="staff-picker"><label for="staff">Who works the shift? <select id="staff"><option value="owner" ${staff === "owner" ? "selected" : ""} ${busy ? "disabled" : ""}>${busy ? (ownerLimit() ? "You · schedule full" : "You · eat lunch first") : "You · no wage"}</option>${selected==="car"?'<option value="machine" '+(staff==="machine"?"selected":"")+'>Automatic wash · $8 per shift</option>':""}<option value="worker" ${staff === "worker" ? "selected" : ""} ${workerAllowed ? "" : "disabled"}>Hire a worker · ${money(WORKER_PAY)}</option></select></label><p class="hint">${!buildingSite && maxWorkerProfit<0?"Even a sellout with a worker would lose "+money(-maxWorkerProfit)+" this shift. ":""}${selected==="car"?"Automatic mode takes zero personal shifts. You pay $8 even if nobody comes. ":""}Workers earn ${money(HOURLY_WAGE)} an hour for ${SHIFT_HOURS} hours, even on a slow day.</p>${buildingSite ? "<p class='hint'>The client needs you for each review.</p>" : workerAllowed ? "" : `<p class="hint">Hiring opens after ${HIRE_SHIFTS} owner shifts and ${money(HIRE_CASH)} cash. Shifts finished: ${state.ownerShifts}.</p>`}</div>
       <div class="plan-top"><h3>${business.name}</h3>${project && selected==="web" ? "<strong>"+money(project.budget)+" website project</strong>" : `<label for="price">Price each <select id="price">${business.prices.map(value => '<option value="' + value + '"' + (value === price ? " selected" : "") + '>' + money(value) + '</option>').join("")}</select></label>`}</div>
       <p class="hint">${business.description}</p>
       ${business.tech ? `<div class="staff-picker project-box">${project ? `<h3>${project.name}</h3><p class="hint">${project.task}</p><p class="hint">${project.units} ${business.unit} ${selected==="web"?"across three personal shifts. Plan the site, connect the pages, then test and launch. Collect "+money(project.budget)+" at launch.":"at "+money(price)+" each. Budget "+money(project.budget)+"."}</p><button class="secondary" id="walk-ins">Switch to regular orders</button>` : '<p class="hint">Take regular orders or quote a project for a client.</p><button class="secondary" id="open-clients">See client projects</button>'}</div>` : ""}
-      <div class="staff-picker"><label for="staff">Who works the shift? <select id="staff"><option value="owner" ${staff === "owner" ? "selected" : ""} ${busy ? "disabled" : ""}>${busy ? (ownerLimit() ? "You · schedule full" : "You · eat lunch first") : "You · no wage"}</option>${selected==="car"?'<option value="machine" '+(staff==="machine"?"selected":"")+'>Automatic wash · $8 per shift</option>':""}<option value="worker" ${staff === "worker" ? "selected" : ""} ${workerAllowed ? "" : "disabled"}>Hire a worker · ${money(WORKER_PAY)}</option></select></label><p class="hint">${!buildingSite && maxWorkerProfit<0?"Even a sellout with a worker would lose "+money(-maxWorkerProfit)+" this shift. ":""}${selected==="car"?"Automatic mode takes zero personal shifts. You pay $8 even if nobody comes. ":""}Workers earn ${money(HOURLY_WAGE)} an hour for ${SHIFT_HOURS} hours, even on a slow day.</p>${buildingSite ? "<p class='hint'>The client needs you for each review.</p>" : workerAllowed ? "" : `<p class="hint">Hiring opens after ${HIRE_SHIFTS} owner shifts and ${money(HIRE_CASH)} cash. Shifts finished: ${state.ownerShifts}.</p>`}</div>
-      <dl><div><dt>Equipment · one time</dt><dd>${money(plan.setup)}</dd></div><div><dt>${dailyFeeNames[selected]} · per shift</dt><dd>${money(business.fixed)}</dd></div><div><dt>${service ? "Supplies budget for up to " : "Supplies for "}${plan.newUnits} ${business.unit}${plan.existing ? " · " + plan.existing + " carried over" : ""}</dt><dd>${money(plan.supplies)}</dd></div><div><dt>Worker wages</dt><dd>${money(plan.wages)}</dd></div>${selected==="car"?'<div><dt>Machine power and maintenance</dt><dd>'+money(plan.autoFee)+'</dd></div>':""}<div><dt>Total shift budget</dt><dd>${money(plan.total)}</dd></div></dl>
+
+      <details><summary>Costs and estimated profit</summary><dl><div><dt>Equipment · one time</dt><dd>${money(plan.setup)}</dd></div><div><dt>${dailyFeeNames[selected]} · per shift</dt><dd>${money(business.fixed)}</dd></div><div><dt>${service ? "Supplies budget for up to " : "Supplies for "}${plan.newUnits} ${business.unit}${plan.existing ? " · " + plan.existing + " carried over" : ""}</dt><dd>${money(plan.supplies)}</dd></div><div><dt>Worker wages</dt><dd>${money(plan.wages)}</dd></div>${selected==="car"?'<div><dt>Machine power and maintenance</dt><dd>'+money(plan.autoFee)+'</dd></div>':""}<div><dt>Total shift budget</dt><dd>${money(plan.total)}</dd></div></dl>
       <p class="hint">${tier(selected)===2?"Building rent of "+money(premises[selected].rent)+" is due at bedtime, even on a day off. The shift figures below exclude that rent. ":""}Pay ${money(bookingFee(selected) - (booking?.paid ?? 0))} when you book. This covers equipment and the daily fee.</p><div class="forecast"><h3>${buildingSite ? "This shift’s budget" : project ? "Quote breakdown" : "Typical day at this price"}</h3><p class="hint">${count} ${business.unit}${project?"":" across "+visitorCount+" customer orders"} · ${money(forecast.sales)} in sales · ${money(forecast.spend)} in cash costs</p><p class="hint">Business profit after costs <strong class="${forecast.profit < 0 ? "is-bad" : "is-good"}">${signed(forecast.profit)}</strong>${forecast.cashChange !== forecast.profit ? ` · Cash change ${signed(forecast.cashChange)}` : ""}</p>
       ${forecast.profit < 0 && plan.wages ? '<p class="hint">Try working the shift yourself to save on wages.</p>' : ""}
       ${plan.setup && !buildingSite ? `<p class="hint">At the same sales, profit after this one-time equipment purchase would be ${signed(forecast.profit + plan.setup)} on a later day.</p>` : ""}</div>
       ${project ? (overBudget ? '<p class="hint is-bad">This quote is above the client’s budget. Try a lower price per item.</p>' : "") : `<p class="hint">Sell <strong>${breakEven} ${business.unit}</strong> to earn back today’s cash costs${breakEven > plan.capacity ? " (above today’s capacity)" : ""}. Town news changes actual sales.</p>`}
+      </details>
       ${plan.total > available && !isBooked ? `<p class="hint is-bad">You have ${money(Math.max(0, available))} available for this business after your other set-asides.</p>` : ""}
-      <footer>${isBooked ? `<span class="booked-label" role="status">${business.name} booked</span>` : `<button class="primary" id="book" data-book="${selected}" ${overBudget || plan.total > available || (staff === "owner" && busy) || (staff === "worker" && !workerAllowed) ? "disabled" : ""}>${project && selected==="web" ? "Book website shift "+(stage+1)+" of 3" : project ? `Send quote &amp; book ${business.name}` : booking ? `Update ${business.name} booking` : `Book ${business.name}`}</button>`}
+      <footer>${state.opened[selected] && !project && !booking && staff==="owner" ? `<button class="primary" data-visit-owned="${selected}">${premises[selected] && tier(selected)===1?"Go to my "+premises[selected].station.toLowerCase():"Go to "+venues[selected].name}</button><p class="hint">Start work there. Opening for the day costs ${money(bookingFee(selected))}.</p>` : isBooked ? `<span class="booked-label" role="status">${business.name} booked</span>` : `<button class="primary" id="book" data-book="${selected}" ${overBudget || plan.total > available || (staff === "owner" && busy) || (staff === "worker" && !workerAllowed) ? "disabled" : ""}>${project && selected==="web" ? "Book website shift "+(stage+1)+" of 3" : project ? `Send quote &amp; book ${business.name}` : staff==="worker" ? "Assign worker for today" : staff==="machine" ? "Run automatic wash today" : booking ? `Update ${business.name} booking` : `Book ${business.name}`}</button>`}
       ${booking && !booking.till ? `<button class="secondary" id="cancel-booking" data-cancel="${selected}">Cancel ${business.name} booking</button>` : ""}</footer>
       ${booking ? (booking.staff === "owner" ? `<p class="hint">Customers pay at handoff. Any remaining costs come out at bedtime.</p><button class="secondary" id="go-work">Enter jobsite</button>` : '<p class="hint">The booked shift settles at bedtime.</p>') : ""}
-    </div>`}`;
+    </div>`}
+    <details><summary>Planning tools</summary><button class="secondary" data-career="planner">Home work planner</button><button class="secondary" data-town-tab="clients">Client projects</button>${!ownerLimit()?'<button class="secondary" id="visit-home">Go home for lunch</button>':""}</details>
+    ${premisesPanel(selected)}
+`;
 }
 
 function renderClients() {
@@ -830,7 +837,7 @@ function showResults() {
 function selectBusiness(id, client = state.plans[id]?.client ?? false) {
   selected = id;
   useClient = client;
-  price = state.plans[id]?.price ?? businesses[id].standard;
+  price = state.plans[id]?.price ?? (client?businesses[id].standard:shopPrice(id));
   staff = client && id==="web" ? "owner" : state.plans[id]?.staff ?? (ownerBusy(id) && id==="car" && state.opened.car?"machine":ownerBusy(id) && canHire() ? "worker" : "owner");
 }
 
@@ -912,6 +919,11 @@ document.addEventListener("click", event => {
     byId("open-clients").focus();
   } else if (button.dataset.trade) {
     tradeTicket(button.dataset.symbol, Number(button.dataset.trade));
+  } else if (button.dataset.visitOwned) {
+    const id=button.dataset.visitOwned;
+    if(id!==selected || !state.opened[id] || state.plans[id] || blockedStartup(id))return;
+    if(premises[id] && tier(id)===1){resetAvatar();openTown();homeBusiness(id);return;}
+    enterJob(id);quickOffer(id);
   } else if (button.dataset.book) {
     const id = button.dataset.book;
     if ((staff==="machine" && (id!=="car" || !state.opened.car)) || blockedStartup(id) || state.plans[id]?.till || id !== selected || (staff === "owner" && ownerBusy(id)) || (staff === "worker" && !canHire() && state.plans[id]?.staff !== "worker")) return;
@@ -972,7 +984,12 @@ function resetRun() {
 
 byId("panel").addEventListener("change", event => {
   if (event.target.id === "planner-business") selectBusiness(event.target.value);
-  else if (event.target.id === "price") price = Number(event.target.value);
+  else if (event.target.id === "price") {
+    price=Number(event.target.value);
+    if(state.opened[selected] && !useClient && businesses[selected].prices.includes(price)){
+      (state.shopPrices??={})[selected]=price;save();
+    }
+  }
   else if (event.target.id === "staff") staff = event.target.value;
   else return;
   render();
