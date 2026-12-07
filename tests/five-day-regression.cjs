@@ -288,3 +288,19 @@ resetAvatar();extraRoom=true;for(const tier of [2,3]){state.homeTier=tier;checkL
 visit=originalVisit;extraRoom=false;
 log("Tap and walking routes passed in every district, jobsite, public stop and upgraded room.");
 `,env);
+
+vm.runInContext(`
+for(const id of ["lemonade","crafts"]){
+ state=newRun();resetAvatar();state.cash=100000;state.foodToday="cooked";
+ state.opened={cookies:true,[id]:true};state.licenses={[id]:true,cookies:true};
+ visit(installedGear().find(p=>p.id==="gear-"+id));
+ assert.equal(selected,id);assert(screen.includes('data-book="'+id+'"'));
+ clickD({book:id,atEquipment:"true"});assert.equal(jobsite,id);
+ assert.equal(insideHome,true);assert(state.plans[id]);assert(!state.plans.cookies);
+ if(id==="lemonade"){assert(screen.includes("Squeeze a batch"));clickD({stockSize:"6"});}
+ const cashBefore=state.cash;resetAvatar();visit(installedGear().find(p=>p.id==="gear-"+id));
+ assert.equal(jobsite,id);assert.equal(state.cash,cashBefore);
+ assert(places().some(p=>p.id==="gear-cookies"));
+}
+log("Lemonade and bracelets opened and resumed from their own equipment.");
+`,env);

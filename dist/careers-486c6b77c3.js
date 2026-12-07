@@ -30,7 +30,7 @@ function planner(){
   const ongoing=["web","design"].filter(id=>state.plans[id]?.staff==="owner" && (state.work[id]??0)<3);
   const resume=ongoing.map(id=>'<button class="primary" data-desk-work="'+id+'">Continue '+businesses[id].name+'</button>').join("");
   npc("What will you do today?","Computer desk",shiftStatus()+" A job pays for your time. With your own business, you buy tools and keep what is left after costs. A lesson uses one shift.",
-    resume+'<button class="primary" data-career="paper">Read Help Wanted</button><button class="secondary" data-town-tab="business">Start or run a business</button><button class="secondary" data-career="study">Study a skill</button>');
+    resume+'<button class="primary" data-career="paper">Read Help Wanted</button><button class="secondary" data-town-tab="business">Business planner</button><button class="secondary" data-career="study">Study a skill</button>');
 }
 function studyMenu(){
   const active=state.studyToday?.find(s=>!s.done);
@@ -138,13 +138,13 @@ document.addEventListener("click",e=>{
   if(b.dataset.studyAnswer){
     const s=state.studyToday?.find(s=>!s.done);if(!s)return;
     if(b.dataset.studyAnswer!=="yes"){studyQuestion(s,"Try again. "+lessons[s.key][s.level][3]+" ");return;}
-    s.done=true;learn(s.key);state.townActions.push({label:"Studied "+courses[s.key]+" · 1 shift",amount:0});save();openTown();if(s.key==="baking" && state.licenses?.cookies && tier("cookies")===1)homeBakery();else planner();return;
+    s.done=true;learn(s.key);state.townActions.push({label:"Studied "+courses[s.key]+" · 1 shift",amount:0});save();openTown();if(s.key==="baking" && state.licenses?.cookies && tier("cookies")===1)homeBusiness("cookies");else planner();return;
   }
   if(b.id?.startsWith("kit-")){
     const id=b.id.slice(4);if(!kits[id]||permitDue(id)||!needsKit(id)||!skilled(id)||spendable()<businesses[id].setup)return;
     state.opened[id]=true;(state.kitsToday??={})[id]=businesses[id].setup;
     state.cash-=businesses[id].setup;bookingEffect={amount:businesses[id].setup,start:Date.now()};
-    if(premises[id]){(state.unpacked??={})[id]=true;save();resetAvatar();openTown();if(id==="cookies"){homeBakery();return;}announce("Your equipment arrived. Tap the setup box or choose it under At home.");return;}
+    if(premises[id]){(state.unpacked??={})[id]=true;save();resetAvatar();openTown();homeBusiness(id);return;}
     save();openTownTab("business",id);announce("Your "+kits[id]+" is ready. Choose a shift when you want to work.");
   }
 });
