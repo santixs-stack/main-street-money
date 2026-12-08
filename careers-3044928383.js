@@ -38,9 +38,24 @@ function studyMenu(){
   npc("Study at home","Computer desk",shiftStatus()+" Each lesson takes one personal shift. Practice the skill, then answer a question.",
     Object.keys(courses).map(k=>actionButton(courses[k]+" · "+skillLevel(k)+"/"+lessons[k].length,"lesson-"+k,ownerBusy()||skillLevel(k)>=lessons[k].length)).join(""));
 }
+function showStudyShift(lesson){
+  npc(courses[lesson.key],"Computer desk","Studying for one shift…",
+    `<div class="study-shift" id="study-shift" role="img" aria-label="You sit at your desk taking notes as the clock advances.">
+       <div class="study-clock"><i></i></div>
+       <div class="study-furniture"><img class="study-desk" src="sprites/homedesk-v1.png" alt="">
+       <img class="study-reader" src="sprites/hero3-v1.png" alt=""><i class="study-chair"></i></div>
+       <div class="study-progress"></div>
+     </div><button class="secondary" id="skip-study">Skip animation</button>`);
+  const scene=byId("study-shift");
+  const finish=()=>{
+    if(byId("modal").open && scene===byId("study-shift") && !lesson.done)studyQuestion(lesson);
+  };
+  const timer=setTimeout(finish,window.matchMedia?.("(prefers-reduced-motion: reduce)").matches?1000:4400);
+  byId("skip-study").onclick=()=>{clearTimeout(timer);finish();};
+}
 function studyQuestion(s,feedback=""){
   const q=lessons[s.key][s.level];
-  npc(courses[s.key],"Home lesson "+(s.level+1),feedback+q[0],stationView('study','homedesk')+[q[1],q[2]].sort().map(a=>'<button class="secondary" data-study-answer="'+(a===q[1]?'yes':'no')+'">'+a+'</button>').join(""));
+  npc(courses[s.key],"Home lesson "+(s.level+1),feedback+q[0],'<div class="station-view" aria-hidden="true" style="--station-scene:url(sprites/apartment-v1.webp)"><img src="sprites/homedesk-v1.png" alt=""></div>'+[q[1],q[2]].sort().map(a=>'<button class="secondary" data-study-answer="'+(a===q[1]?'yes':'no')+'">'+a+'</button>').join(""));
 }
 function equipmentPanel(id){
   const key=tradeSkills[id],cost=businesses[id].setup;
@@ -119,8 +134,8 @@ document.addEventListener("click",e=>{
     if(!t || (homeShift("cookies") && p.admittedOrder!==t.orders) || !cookieTrayOnCounter(p)||t.sold>=t.target||Date.now()<t.arrival+850)return;
     if(homeShift("cookies") && p.parcelOrder===t.orders)return;
     const qty=orderSize("cookies",p);
-    if(b.dataset.cookieBag==="add"){p.bag=Math.min(cookiesForBag(p),(p.bag??0)+1);save();packCookies();return;}
-    if(b.dataset.cookieBag==="remove"){p.bag=Math.max(0,(p.bag??0)-1);save();packCookies();return;}
+    if(b.dataset.cookieBag==="add"){if((p.bag??0)<cookiesForBag(p))gameSound("cookie-drop");p.bag=Math.min(cookiesForBag(p),(p.bag??0)+1);save();packCookies();return;}
+    if(b.dataset.cookieBag==="remove"){if(p.bag>0)gameSound("bag");p.bag=Math.max(0,(p.bag??0)-1);save();packCookies();return;}
     if(b.dataset.cookieBag==="back"){packCookies();return;}
     if(!["give","empty"].includes(b.dataset.cookieBag))return;
     if(!p.bag && b.dataset.cookieBag==="give"){
@@ -149,7 +164,7 @@ document.addEventListener("click",e=>{
   if(b.id?.startsWith("lesson-")){
     const key=b.id.slice(7);
     if(!lessons[key] || ownerBusy() || state.studyToday?.some(s=>!s.done) || skillLevel(key)>=lessons[key].length)return;
-    const s={key,level:skillLevel(key)};(state.studyToday??=[]).push(s);save();studyQuestion(s);return;
+    const s={key,level:skillLevel(key)};(state.studyToday??=[]).push(s);save();showStudyShift(s);return;
   }
   if(b.dataset.studyAnswer){
     const s=state.studyToday?.find(s=>!s.done);if(!s)return;

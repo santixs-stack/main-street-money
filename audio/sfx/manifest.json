@@ -331,5 +331,103 @@
     "seconds": 0.907,
     "peakDb": -7.5,
     "loop": false
+  },
+  {
+    "cue": "lunch-call",
+    "file": "lunch-call.wav",
+    "source": "An_outgoing_lunch-or_#4-1796695869183.wav",
+    "provider": "ElevenLabs Sound Effects v3",
+    "seconds": 1.944,
+    "peakDb": -7.5,
+    "loop": false
+  },
+  {
+    "cue": "computer-start",
+    "file": "computer-start.wav",
+    "source": "A_laptop_power_butto_#1-1796696050504.wav",
+    "provider": "ElevenLabs Sound Effects v3",
+    "seconds": 1.142,
+    "peakDb": -8.4,
+    "loop": false
+  },
+  {
+    "cue": "fridge-close",
+    "file": "fridge-close.wav",
+    "source": "A_refrigerator_door__#1-1796695873659.wav",
+    "provider": "ElevenLabs Sound Effects v3",
+    "seconds": 0.408,
+    "peakDb": -7.5,
+    "loop": false
+  },
+  {
+    "cue": "cupboard",
+    "file": "cupboard.wav",
+    "source": "A_kitchen_cupboard_o_#1-1796695875620.wav",
+    "provider": "ElevenLabs Sound Effects v3",
+    "seconds": 0.873,
+    "peakDb": -7.5,
+    "loop": false
+  },
+  {
+    "cue": "cookie-drop",
+    "file": "cookie-drop.wav",
+    "source": "One_crisp_cookie_gen_#1-1796695879536.wav",
+    "provider": "ElevenLabs Sound Effects v3",
+    "seconds": 0.326,
+    "peakDb": -7.5,
+    "loop": false
+  },
+  {
+    "cue": "bedtime",
+    "file": "bedtime.wav",
+    "source": "A_soft_cotton_blanke_#3-1796695882925.wav",
+    "provider": "ElevenLabs Sound Effects v3",
+    "seconds": 1.288,
+    "peakDb": -7.5,
+    "loop": false
+  },
+  {
+    "cue": "traffic-car",
+    "file": "traffic-car.wav",
+    "source": "A_quiet_compact_car__#1-1796696065989.wav",
+    "provider": "ElevenLabs Sound Effects v3",
+    "seconds": 4.6,
+    "peakDb": -10.1,
+    "loop": true
+  },
+  {
+    "cue": "traffic-truck",
+    "file": "traffic-truck.wav",
+    "source": "A_small_delivery_tru_#1-1796695884731.wav",
+    "provider": "ElevenLabs Sound Effects v3",
+    "seconds": 4.6,
+    "peakDb": -8.1,
+    "loop": true
+  },
+  {
+    "cue": "traffic-bike",
+    "file": "traffic-bike.wav",
+    "source": "A_bicycle_rolling_st_#1-1796695892845.wav",
+    "provider": "ElevenLabs Sound Effects v3",
+    "seconds": 3.6,
+    "peakDb": -7.5,
+    "loop": true
+  },
+  {
+    "cue": "traffic-wet",
+    "file": "traffic-wet.wav",
+    "source": "Soft_car_tires_rolli_#1-1796695896809.wav",
+    "provider": "ElevenLabs Sound Effects v3",
+    "seconds": 4.6,
+    "peakDb": -7.5,
+    "loop": true
+  },
+  {
+    "cue": "customer-voice",
+    "file": "customer-voice.wav",
+    "provider": "Original formant synthesis",
+    "seconds": 1.466,
+    "peakDb": -7.2,
+    "loop": false
   }
 ]

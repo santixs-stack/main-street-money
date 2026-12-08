@@ -327,6 +327,7 @@ function civicAction(id){
 }
 
 function recordTownAction(label, amount) {
+  if(amount<0 && label!=="Lunch delivery")gameSound("trade");
   state.cash += amount;
   state.townActions.push({ label, amount });
   save();
@@ -337,12 +338,12 @@ document.addEventListener("click", event => {
   const button = event.target.closest("button");
   if (!button || button.disabled) return;
   if(button.dataset.venue){const id=button.dataset.venue;enterJob(id,id==="cookies" && tier(id)===1 && !state.plans.cookies);if(employeeSite)jobOffer(id);return;}
-  if(button.id==="get-food" && insideHome && !state.foodToday){state.foodToday="ingredients";save();openTown();announce(mealMessage());return;}
+  if(button.id==="get-food" && insideHome && !state.foodToday){gameSound("fridge-close");state.foodToday="ingredients";save();openTown();announce(mealMessage());return;}
   if(button.id==="receive-lunch" && insideHome && state.foodToday==="ordered" && state.courierInside){
     delete state.courierInside;finishLunch("delivered");return;
   }
   if(button.id==="order-food" && insideHome && [undefined,null,"ingredients"].includes(state.foodToday) && spendable()>=deliveryCost){
-    state.foodToday="ordered";recordTownAction("Lunch delivery",-deliveryCost);openTown();announce(mealMessage());return;
+    gameSound("lunch-call");state.lunchCallUntil=Date.now()+3000;state.foodToday="ordered";recordTownAction("Lunch delivery",-deliveryCost);openTown();announce(mealMessage());return;
   }
   if(button.id==="map-help"){showHelp();return;}
   if (button.dataset.travel) {
@@ -642,7 +643,7 @@ function sprite(ctx,x,y,shirt,hair,step,facing,carried){
 }
 
 // Traffic stays in the two painted lanes and has no collision or purchase rules.
-function paintTraffic(ctx,now,actors){
+function trafficVehicles(now){
   const roadVehicles=[
     {kind:"car",speed:55,start:205,lane:291,color:"#c67155"},
     {kind:"truck",speed:-44,start:738,lane:254,color:"#53959a"},
@@ -653,10 +654,11 @@ function paintTraffic(ctx,now,actors){
     for(const [i,start] of [390,324,266,194].entries())
       roadVehicles.push({kind:"bike",speed:29,start,lane:302+i%2*9,parade:i+1});
   }
-  const loop=1330;
-  for(const vehicle of roadVehicles){
-    const position=vehicle.start+district*209+now*.001*vehicle.speed;
-    const x=((position%loop)+loop)%loop-80;
+  return roadVehicles.map((vehicle,id)=>({...vehicle,id,x:(((vehicle.start+district*209+now*.001*vehicle.speed)%1330)+1330)%1330-80}));
+}
+function paintTraffic(ctx,now,actors){
+  for(const vehicle of trafficVehicles(now)){
+    const x=vehicle.x;
     if(x < -80 || x>912)continue;
     const [u,v]=scenePoint(x,vehicle.lane);
     const scale=(vehicle.lane<270?1.08:1.2)*(vehicle.kind==="truck"?1.2:1);
