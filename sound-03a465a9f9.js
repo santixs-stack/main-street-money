@@ -12,7 +12,7 @@ function mixGain(key){
   return soundPrefs[key]/100*(key==="music"?.5:1.5);
 }
 // Generated ElevenLabs foley. Files are local, normalized, and require no account at play time.
-const foleyLevels={"bakery-door":.8,"grocer-door":.65,oven:.9,bark:.58,sale:.6,trade:.4,bag:.62,ice:.65,spray:.65,pour:.65,bird:.25,cricket:.18,"wood-step":.26,"path-step":.26,stir:.65,bead:.5,keys:.4,paper:.55,tray:.65,"bike-clean":.65,"cycle-bell":.45,phone:.85,knock:.8,soap:.65,bucket:.65,squeeze:.65,door:.6,fridge:.55,leash:.6,sniff:.5,rain:.27,creek:.3,soil:.6,rake:.6,cook:.6};
+const foleyLevels={"bakery-door":.8,"grocer-door":.65,oven:.9,bark:.58,sale:.6,trade:.4,bag:.62,ice:.65,spray:.65,pour:.65,bird:.25,cricket:.18,stir:.65,bead:.5,keys:.4,paper:.55,tray:.65,"bike-clean":.65,"cycle-bell":.45,phone:.85,knock:.8,soap:.65,bucket:.65,squeeze:.65,door:.6,fridge:.55,leash:.6,sniff:.5,rain:.27,creek:.3,soil:.6,rake:.6,cook:.6};
 const foleyCache=new Map(),foleyVoices=new Set(),foleyLast=new Map(),foleyCounts=new Map();
 let foleyEpoch=0,foleyScene="",foleyWarmed=false;
 function foleyBuffer(file){
@@ -24,7 +24,7 @@ function foleyBuffer(file){
 }
 function warmFoley(){
   if(foleyWarmed)return;foleyWarmed=true;
-  const files=[...Object.keys(foleyLevels),"wood-step-2","path-step-2"];
+  const files=Object.keys(foleyLevels);
   async function worker(){while(files.length)await foleyBuffer(files.shift());}
   for(let i=0;i<4;i++)worker();
 }
@@ -33,10 +33,10 @@ function playFoley(kind,options={}){
   if(!mixer || mixer.state!=="running" || !soundPrefs.effects || document.hidden || radioStarted || (state.bedtimeScene && !options.ambient))return null;
   const now=mixer.currentTime,epoch=foleyEpoch,started=Date.now();
   if(foleyVoices.size>=12 && !options.ambient && !["oven","phone","knock"].includes(kind))return null;
-  if(!options.loop && now-(foleyLast.get(kind)??-Infinity)<(kind.endsWith("step")?.19:.09))return null;
+  if(!options.loop && now-(foleyLast.get(kind)??-Infinity)<.09)return null;
   foleyLast.set(kind,now);
   const count=(foleyCounts.get(kind)??0)+1;foleyCounts.set(kind,count);
-  const file=(kind==="wood-step" || kind==="path-step") && count%2===0?kind+"-2":kind;
+  const file=kind;
   let source,gain,pan,cancelled=false;
   const handle={disconnect(){cancelled=true;if(source){try{source.stop();}catch{}source.disconnect();gain.disconnect();pan?.disconnect();}foleyVoices.delete(handle);}};
   foleyVoices.add(handle);
@@ -47,7 +47,7 @@ function playFoley(kind,options={}){
     gain.gain.value=options.loop?0:level;
     if(options.loop)gain.gain.setTargetAtTime(level,mixer.currentTime,.4);
     // Slight texture variation for repeated hand actions, never for alerts or ambience.
-    if(["wood-step","path-step","stir","soap","bead","keys"].includes(kind))source.playbackRate.value=.97+(count%5)*.015;
+    if(["stir","soap","bead","keys"].includes(kind))source.playbackRate.value=.97+(count%5)*.015;
     source.connect(gain);
     if(mixer.createStereoPanner && Number.isFinite(options.pan)){pan=mixer.createStereoPanner();pan.pan.value=Math.max(-.7,Math.min(.7,options.pan));gain.connect(pan);pan.connect(fxBus);}
     else gain.connect(fxBus);
@@ -172,7 +172,6 @@ function quietForCue(oven=false){
   scoreBus.gain.setTargetAtTime(level,t+(oven?.92:.55),.23);
 }
 function gameSound(kind){
-  if(kind==="step")kind="path-step";
   if(!Object.hasOwn(foleyLevels,kind))return null;
   if(["oven","bakery-door","grocer-door","knock","phone"].includes(kind))quietForCue(kind==="oven");
   return playFoley(kind);
