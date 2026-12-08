@@ -37,44 +37,74 @@ function craftGame(p){
     stationView('crafts','beads')+'<div class="work-sample"><b>Sketch</b> '+pattern.map(i=>beads[i]).join(" · ")+beadCord(pattern)+'<b>Your cord</b> '+((p.beads??[]).map(i=>beads[i]).join(" · ")||"Empty")+beadCord(p.beads??[])+'</div>'+beads.map((b,i)=>stationButton("bead"+i,b)).join("")+stationButton("undo","Slide last bead off")+stationButton("tie","Tie bracelet"));
 }
 const dogTrails=[
-  [[12,72],[29,53],[48,67],[67,42],[86,63]],
-  [[12,65],[30,72],[48,43],[68,58],[87,40]],
-  [[12,72],[28,43],[48,57],[69,72],[87,46]],
-  [[12,60],[30,73],[48,49],[67,65],[87,43]]
+  [[17,83],[32,78],[46,72],[59,81],[64,70]],
+  [[18,78],[31,84],[46,72],[61,83],[64,70]],
+  [[17,86],[34,81],[46,72],[60,77],[64,70]],
+  [[19,81],[33,85],[46,72],[62,80],[64,70]]
 ];
-function leashGame(p){
+const dogScentSpots=[[34,64],[58,64],[72,61]];
+// Sprite-space collar anchors keep the lead attached through each walking pose.
+const dogSpriteSizes=[[44,41],[44,33],[44,39],[44,34],[44,40],[44,35],[33,44],[42,44]];
+const dogCollars=[[31,23],[31,15],[31,22],[31,17],[31,22],[31,17],[23,25],[30,26]];
+function trailDogArt(dog,frame=0){
+  const index=dog*2+frame,[w,h]=dogSpriteSizes[index],[cx,cy]=dogCollars[index];
+  return '<path d="M-15 -30 Q12 4 '+(5+cx)+' '+(cy-h)+'" fill="none" stroke="#624b38" stroke-width="2"/>'+
+    '<image href="sprites/dog'+index+'-v1.png" x="5" y="'+(-h)+'" width="'+w+'" height="'+h+'"/>'+
+    '<circle cx="'+(5+cx)+'" cy="'+(cy-h)+'" r="1.8" fill="#d6b66d"/>';
+}
+function trailPeople(dog,frame=0){
+  return '<ellipse cx="-33" cy="1" rx="15" ry="3" fill="#35423244"/><ellipse cx="26" cy="1" rx="21" ry="3" fill="#35423233"/>'+
+    '<svg x="-55" y="-68" width="44" height="45.33" viewBox="0 0 31 32" overflow="hidden"><image href="sprites/hero2-v1.png" width="31" height="48"/></svg>'+
+    '<svg x="-55" y="-22.67" width="44" height="22.67" viewBox="0 32 31 16" overflow="hidden"><image href="sprites/hero'+frame+'-v1.png" width="31" height="48"/></svg>'+trailDogArt(dog,frame);
+}
+function leashGame(p,from){
   const dog=p.till.orders%4,route=dogTrails[dog];
   const walk=p.dogWalk??={point:0,sniffs:0,cleaned:false};
   const sniffing=walk.point===2 && walk.sniffs!==7;
   const cleanup=walk.point===3 && !walk.cleaned;
   const done=walk.point===4;
-  const hint=done?dogName()+" enjoyed the walk! Time for a drink.":sniffing?"Let "+dogName()+" sniff. Tap the three scent spots.":cleanup?"Pick up after "+dogName()+". Tap the bag beside the path.":"Tap the next paw marker to lead "+dogName()+" along the trail.";
-  const [x,y]=route[walk.point];
-  const path=route.map(([a,b])=>a+","+b).join(" ");
+  const hint=done?dogName()+" enjoyed the walk! Time for a drink.":sniffing?"Tap each sparkling bush to let "+dogName()+" sniff.":cleanup?"Pick up after "+dogName()+". Tap the bag beside the path.":"Tap the paw prints to walk with "+dogName()+".";
+  const [x,y]=walk.position??route[walk.point];
   let targets="";
   if(sniffing){
-    targets=[[39,34],[55,35],[61,64]].map(([a,b],i)=>'<button class="trail-target scent-target" style="left:'+a+'%;top:'+b+'%" data-mini="sniff'+i+'" aria-label="Sniff scent spot '+(i+1)+'" '+(walk.sniffs&(1<<i)?'disabled':'')+'>'+(walk.sniffs&(1<<i)?'✓':'❀')+'</button>').join("");
+    targets=dogScentSpots.map(([a,b],i)=>'<button class="trail-target scent-target" style="left:'+a+'%;top:'+b+'%" data-mini="sniff'+i+'" aria-label="Sniff bush '+(i+1)+'" '+(walk.sniffs&(1<<i)?'disabled':'')+'><span class="scent-spark" aria-hidden="true"></span></button>').join("");
   }else if(cleanup){
-    targets='<button class="trail-target cleanup-target" style="left:76%;top:75%" data-mini="scoop" aria-label="Bag the dog waste">Bag it</button>';
+    targets='<button class="trail-target cleanup-target" style="left:66%;top:83%" data-mini="scoop" aria-label="Pick up and bag the dog waste"><img src="sprites/i-bag.png" alt=""><span class="trail-waste" aria-hidden="true"></span></button>';
   }else if(!done){
     const [a,b]=route[walk.point+1];
-    targets='<button class="trail-target paw-target" style="left:'+a+'%;top:'+b+'%" data-mini="trail" aria-label="Walk to the next paw marker">🐾</button>';
+    targets='<button class="trail-target paw-target" style="left:'+a+'%;top:'+b+'%" data-mini="trail" aria-label="Walk to the next paw marker"><span class="pixel-paw" aria-hidden="true"></span></button>';
   }
-  const board='<div class="dog-trail"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline points="'+path+'" fill="none" stroke="#c8a876" stroke-width="14" stroke-linejoin="round" stroke-linecap="round"/><polyline points="'+path+'" fill="none" stroke="#f1d59c" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/></svg><img class="trail-dog" style="left:'+x+'%;top:'+y+'%" src="sprites/dog'+dog+'-v1.png" alt="'+dogName()+'">'+targets+'<span class="trail-progress">'+walk.point+' / 4 trail stops</span></div>';
+  const board='<div class="dog-trail"><svg class="trail-scene" viewBox="0 0 832 384" aria-hidden="true"><image href="scenes/dogs.webp" width="832" height="384"/><g id="trail-walkers" transform="translate('+x*8.32+' '+y*3.84+')">'+trailPeople(dog)+'</g></svg>'+targets+'<span class="trail-progress">'+walk.point+' / 4 stops</span></div>';
   npc("Walk with "+dogName(),"Park trail",hint,board+(done?stationButton("finishTrail","Continue to the water bowl"):"")+stationButton("pauseTrail","Pause walk"));
+  animateTrailWalk(dog,from,[x,y]);
+}
+function animateTrailWalk(dog,from,to){
+  const walkers=byId("trail-walkers");
+  if(!from || !walkers?.isConnected || window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+  const started=Date.now(),duration=700;
+  function frame(){
+    if(!walkers.isConnected || !byId("modal").open)return;
+    const t=Math.min(1,(Date.now()-started)/duration),ease=t*t*(3-2*t);
+    walkers.setAttribute("transform","translate("+((from[0]+(to[0]-from[0])*ease)*8.32)+" "+((from[1]+(to[1]-from[1])*ease)*3.84)+")");
+    walkers.innerHTML=trailPeople(dog,t===1?0:Math.floor(t*8)%2);
+    if(t<1)requestAnimationFrame(frame);
+  }
+  frame();
 }
 function dogTrailAction(p,key){
-  const walk=p.dogWalk??={point:0,sniffs:0,cleaned:false};
+  const walk=p.dogWalk??={point:0,sniffs:0,cleaned:false},route=dogTrails[p.till.orders%4];
+  const from=walk.position??route[walk.point];
   if(key==="pauseTrail"){save();openTown();return;}
   if(key==="trail" && walk.point<4 && (walk.point!==2 || walk.sniffs===7) && (walk.point!==3 || walk.cleaned)){
-    walk.point++;gameSound("step");
+    walk.point++;walk.position=route[walk.point];gameSound("step");
   }else if(/^sniff[012]$/.test(key) && walk.point===2){
-    walk.sniffs|=1<<Number(key.slice(-1));
+    const spot=Number(key.slice(-1));walk.sniffs|=1<<spot;
+    const [x,y]=dogScentSpots[spot];walk.position=[x-2,y+8];
   }else if(key==="scoop" && walk.point===3){walk.cleaned=true;gameSound("bag");}
   else if(key==="finishTrail" && walk.point===4){
     delete p.leashReady;delete p.dogWalk;p.parkStop=1;save();openTown();announce("Walk to the water bowl for a drink.");return;
   }else return;
-  save();leashGame(p);
+  save();leashGame(p,from);
 }
 const dirtTargets=[[28,54],[51,35],[74,57]];
 function washGame(p){

@@ -143,10 +143,19 @@ function paintPip(ctx,progress){
   const scale=standingHeight(withPlayer?avatar.y:stand[5])/68;
   const x=withPlayer ? avatar.x-dir*25*scale : stand[4]+16;
   const y=withPlayer ? avatar.y+7 : stand[5]+3;
-  if(withPlayer){ctx.strokeStyle="#6c493d";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(avatar.x-dir*7*scale,avatar.y-26*scale);ctx.lineTo(x+dir*8*scale,y-9*scale);ctx.stroke();}
   ctx.save();ctx.translate(Math.round(x),Math.round(y));ctx.scale(dir*scale,scale);
   const rect=(a,b,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(a,b,w,h);};
   const gait=withPlayer && avatar.step?Math.floor(avatar.step/100)%2*2:0;
+  if(withPlayer){
+    const index=(dogIndex%4)*2+(gait?1:0),[w,h]=dogSpriteSizes[index],[cx,cy]=dogCollars[index];
+    const dogScale=Math.min(36/w,26/h),height=standingHeight(avatar.y);
+    const handX=(avatar.back?24:25)-(avatar.back?15:15.5),handY=avatar.back?30:31;
+    const hx=(avatar.x+dir*handX*height/48-x)/(dir*scale);
+    const hy=(avatar.y+(handY-48)*height/48-y)/scale;
+    const collarX=(cx-w/2)*dogScale,collarY=2+(cy-h)*dogScale;
+    ctx.strokeStyle="#6c493d";ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(hx,hy);
+    ctx.quadraticCurveTo((hx+collarX)/2,Math.max(hy,collarY)+5,collarX,collarY);ctx.stroke();
+  }
   if(stamp(ctx,'dog'+((dogIndex%4)*2+(gait?1:0)),0,2,36,26)){ctx.restore();return;}
   const coat=["#b57944","#72594c","#b99c75","#514640"][dogIndex%4];
   const fur=artGradient(ctx,-8,-14,9,16,["#f3cf96",coat,coat]);
