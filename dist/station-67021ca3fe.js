@@ -96,7 +96,7 @@ function dogTrailAction(p,key){
   const from=walk.position??route[walk.point];
   if(key==="pauseTrail"){save();openTown();return;}
   if(key==="trail" && walk.point<4 && (walk.point!==2 || walk.sniffs===7) && (walk.point!==3 || walk.cleaned)){
-    walk.point++;walk.position=route[walk.point];gameSound("step");
+    walk.point++;walk.position=route[walk.point];
   }else if(/^sniff[012]$/.test(key) && walk.point===2){
     const spot=Number(key.slice(-1));walk.sniffs|=1<<spot;gameSound("sniff");
     const [x,y]=dogScentSpots[spot];walk.position=[x-2,y+8];

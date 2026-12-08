@@ -594,10 +594,7 @@ function stepAvatar(elapsed) {
   const screenX=dx,screenY=dy;
   if(Math.abs(screenX)>.01)avatar.facing=Math.sign(screenX);
   if(Math.abs(screenY)>.01)avatar.back=screenY<0;
-  const foot=Math.floor(avatar.step/340);
   avatar.step += elapsed;
-  if((oldX!==avatar.x || oldY!==avatar.y) && speed===1 && Math.floor(avatar.step/340)!==foot)
-    gameSound(insideHome || ["cookies","web","design","devices","shoes","grocer","bank"].includes(locationKey())?"wood-step":"path-step");
 }
 
 function playerCargo(progress,waiting,active){

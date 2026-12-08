@@ -12,7 +12,7 @@ const run=s=>vm.runInContext(s,env),flush=()=>new Promise(r=>setImmediate(r));
  run('gameSound("spray");');await flush();assert.equal(starts.length,1);
  run('gameSound("spray");');await flush();assert.equal(starts.length,1,'rapid taps should not stack');
  run('mixer.currentTime=1;var pending=playFoley("phone");pending.disconnect();');await flush();assert.equal(starts.length,1,'answer cancels loading ring');
- run('mixer.currentTime=2;gameSound("wood-step");');await flush();run('mixer.currentTime=3;gameSound("wood-step");');await flush();assert(requests.some(x=>x.endsWith('wood-step-2.wav')));
+ run('mixer.currentTime=2;gameSound("stir");');await flush();run('mixer.currentTime=3;gameSound("stir");');await flush();assert.notEqual(starts[1].playbackRate.value,starts[2].playbackRate.value);
  run('mixer.currentTime=4;playFoley("bag");stopFoley();');await flush();assert.equal(starts.length,3,'scene change cancels pending sounds');assert(starts.every(s=>s.stopped));
  run('state.bedtimeScene={};gameSound("oven");');await flush();assert.equal(starts.length,3,'receipt suppresses next-day effects');
  run('ambientBed("rain");');await flush();assert.equal(starts.length,4);assert.equal(starts[3].loop,true);run('ambientBed(null);');assert(starts[3].stopped);
