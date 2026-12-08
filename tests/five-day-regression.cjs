@@ -12,7 +12,13 @@ function playShift(id,client=false){
  selectBusiness(id,client);clickD({book:id});assert(state.plans[id],"book "+id);const p=state.plans[id];
  for(let guard=0;state.work[id]!==3 && guard<160;guard++){
   stepTime();const step=state.work[id]??0;if(pendingPickup(id)){visit({id:"phone"});clickD({takeOrder:id});}if(doorPickup(id)){visit({id:"exit"});stepTime();}stationAction({id:"station"+step});
-  if(id==="dogs" && step===1 && !p.parkStop){clickD({mini:"calm"});clickD({mini:"walk"});}
+  if(id==="dogs" && step===1 && !p.parkStop){clickD({mini:"trail"});clickD({mini:"trail"});
+    clickD({mini:"trail"});assert.equal(p.dogWalk.point,2);
+    clickD({mini:"finishTrail"});assert(!p.parkStop);
+    clickD({mini:"pauseTrail"});assert.equal(load().plans.dogs.dogWalk.point,2);
+    stationAction({id:"station1"});
+    for(let scent=0;scent<3;scent++)clickD({mini:"sniff"+scent});
+    clickD({mini:"trail"});clickD({mini:"scoop"});clickD({mini:"trail"});clickD({mini:"finishTrail"});}
   if(id==="cookies" && step===1 && state.ovenReady)clickD({mini:"pull"});
   if(id==="lemonade" && step===2 && p.till && (!homeShift(id) || (waitingAtDoor()===id && p.parcelOrder!==p.till.orders)) && (p.cups??0)<orderSize(id,p)){
     const cups=orderSize(id,p);for(let i=p.cups??0;i<cups;i++)finishPour(p,100);
