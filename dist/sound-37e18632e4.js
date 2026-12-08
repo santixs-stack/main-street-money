@@ -7,10 +7,55 @@ try{
 }catch{}
 let radioStarted=0,radioPlayer;
 let mixer,scoreBus,fxBus,activeLoop,scoreRequest="",scoreAbort,retryAfter=0,previousRoom,lastOvenCue;
-let lastAudioTick=-Infinity,lastBirdAt=0,noiseSeed=391;
+let lastAudioTick=-Infinity,lastBirdAt=0;
 function mixGain(key){
   return soundPrefs[key]/100*(key==="music"?.5:1.5);
 }
+// Generated ElevenLabs foley. Files are local, normalized, and require no account at play time.
+const foleyLevels={"bakery-door":.8,"grocer-door":.65,oven:.9,bark:.58,sale:.6,trade:.4,bag:.62,ice:.65,spray:.65,pour:.65,bird:.25,cricket:.18,"wood-step":.26,"path-step":.26,stir:.65,bead:.5,keys:.4,paper:.55,tray:.65,"bike-clean":.65,"cycle-bell":.45,phone:.85,knock:.8,soap:.65,bucket:.65,squeeze:.65,door:.6,fridge:.55,leash:.6,sniff:.5,rain:.27,creek:.3,soil:.6,rake:.6,cook:.6};
+const foleyCache=new Map(),foleyVoices=new Set(),foleyLast=new Map(),foleyCounts=new Map();
+let foleyEpoch=0,foleyScene="",foleyWarmed=false;
+function foleyBuffer(file){
+  if(!foleyCache.has(file)){
+    const request=fetch("audio/sfx/"+file+".wav").then(r=>{if(!r.ok)throw Error("Missing sound");return r.arrayBuffer();}).then(b=>mixer.decodeAudioData(b)).catch(()=>{foleyCache.delete(file);return null;});
+    foleyCache.set(file,request);
+  }
+  return foleyCache.get(file);
+}
+function warmFoley(){
+  if(foleyWarmed)return;foleyWarmed=true;
+  const files=[...Object.keys(foleyLevels),"wood-step-2","path-step-2"];
+  async function worker(){while(files.length)await foleyBuffer(files.shift());}
+  for(let i=0;i<4;i++)worker();
+}
+function stopFoley(){foleyEpoch++;for(const voice of [...foleyVoices])voice.disconnect();}
+function playFoley(kind,options={}){
+  if(!mixer || mixer.state!=="running" || !soundPrefs.effects || document.hidden || radioStarted || (state.bedtimeScene && !options.ambient))return null;
+  const now=mixer.currentTime,epoch=foleyEpoch,started=Date.now();
+  if(foleyVoices.size>=12 && !options.ambient && !["oven","phone","knock"].includes(kind))return null;
+  if(!options.loop && now-(foleyLast.get(kind)??-Infinity)<(kind.endsWith("step")?.19:.09))return null;
+  foleyLast.set(kind,now);
+  const count=(foleyCounts.get(kind)??0)+1;foleyCounts.set(kind,count);
+  const file=(kind==="wood-step" || kind==="path-step") && count%2===0?kind+"-2":kind;
+  let source,gain,pan,cancelled=false;
+  const handle={disconnect(){cancelled=true;if(source){try{source.stop();}catch{}source.disconnect();gain.disconnect();pan?.disconnect();}foleyVoices.delete(handle);}};
+  foleyVoices.add(handle);
+  foleyBuffer(file).then(buffer=>{
+    if(!buffer || cancelled || epoch!==foleyEpoch || (state.bedtimeScene && !options.ambient) || document.hidden || radioStarted || !soundPrefs.effects || mixer.state!=="running" || (!options.loop && Date.now()-started>650)){handle.disconnect();return;}
+    source=mixer.createBufferSource();gain=mixer.createGain();source.buffer=buffer;source.loop=!!options.loop;
+    const level=(foleyLevels[kind]??.5)*(options.volume??1);
+    gain.gain.value=options.loop?0:level;
+    if(options.loop)gain.gain.setTargetAtTime(level,mixer.currentTime,.4);
+    // Slight texture variation for repeated hand actions, never for alerts or ambience.
+    if(["wood-step","path-step","stir","soap","bead","keys"].includes(kind))source.playbackRate.value=.97+(count%5)*.015;
+    source.connect(gain);
+    if(mixer.createStereoPanner && Number.isFinite(options.pan)){pan=mixer.createStereoPanner();pan.pan.value=Math.max(-.7,Math.min(.7,options.pan));gain.connect(pan);pan.connect(fxBus);}
+    else gain.connect(fxBus);
+    source.onended=()=>handle.disconnect();source.start();
+  });
+  return handle;
+}
+
 function openMixer(){
   if(document.hidden || radioStarted)return;
   const Ctx=window.AudioContext||window.webkitAudioContext;
@@ -20,8 +65,10 @@ function openMixer(){
       mixer=new Ctx();
       scoreBus=mixer.createGain();fxBus=mixer.createGain();
       scoreBus.gain.value=mixGain("music");fxBus.gain.value=mixGain("effects");
-      scoreBus.connect(mixer.destination);fxBus.connect(mixer.destination);
-      phoneAudio=mixer;
+      scoreBus.connect(mixer.destination);
+      const limiter=mixer.createDynamicsCompressor();limiter.threshold.value=-10;limiter.knee.value=8;limiter.ratio.value=6;limiter.attack.value=.003;limiter.release.value=.15;
+      fxBus.connect(limiter);limiter.connect(mixer.destination);
+      phoneAudio=mixer;warmFoley();
     }
     if(mixer.state!=="running")mixer.resume().then(()=>syncSound()).catch(()=>{});
     else syncSound();
@@ -32,7 +79,7 @@ document.addEventListener("click",openMixer,true);
 document.addEventListener("keydown",openMixer,true);
 document.addEventListener("visibilitychange",()=>{
   if(!mixer)return;
-  if(document.hidden)mixer.suspend().catch(()=>{});
+  if(document.hidden){stopFoley();ambientBed(null);silencePhone();mixer.suspend().catch(()=>{});}
   else openMixer();
 });
 function musicLocation(){
@@ -78,12 +125,14 @@ let lastParadeBellDay=0;
 function syncSound(){
   if(radioStarted || !mixer || mixer.state!=="running" || document.hidden)return;
   if(state.bedtimeScene){
+    if(foleyScene!=="bedtime"){stopFoley();ambientBed(null);silencePhone();foleyScene="bedtime";}
     const key=soundPrefs.music?state.bedtimeScene.track:"";
     if(key!==scoreRequest && Date.now()>=retryAfter)changeScore(key);
     ambientBed(state.bedtimeScene.ambient);
     return;
   }
   const room=locationKey()||"home";
+  if(foleyScene!==room){stopFoley();ambientBed(null);foleyScene=room;silencePhone();}
   if(previousRoom && room!==previousRoom){
     if(room==="cookies")gameSound("bakery-door");
     if(room==="grocer")gameSound("grocer-door");
@@ -108,23 +157,8 @@ function syncSound(){
 let ambience=null;
 function ambientBed(kind){
   if(ambience?.kind===kind || !ambience && !kind)return;
-  if(ambience){
-    ambience.gain.gain.setTargetAtTime(0,mixer.currentTime,.18);
-    ambience.source.stop(mixer.currentTime+1);ambience=null;
-  }
-  if(!kind)return;
-  const count=mixer.sampleRate*3,buffer=mixer.createBuffer(1,count,mixer.sampleRate),data=buffer.getChannelData(0);
-  let smooth=0;
-  for(let i=0;i<count;i++){
-    noiseSeed=(Math.imul(noiseSeed,1664525)+1013904223)>>>0;
-    smooth=.965*smooth+.035*(noiseSeed/2147483648-1);
-    data[i]=smooth*(kind==="creek"?1+.3*Math.sin(2*Math.PI*i/count):1);
-  }
-  const source=mixer.createBufferSource(),gain=mixer.createGain(),filter=mixer.createBiquadFilter();
-  filter.type="lowpass";filter.frequency.value=kind==="creek"?1300:3000;
-  source.buffer=buffer;source.loop=true;gain.gain.value=0;gain.gain.setTargetAtTime(kind==="creek"?.55:.33,mixer.currentTime,.3);
-  source.connect(filter);filter.connect(gain);gain.connect(fxBus);source.start();
-  source.onended=()=>{source.disconnect();filter.disconnect();gain.disconnect();};ambience={source,gain,kind};
+  ambience?.voice?.disconnect();ambience=null;
+  if(kind){const voice=playFoley(kind,{loop:true,ambient:true});if(voice)ambience={kind,voice};}
 }
 function tickSound(now){
   if(now-lastAudioTick<180)return;
@@ -138,54 +172,10 @@ function quietForCue(oven=false){
   scoreBus.gain.setTargetAtTime(level,t+(oven?.92:.55),.23);
 }
 function gameSound(kind){
-  if(state.bedtimeScene || !mixer || mixer.state!=="running" || !soundPrefs.effects || document.hidden)return;
-  if(["oven","bakery-door","grocer-door"].includes(kind))quietForCue(kind==="oven");
-  const now=mixer.currentTime;
-  function tone(delay,hz,end,duration,level,wave="sine",cutoff=2200){
-    const o=mixer.createOscillator(),g=mixer.createGain(),filter=mixer.createBiquadFilter(),t=now+delay;
-    o.type=wave;o.frequency.setValueAtTime(hz,t);o.frequency.exponentialRampToValueAtTime(end,t+duration);
-    filter.type="lowpass";filter.frequency.value=cutoff;
-    g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(level,t+.009);
-    g.gain.exponentialRampToValueAtTime(.0001,t+duration);
-    o.connect(filter);filter.connect(g);g.connect(fxBus);o.start(t);o.stop(t+duration+.01);
-    o.onended=()=>{o.disconnect();g.disconnect();filter.disconnect();};
-  }
-  function noise(delay,length,hz,level){
-    const count=Math.ceil(mixer.sampleRate*length),buffer=mixer.createBuffer(1,count,mixer.sampleRate);
-    const data=buffer.getChannelData(0);
-    for(let i=0;i<count;i++){
-      noiseSeed=(Math.imul(noiseSeed,1664525)+1013904223)>>>0;
-      data[i]=(noiseSeed/2147483648-1)*Math.min(1,i/120)*Math.exp(-3*i/count);
-    }
-    const src=mixer.createBufferSource(),filter=mixer.createBiquadFilter(),g=mixer.createGain();
-    filter.type="bandpass";filter.frequency.value=hz;filter.Q.value=.7;g.gain.value=level;
-    src.buffer=buffer;src.connect(filter);filter.connect(g);g.connect(fxBus);src.start(now+delay);
-    src.onended=()=>{src.disconnect();filter.disconnect();g.disconnect();};
-  }
-  function bell(t,hz,gain){tone(t,hz,hz,.58,gain);tone(t,hz*2.68,hz*2.66,.22,gain*.32);}
-  switch(kind){
-    case "bike-clean":bell(0,1046.5,.058);bell(.13,1568,.045);break;
-    case "cycle-bell":bell(0,1860,.055);bell(.19,1860,.04);break;
-    case "bakery-door":bell(0,1180,.13);bell(.12,1568,.08);break;
-    case "grocer-door":noise(.04,.46,710,.17);tone(0,1050,1050,.075,.10);tone(.095,1397,1397,.095,.11);break;
-    case "oven":for(const d of [0,.19,.38])tone(d,1640,1640,.12,.12);break;
-    case "bark":for(const d of [0,.25]){tone(d,410,145,.17,.22,"sawtooth",1100);tone(d+.012,610,230,.12,.08,"triangle");noise(d,.12,1150,.16);}break;
-    case "sale":bell(0,987,.10);bell(.09,1480,.11);break;
-    case "trade":noise(0,.055,780,.11);break;
-    case "bag":noise(0,.14,1800,.11);noise(.13,.09,1100,.08);break;
-    case "ice":bell(0,2050,.065);bell(.07,2470,.045);tone(.14,440,180,.11,.10);break;
-    case "spray":noise(0,.32,2300,.25);break;
-    case "pour":noise(0,.24,1150,.14);tone(.03,510,730,.09,.06);tone(.12,580,810,.09,.05);break;
-    case "bird":tone(0,2150,2930,.13,.032);tone(.18,2700,2060,.12,.027);break;
-    case "cricket":for(const d of [0,.055,.12,.42,.475])tone(d,2900,3020,.035,.013);break;
-    case "wood-step":tone(0,148,85,.075,.042,"triangle");noise(0,.045,750,.037);break;
-    case "path-step":noise(0,.085,1250,.058);break;
-    case "stir":noise(0,.17,740,.18);noise(.15,.16,930,.15);break;
-    case "bead":tone(0,1320,780,.055,.09,"triangle");break;
-    case "keys":for(const d of [0,.07,.115]){noise(d,.038,1250,.18);tone(d,360,200,.04,.06,"triangle");}break;
-    case "paper":noise(0,.19,1700,.23);noise(.11,.12,2700,.12);break;
-    case "tray":tone(0,370,215,.13,.11,"triangle");bell(.035,810,.045);break;
-  }
+  if(kind==="step")kind="path-step";
+  if(!Object.hasOwn(foleyLevels,kind))return null;
+  if(["oven","bakery-door","grocer-door","knock","phone"].includes(kind))quietForCue(kind==="oven");
+  return playFoley(kind);
 }
 function soundSettings(){
   const song=recordings.get(sessionFor(musicLocation()));
@@ -202,7 +192,7 @@ function musicAccent(name){
 }
 function beginRadio(opening=false){
   if(radioStarted)return;
-  radioStarted=Date.now();ambientBed(null);changeScore("");
+  stopFoley();silencePhone();radioStarted=Date.now();ambientBed(null);changeScore("");
   showModal('<h2 id="dialog-title">Town Radio</h2><section class="radio-player"></section><div class="actions"><button id="radio-return" class="primary">Back to game</button><a href="radio.html'+(opening?'#opening':'')+'" target="_blank" rel="noopener">Standalone player</a></div>');
   radioPlayer=mountRadio(byId("modal-content").querySelector(".radio-player"),{opening,volume:mixGain("music")});radioPlayer.play();
 }

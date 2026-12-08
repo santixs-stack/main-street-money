@@ -260,7 +260,7 @@ document.addEventListener("click",event=>{
   }
   if(step===0 && key==="pump"){
     p.bucketPumps=(p.bucketPumps??0)+1;
-    if(p.bucketPumps<3){gameSound("spray");save();bikeWindow(p,step);return;}
+    if(p.bucketPumps<3){gameSound("bucket");save();bikeWindow(p,step);return;}
     delete p.bucketPumps;delete p.spots;
     delete p.rinsed;
   }else if(step===1 && /^(soap|rinse)[0-2]$/.test(key)){
@@ -271,7 +271,7 @@ document.addEventListener("click",event=>{
     p[field]=(p[field]??0)|bit;
     const justCleaned=rinse && p.rinsed===7;
     save();bikeWindow(p,step,justCleaned);
-    gameSound(justCleaned?"bike-clean":rinse?"spray":"stir");return;
+    gameSound(justCleaned?"bike-clean":rinse?"spray":"soap");return;
   }else if(step===1 && key==="ready" && p.rinsed===7){
     delete p.rinsed;delete p.spots;
   }else if(step!==2 || key!=="return")return;

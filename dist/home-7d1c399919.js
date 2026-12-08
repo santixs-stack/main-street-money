@@ -55,7 +55,7 @@ document.addEventListener("click",event=>{
 });
 let lunchCookedAt=-Infinity;
 function finishLunch(food){
-  if(food==="cooked"){lunchCookedAt=Date.now();gameSound("stir");}
+  if(food==="cooked"){lunchCookedAt=Date.now();gameSound("cook");}
   state.foodToday=food;
   const job=state.lunchStop?.day===state.day ? state.lunchStop.id : state.day<=2 ? "cookies" : null;
   const atEquipment=state.lunchStop?.day===state.day && state.lunchStop.equipment;
@@ -107,14 +107,14 @@ function doorstepHint(id){
 }
 function answerFrontDoor(visitor){
   if(visitor==="lunch"){
-    state.courierInside=true;save();openTown();
+    gameSound("door");state.courierInside=true;save();openTown();
     npc("Lunch delivery","Jo · courier","Thanks for letting me in! Here’s the lunch you ordered.",actionButton("Take my lunch","receive-lunch"));return;
   }
   const p=state.plans[visitor];
   jobsite=visitor;const t=p.till;
   if(p.admittedOrder===t.orders && p.parcelOrder===t.orders){finishOrder(visitor,true);return;}
   const first=p.admittedOrder!==t.orders;
-  if(first){p.admittedOrder=t.orders;p.greetedAt=Date.now();save();}
+  if(first){gameSound("door");p.admittedOrder=t.orders;p.greetedAt=Date.now();save();}
   openTown();
   if(waitingAfterSellout(visitor)){stationAction({id:"station2"});return;}
   if(!first)announce(doorstepHint(visitor));
@@ -143,6 +143,7 @@ function homeVisit(place){
   if(place.id==="bed"){confirmSleep();return;}
   if(food==="cooked"||food==="delivered"){announce(mealMessage());return;}
   if(place.id==="fridge" && !food){
+    gameSound("fridge");
     npc("What’s for lunch?","Apartment kitchen","Cook rice and vegetables from the weekly groceries. You pay $0 extra and have time for one business shift. Ordering lunch costs $7 and leaves time for two shifts.",
       '<div class="lunch-prep"><img src="sprites/lunch-ingredients-v1.png" alt="Rice and vegetables in a wicker basket"></div>'+actionButton("Take ingredients","get-food"));return;
   }

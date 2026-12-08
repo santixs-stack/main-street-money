@@ -153,12 +153,7 @@ function soundDoorKnock(visitor){
   const key=[state.day,visitor,state.plans[visitor]?.till?.orders].join("/");
   if(key===lastDoorKnock)return;
   lastDoorKnock=key;quietForCue();
-  for(const delay of [0,.16,.37]){
-    const start=phoneAudio.currentTime+delay,gain=phoneAudio.createGain(),tone=phoneAudio.createOscillator();
-    tone.type="triangle";tone.frequency.value=134;gain.gain.setValueAtTime(.16,start);gain.gain.linearRampToValueAtTime(0,start+.08);
-    tone.connect(gain);gain.connect(fxBus||phoneAudio.destination);tone.start(start);tone.stop(start+.08);
-    tone.onended=()=>{tone.disconnect();gain.disconnect();};
-  }
+  gameSound("knock");
 }
 function silencePhone(){
   if(phoneRinger){phoneRinger.disconnect();phoneRinger=null;}
@@ -173,21 +168,7 @@ function ringForPickup(){
   silencePhone();quietForCue();
   const phone=homeSpots.find(spot=>spot.id==="phone");
   const distance=Math.hypot(avatar.x-phone.x,avatar.y-phone.y);
-  const bus=audio.createGain();phoneRinger=bus;
-  bus.gain.value=.62/(1+distance/540);bus.connect(fxBus||audio.destination);
-  // Alternating strikes on the two bells inside the telephone.
-  for(let strike=0;strike<10;strike++){
-    const t=now+Math.floor(strike/5)*.47+(strike%5)*.055;
-    const fundamental=strike%2?1268:1042;
-    for(const [ratio,level] of [[1,.11],[2.73,.038],[4.12,.013]]){
-      const tone=audio.createOscillator(),envelope=audio.createGain();
-      tone.frequency.value=fundamental*ratio;
-      envelope.gain.setValueAtTime(0,t);envelope.gain.linearRampToValueAtTime(level,t+.003);
-      envelope.gain.exponentialRampToValueAtTime(.0001,t+.12);
-      tone.connect(envelope);envelope.connect(bus);tone.start(t);tone.stop(t+.13);
-      tone.onended=()=>{tone.disconnect();envelope.disconnect();};
-    }
-  }
+  phoneRinger=playFoley("phone",{volume:1/(1+distance/540),pan:(phone.x-avatar.x)/600});
 }
 function answerOrder(id){
   const p=state.plans[id];if(!p||!homeShift(id)||p.staff!=="owner")return;
