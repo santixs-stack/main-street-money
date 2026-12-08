@@ -102,10 +102,10 @@ assert.equal(state.jobsToday.cookies.till.gifts,1);assert.equal(state.jobsToday.
 stationAction({id:"station2"});assert.equal(state.cash,cash+3000);assert.equal(skillLevel("baking"),1);
 clickD({},"town-bed");assert.equal(state.log[0].businesses.length,0);assert(state.log[0].townActions.some(a=>a.amount===3000));
 state=load();assert.equal(skillLevel("baking"),1);clickD({},"license-cookies");clickD({},"kit-cookies");assert(setupDue("cookies"));visit({id:"box-cookies"});assert(!setupDue("cookies"));const paid=state.cash;clickD({},"kit-cookies");assert.equal(state.cash,paid);
-state.foodToday="cooked";clickD({},"lesson-web");assert(screen.includes("study-shift"));byId("skip-study").onclick();assert(screen.includes("data-study-answer"));assert.equal(ownerCount(),1);clickD({studyAnswer:"no"});assert.equal(skillLevel("web"),0);
-state=load();clickD({studyAnswer:"yes"});assert.equal(skillLevel("web"),1);assert(!skilled("web"));
+state.foodToday="cooked";clickD({},"lesson-web");assert(!screen.includes("study-shift"));assert(screen.includes("data-study-answer"));assert.equal(ownerCount(),1);clickD({studyAnswer:"no"});assert(screen.includes("Try again"));assert(!screen.includes("study-shift"));assert.equal(skillLevel("web"),0);
+state=load();clickD({studyAnswer:"yes"});assert(screen.includes("study-shift"));byId("skip-study").onclick();assert.equal(skillLevel("web"),1);assert(!skilled("web"));
 closeDay();assert.equal(state.log[0].businesses[0].equipment,7800);assert.equal(state.log[0].businesses[0].profit,-9300);
-state.foodToday="cooked";clickD({},"lesson-web");clickD({studyAnswer:"yes"});assert(skilled("web"));assert.equal(bookingFee("cookies"),businesses.cookies.fixed);
+state.foodToday="cooked";clickD({},"lesson-web");clickD({studyAnswer:"yes"});assert(screen.includes("study-shift"));byId("skip-study").onclick();assert(skilled("web"));assert.equal(bookingFee("cookies"),businesses.cookies.fixed);
 log("Paid employment, training, shift caps, startup expense and save recovery passed.");
 `,env);
 
@@ -200,7 +200,7 @@ log("Station mistakes, retries, clean spots, bead patterns and waste accounting 
 vm.runInContext(`
 state=newRun();resetAvatar();recordPrices();state.licenses={cookies:true};
 clickD({},"home-bakery");assert(screen.includes("Study Baking Basics"));assert(!screen.includes("Buy business license"));
-clickD({},"lesson-baking");clickD({studyAnswer:"yes"});assert(screen.includes("Buy mixer and trays"));
+clickD({},"lesson-baking");clickD({studyAnswer:"yes"});assert(screen.includes("study-shift"));byId("skip-study").onclick();assert(screen.includes("Buy mixer and trays"));
 clickD({},"kit-cookies");assert(screen.includes("Walk to the equipment box"));visit(boxes()[0]);
 assert(screen.includes("shifts are full"));closeDay();clickD({},"wake-note");tab="town";state.foodToday="cooked";resetAvatar();
 const idle=installedGear().find(p=>p.id==="gear-cookies");
@@ -242,7 +242,7 @@ log("Licensed first-time owner reached home orders; table, oven, phone and wish 
 vm.runInContext(`
 state=newRun();resetAvatar();recordPrices();visit(computerDesk);assert(screen.includes("Study a skill"));
 homeVisit({id:"phone"});assert(!screen.includes("Work and study"));state.day=2;state.licenses={cookies:true};finishLunch("delivered");
-assert(screen.includes("My home bakery"));clickD({},"desk-baking");assert.equal(avatar.place.id,"computer");visit(avatar.place);assert(screen.includes("Study at home"));clickD({},"lesson-baking");clickD({studyAnswer:"yes"});assert(screen.includes("Buy mixer and trays"));
+assert(screen.includes("My home bakery"));clickD({},"desk-baking");assert.equal(avatar.place.id,"computer");visit(avatar.place);assert(screen.includes("Study at home"));clickD({},"lesson-baking");clickD({studyAnswer:"yes"});assert(screen.includes("study-shift"));byId("skip-study").onclick();assert(screen.includes("Buy mixer and trays"));
 state.opened.design=true;state.licenses.design=true;selectBusiness("design");clickD({book:"design"});
 assert(deskShift());visit(computerDesk);assert(screen.includes("Take the brief"));clickD({review:"yes"});assert.equal(state.work.design,1);
 log("Day 2 bakery guidance, computer lessons, desk work and phone separation passed.");
