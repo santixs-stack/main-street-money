@@ -98,7 +98,7 @@ function dogTrailAction(p,key){
   if(key==="trail" && walk.point<4 && (walk.point!==2 || walk.sniffs===7) && (walk.point!==3 || walk.cleaned)){
     walk.point++;walk.position=route[walk.point];gameSound("step");
   }else if(/^sniff[012]$/.test(key) && walk.point===2){
-    const spot=Number(key.slice(-1));walk.sniffs|=1<<spot;
+    const spot=Number(key.slice(-1));walk.sniffs|=1<<spot;gameSound("sniff");
     const [x,y]=dogScentSpots[spot];walk.position=[x-2,y+8];
   }else if(key==="scoop" && walk.point===3){walk.cleaned=true;gameSound("bag");}
   else if(key==="finishTrail" && walk.point===4){
@@ -135,16 +135,16 @@ function pourGame(p){
   npc("Pour the order",customerLook("lemonade",p,p.till.orders),"Hold to pour. Release at the line. You can top up a short pour. Cups filled: "+(p.cups??0)+" of "+qty+".",
     '<div class="pour-scene"><img class="pour-pitcher" src="sprites/lemon-pitcher-full-v1.png" alt=""><div class="pour-stream"></div><div class="pour-glass"><div class="pour-liquid"><div id="juice"></div></div><span>Fill line</span></div></div><button class="primary" id="pour-control">Hold to pour</button>');
   const btn=byId("pour-control");if(!btn?.isConnected)return;
-  let start=null,frame;
+  let start=null,frame,pourVoice;
   const level=()=>Math.min(125,(p.fill??0)+(start===null?0:(performance.now()-start)/19));
   function paint(){const juice=byId("juice");juice.style.setProperty("--surface",(88-level()*.60)+"%");juice.closest(".pour-scene").classList.toggle("pouring",start!==null);if(start!==null && btn.isConnected)frame=requestAnimationFrame(paint);}
-  function down(){if(start===null){gameSound("pour");start=performance.now();paint();}}
+  function down(){if(start===null){pourVoice=gameSound("pour");start=performance.now();paint();}}
   function up(){
-    if(start===null)return;const amount=level();start=null;cancelAnimationFrame(frame);
+    if(start===null)return;pourVoice?.disconnect();const amount=level();start=null;cancelAnimationFrame(frame);
     finishPour(p,amount);
   }
   btn.onpointerdown=e=>{btn.setPointerCapture(e.pointerId);down();};btn.onpointerup=up;btn.onpointercancel=up;
-  btn.onkeydown=e=>{if([" ","Enter"].includes(e.key)){e.preventDefault();down();}};btn.onkeyup=e=>{if([" ","Enter"].includes(e.key)){e.preventDefault();up();}};btn.onblur=()=>{if(start!==null){p.fill=level();start=null;cancelAnimationFrame(frame);save();}};paint();
+  btn.onkeydown=e=>{if([" ","Enter"].includes(e.key)){e.preventDefault();down();}};btn.onkeyup=e=>{if([" ","Enter"].includes(e.key)){e.preventDefault();up();}};btn.onblur=()=>{pourVoice?.disconnect();if(start!==null){p.fill=level();start=null;cancelAnimationFrame(frame);save();}};paint();
 }
 function finishPour(p,amount){
   if(amount<94){p.fill=amount;save();pourGame(p);announce("A little short. Top it up.");return;}

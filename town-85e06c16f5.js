@@ -140,7 +140,7 @@ function stationAction(place) {
   if(id==="dogs" && step===1 && !state.plans.dogs.parkStop){
     leashGame(state.plans.dogs);return;
   }
-  if(step===0)gameSound("bark");
+  if(step===0)gameSound("leash");
   state.work[id]=step+1;
   save();render();
   announce(["Leash clipped. Take "+dogName()+" across the creek bridge.",dogName()+" had a drink. Return to the owner’s porch."][step]);

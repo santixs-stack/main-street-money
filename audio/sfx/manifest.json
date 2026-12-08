@@ -1,0 +1,335 @@
+[
+  {
+    "cue": "phone",
+    "file": "phone.wav",
+    "source": "An_incoming_househol_#1-1796693992971.wav",
+    "provider": "ElevenLabs Sound Effects v3",
+    "seconds": 1.512,
+    "peakDb": -10.3,
+    "loop": false
+  },
+  {
+    "cue": "bakery-door",
+    "file": "bakery-door.wav",
+    "source": "A_cozy_neighborhood__#1-1796693992975.wav",
+    "provider": "ElevenLabs Sound Effects v3",
+    "seconds": 1.204,
+    "peakDb": -7.5,
+    "loop": false
+  },
+  {
+    "cue": "bark",
+    "file": "bark.wav",
+    "source": "One_friendly_medium__#3-1796694058142.wav",
+    "provider": "ElevenLabs Sound Effects v3",
+    "seconds": 1.107,
+    "peakDb": -7.5,
+    "loop": false
+  },
+  {
+    "cue": "stir",
+    "file": "stir.wav",
+    "source": "Soft_natural_foley_o_#1-1796694074919.wav",
+    "provider": "ElevenLabs Sound Effects v3",
+    "seconds": 0.756,
+    "peakDb": -7.5,
+    "loop": false
+  },
+  {
+    "cue": "ice",
+    "file": "ice.wav",
+    "source": "Several_ice_cubes_dr_#1-1796694087235.wav",
+    "provider": "ElevenLabs Sound Effects v3",
+    "seconds": 0.617,
+    "peakDb": -7.5,
+    "loop": false
+  },
+  {
+    "cue": "spray",
+    "file": "spray.wav",
+    "source": "A_short_gentle_garde_#1-1796694089785.wav",
+    "provider": "ElevenLabs Sound Effects v3",
+    "seconds": 1.379,
+    "peakDb": -8.5,
+    "loop": false
+  },
+  {
+    "cue": "pour",
+    "file": "pour.wav",
+    "source": "Lemonade_poured_from_#1-1796694092731.wav",
+    "provider": "ElevenLabs Sound Effects v3",
+    "seconds": 0.839,
+    "peakDb": -7.5,
+    "loop": false
+  },
+  {
+    "cue": "bag",
+    "file": "bag.wav",
+    "source": "A_small_brown_paper__#1-1796694094664.wav",
+    "provider": "ElevenLabs Sound Effects v3",
+    "seconds": 0.748,
+    "peakDb": -7.5,
+    "loop": false
+  },
+  {
+    "cue": "oven",
+    "file": "oven.wav",
+    "source": "A_real_kitchen_oven__#1-1796694101018.wav",
+    "provider": "ElevenLabs Sound Effects v3",
+    "seconds": 0.638,
+    "peakDb": -7.5,
+    "loop": false
+  },
+  {
+    "cue": "grocer-door",
+    "file": "grocer-door.wav",
+    "source": "Automatic_grocery_st_#1-1796694103056.wav",
+    "provider": "ElevenLabs Sound Effects v3",
+    "seconds": 1.175,
+    "peakDb": -7.5,
+    "loop": false
+  },
+  {
+    "cue": "knock",
+    "file": "knock.wav",
+    "source": "Three_friendly_knuck_#1-1796694105614.wav",
+    "provider": "ElevenLabs Sound Effects v3",
+    "seconds": 0.773,
+    "peakDb": -7.5,
+    "loop": false
+  },
+  {
+    "cue": "tray",
+    "file": "tray.wav",
+    "source": "One_metal_baking_tra_#1-1796694107884.wav",
+    "provider": "ElevenLabs Sound Effects v3",
+    "seconds": 0.456,
+    "peakDb": -7.5,
+    "loop": false
+  },
+  {
+    "cue": "keys",
+    "file": "keys.wav",
+    "source": "A_short_burst_of_thr_#1-1796694110097.wav",
+    "provider": "ElevenLabs Sound Effects v3",
+    "seconds": 0.37,
+    "peakDb": -7.5,
+    "loop": false
+  },
+  {
+    "cue": "wood-step",
+    "file": "wood-step.wav",
+    "source": "One_soft_sneaker_foo_#1-1796694117278.wav",
+    "provider": "ElevenLabs Sound Effects v3",
+    "seconds": 0.441,
+    "peakDb": -7.5,
+    "loop": false
+  },
+  {
+    "cue": "path-step",
+    "file": "path-step.wav",
+    "source": "One_soft_sneaker_foo_#1-1796694119321.wav",
+    "provider": "ElevenLabs Sound Effects v3",
+    "seconds": 0.449,
+    "peakDb": -7.5,
+    "loop": false
+  },
+  {
+    "cue": "bike-clean",
+    "file": "bike-clean.wav",
+    "source": "A_tiny_delightful_cl_#1-1796694121388.wav",
+    "provider": "ElevenLabs Sound Effects v3",
+    "seconds": 0.708,
+    "peakDb": -7.5,
+    "loop": false
+  },
+  {
+    "cue": "sale",
+    "file": "sale.wav",
+    "source": "A_few_real_coins_gen_#1-1796694123784.wav",
+    "provider": "ElevenLabs Sound Effects v3",
+    "seconds": 0.579,
+    "peakDb": -10.3,
+    "loop": false
+  },
+  {
+    "cue": "cycle-bell",
+    "file": "cycle-bell.wav",
+    "source": "One_gentle_real_bicy_#1-1796694129275.wav",
+    "provider": "ElevenLabs Sound Effects v3",
+    "seconds": 0.768,
+    "peakDb": -7.5,
+    "loop": false
+  },
+  {
+    "cue": "paper",
+    "file": "paper.wav",
+    "source": "A_newspaper_page_gen_#1-1796694155338.wav",
+    "provider": "ElevenLabs Sound Effects v3",
+    "seconds": 0.595,
+    "peakDb": -7.5,
+    "loop": false
+  },
+  {
+    "cue": "bead",
+    "file": "bead.wav",
+    "source": "Three_tiny_wooden_cr_#1-1796694156699.wav",
+    "provider": "ElevenLabs Sound Effects v3",
+    "seconds": 0.396,
+    "peakDb": -7.5,
+    "loop": false
+  },
+  {
+    "cue": "soap",
+    "file": "soap.wav",
+    "source": "A_wet_soft_sponge_ge_#1-1796694159255.wav",
+    "provider": "ElevenLabs Sound Effects v3",
+    "seconds": 0.889,
+    "peakDb": -7.5,
+    "loop": false
+  },
+  {
+    "cue": "bucket",
+    "file": "bucket.wav",
+    "source": "A_hand_water_pump_gi_#1-1796694161028.wav",
+    "provider": "ElevenLabs Sound Effects v3",
+    "seconds": 0.771,
+    "peakDb": -7.5,
+    "loop": false
+  },
+  {
+    "cue": "squeeze",
+    "file": "squeeze.wav",
+    "source": "Half_a_juicy_lemon_p_#1-1796694163023.wav",
+    "provider": "ElevenLabs Sound Effects v3",
+    "seconds": 0.611,
+    "peakDb": -7.5,
+    "loop": false
+  },
+  {
+    "cue": "bird",
+    "file": "bird.wav",
+    "source": "A_small_garden_sparr_#1-1796694189348.wav",
+    "provider": "ElevenLabs Sound Effects v3",
+    "seconds": 0.527,
+    "peakDb": -7.5,
+    "loop": false
+  },
+  {
+    "cue": "cricket",
+    "file": "cricket.wav",
+    "source": "Quiet_natural_nightt_#1-1796694191159.wav",
+    "provider": "ElevenLabs Sound Effects v3",
+    "seconds": 1.976,
+    "peakDb": -9.3,
+    "loop": false
+  },
+  {
+    "cue": "rain",
+    "file": "rain.wav",
+    "source": "Steady_soft_rain_pat_#1-1796694193328.wav",
+    "provider": "ElevenLabs Sound Effects v3",
+    "seconds": 7.6,
+    "peakDb": -7.5,
+    "loop": true
+  },
+  {
+    "cue": "creek",
+    "file": "creek.wav",
+    "source": "A_small_shallow_park_#1-1796694195837.wav",
+    "provider": "ElevenLabs Sound Effects v3",
+    "seconds": 7.6,
+    "peakDb": -7.5,
+    "loop": true
+  },
+  {
+    "cue": "trade",
+    "file": "trade.wav",
+    "source": "A_tiny_restrained_tr_#1-1796694240402.wav",
+    "provider": "ElevenLabs Sound Effects v3",
+    "seconds": 0.354,
+    "peakDb": -7.5,
+    "loop": false
+  },
+  {
+    "cue": "door",
+    "file": "door.wav",
+    "source": "A_wooden_apartment_d_#1-1796694242804.wav",
+    "provider": "ElevenLabs Sound Effects v3",
+    "seconds": 0.468,
+    "peakDb": -7.5,
+    "loop": false
+  },
+  {
+    "cue": "fridge",
+    "file": "fridge.wav",
+    "source": "A_refrigerator_door__#1-1796694245065.wav",
+    "provider": "ElevenLabs Sound Effects v3",
+    "seconds": 0.6,
+    "peakDb": -7.5,
+    "loop": false
+  },
+  {
+    "cue": "leash",
+    "file": "leash.wav",
+    "source": "A_small_metal_dog_le_#1-1796694246790.wav",
+    "provider": "ElevenLabs Sound Effects v3",
+    "seconds": 0.399,
+    "peakDb": -7.5,
+    "loop": false
+  },
+  {
+    "cue": "sniff",
+    "file": "sniff.wav",
+    "source": "A_small_happy_dog_sn_#1-1796694248784.wav",
+    "provider": "ElevenLabs Sound Effects v3",
+    "seconds": 0.448,
+    "peakDb": -7.5,
+    "loop": false
+  },
+  {
+    "cue": "wood-step-2",
+    "file": "wood-step-2.wav",
+    "source": "One_soft_sneaker_foo_#3-1796694117279.wav",
+    "provider": "ElevenLabs Sound Effects v3",
+    "seconds": 0.486,
+    "peakDb": -7.8,
+    "loop": false
+  },
+  {
+    "cue": "path-step-2",
+    "file": "path-step-2.wav",
+    "source": "One_soft_sneaker_foo_#3-1796694119322.wav",
+    "provider": "ElevenLabs Sound Effects v3",
+    "seconds": 0.427,
+    "peakDb": -7.5,
+    "loop": false
+  },
+  {
+    "cue": "soil",
+    "file": "soil.wav",
+    "source": "A_small_gardening_tr_#1-1796694524370.wav",
+    "provider": "ElevenLabs Sound Effects v3",
+    "seconds": 0.719,
+    "peakDb": -7.5,
+    "loop": false
+  },
+  {
+    "cue": "cook",
+    "file": "cook.wav",
+    "source": "A_short_gentle_sizzl_#1-1796694524373.wav",
+    "provider": "ElevenLabs Sound Effects v3",
+    "seconds": 1.345,
+    "peakDb": -7.5,
+    "loop": false
+  },
+  {
+    "cue": "rake",
+    "file": "rake.wav",
+    "source": "One_gentle_rake_stro_#1-1796694524376.wav",
+    "provider": "ElevenLabs Sound Effects v3",
+    "seconds": 0.907,
+    "peakDb": -7.5,
+    "loop": false
+  }
+]

@@ -63,9 +63,14 @@ function animateJob(id,step,action='work'){
   jobAnimation={id,step,action,at:Date.now()};
   if(action==="handoff")return;
   if(id==="cookies")gameSound(step===0?"stir":"tray");
-  else if(id==="lemonade" && step===1)gameSound("ice");
+  else if(id==="lemonade")gameSound(step===0?"squeeze":step===1?"ice":"tray");
   else if(["web","design","devices"].includes(id))gameSound("keys");
-  else if(id==="bike" && step===0)gameSound("spray");
+  else if(id==="bike" && step===0)gameSound("bucket");
+  else if(id==="plants")gameSound(step===0?"soil":step===1?"pour":"bag");
+  else if(id==="yard")gameSound(step===1?"rake":"bag");
+  else if(id==="car")gameSound(step===1?"soap":"spray");
+  else if(id==="shoes")gameSound(step===0?"soap":step===1?"bead":"bag");
+  else if(id==="crafts")gameSound(step===0?"bead":"bag");
 }
 function stationFeedback(ctx){
   if(!jobAnimation || jobAnimation.id!==jobsite || jobsite==='cookies')return;
