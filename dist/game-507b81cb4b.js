@@ -310,6 +310,7 @@ const canHire = () => state.ownerShifts >= HIRE_SHIFTS && state.cash >= HIRE_CAS
 const shiftReady = (id, plan) => plan.staff === "machine" || plan.staff === "worker" || (state.work[id] ?? 0) >= 3;
 
 function closeDay() {
+  pendingSleepSound=true;
   state.bedtimeScene={day:state.day,weather:weatherFor(state.day).name,light:daylightProgress(),track:scoreRequest||sessionFor(musicLocation()),ambient:ambience?.kind??null};
   // Settle actual costs even if a saved estimate exceeds the wallet.
   const slot = (state.day - 1) % events.length;

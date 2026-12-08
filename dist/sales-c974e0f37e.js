@@ -87,7 +87,7 @@ function finishOrder(id,atDoor=false){
   let count=orderSize(id,plan);
   if(count<=0)return;
   if(homeShift(id)){
-    if(!atDoor){plan.parcelOrder=t.orders;save();openTown();return;}
+    if(!atDoor){gameSound("bag");plan.parcelOrder=t.orders;save();openTown();return;}
     if(!inApartment() || plan.parcelOrder!==t.orders)return;
     delete plan.parcelOrder;delete plan.greetedAt;
   }

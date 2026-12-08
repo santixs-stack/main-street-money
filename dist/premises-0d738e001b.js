@@ -60,7 +60,7 @@ function homeTableMenu(){
 function homeBusiness(id,unitPrice=shopPrice(id)){
   if(!insideHome || !premises[id] || tier(id)!==1)return;
   if(kitchenConflict(id)){kitchenCupboard();return;}
-  if(ownsKitchenTool(id) && !counterTool()){state.counterTool=id;save();}
+  if(ownsKitchenTool(id) && !counterTool()){gameSound("cupboard");state.counterTool=id;save();}
   const p=state.plans[id],b=businesses[id],details=homeShopDetails[id];
   const btn=(label,key,disabled=false)=>actionButton(label,key,disabled);
   let line="",actions="";
@@ -170,6 +170,7 @@ function ringForPickup(){
   const distance=Math.hypot(avatar.x-phone.x,avatar.y-phone.y);
   phoneRinger=playFoley("phone",{volume:1/(1+distance/540),pan:(phone.x-avatar.x)/600});
 }
+let lastCallerPlan,lastCallerOrder;
 function answerOrder(id){
   const p=state.plans[id];if(!p||!homeShift(id)||p.staff!=="owner")return;
   if(id==="cookies" && !cookieTrayOnCounter(p)){announce(p.till?"Finish baking and set the tray on the pickup counter first.":"Choose your batch at the mixing table first.");return;}
@@ -178,6 +179,9 @@ function answerOrder(id){
   if(!qty || state.work[id]===3){announce("No more calls today.");return;}
   const who=shoppers[n%shoppers.length];
   silencePhone();
+  if(p.phoneOrder!==n && (lastCallerPlan!==p || lastCallerOrder!==n)){
+    lastCallerPlan=p;lastCallerOrder=n;playFoley("customer-voice");
+  }
   npc("Pickup order",who+" · on the phone","Can I pick up "+qty+" "+businesses[id].unit+" at your door? I’ll pay "+money(p.price*qty)+" when I get there.",
     p.phoneOrder===n?"":'<button class="primary" data-take-order="'+id+'">Accept pickup order</button>');
 }
@@ -209,7 +213,7 @@ document.addEventListener("click",e=>{
     const tool=counterTool();if(!tool)return;
     const p=state.plans[tool];
     if(p?.staff==="owner" && (state.work[tool]!==3 || waitingAfterSellout(tool)))return;
-    state.counterTool=null;if(jobsite===tool)jobsite=null;save();openTown();kitchenCupboard();return;
+    gameSound("cupboard");state.counterTool=null;if(jobsite===tool)jobsite=null;save();openTown();kitchenCupboard();return;
   }
   if(inApartment() && b.id.startsWith("equip-") && !counterTool() && ownsKitchenTool(id)){
     state.counterTool=id;save();openTown();homeBusiness(id);return;
@@ -217,7 +221,7 @@ document.addEventListener("click",e=>{
   if(inApartment() && b.id?.startsWith("table-") && homeShopDetails[id]){homeBusiness(id);return;}
   if(b.id==="home-bakery"){homeBusiness("cookies");return;}
   if(b.id?.startsWith("license-") && insideHome && permitDue(id) && spendable()>=permitFee){
-    (state.licenses??={})[id]=true;(state.permitsToday??={})[id]=permitFee;state.cash-=permitFee;save();if(premises[id] && tier(id)===1){openTown();homeBusiness(id);return;}openTownTab("business",id);announce("Business license issued.");return;
+    gameSound("trade");(state.licenses??={})[id]=true;(state.permitsToday??={})[id]=permitFee;state.cash-=permitFee;save();if(premises[id] && tier(id)===1){openTown();homeBusiness(id);return;}openTownTab("business",id);announce("Business license issued.");return;
   }
   if(b.id?.startsWith("unpack-") && setupDue(id)){
     resetAvatar();openTown();const box=boxes().find(p=>p.id==="box-"+id);walkTo(box.x,box.y,box);return;

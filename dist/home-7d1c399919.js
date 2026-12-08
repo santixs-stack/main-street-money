@@ -88,7 +88,7 @@ function doorPickup(id){
 }
 function doorVisitor(){
   if(!insideHome || extraRoom)return null;
-  if(state.foodToday==="ordered")return "lunch";
+  if(state.foodToday==="ordered" && Date.now()>=(state.lunchCallUntil||0))return "lunch";
   return Object.keys(premises).find(doorPickup);
 }
 function waitingAtDoor(){
@@ -122,6 +122,7 @@ function answerFrontDoor(visitor){
 function homeVisit(place){
   if(place.id==="packing"){homeTableMenu();return;}
   if(place.id==="computer"){
+    if(state.computerBootDay!==state.day){state.computerBootDay=state.day;gameSound("computer-start");save();}
     if(place.studyBaking && !skilled("cookies")){studyMenu();return;}
     planner();return;
   }

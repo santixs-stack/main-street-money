@@ -4,7 +4,7 @@ const fs=require("fs"),vm=require("vm"),assert=require("node:assert/strict");
 const buttons=[],els={},storage=new Map();let now=0,seed=1;const math=Object.create(Math);math.random=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/2**32);
 const el=id=>els[id]??=( {addEventListener(){},focus(){},close(){this.open=false},getContext(){return new Proxy({},{get:()=>()=>{}})}});
 const doc={getElementById:el,querySelector:()=>el("q"),addEventListener(n,f){if(n==="click")buttons.push(f)}};
-const env=vm.createContext({document:doc,window:el("window"),Math:math,Date:class extends Date{static now(){return now}},assert,log:console.log,seedIt:n=>seed=n,stepTime:()=>now+=4000,localStorage:{setItem:(k,v)=>storage.set(k,v),getItem:k=>storage.get(k)},clickD:(dataset,id='')=>{const b={dataset,id,closest:s=>s==="button"?b:null};buttons.forEach(f=>f({target:b}));}});
+const env=vm.createContext({fetch:async()=>({ok:false}),setTimeout,clearTimeout,document:doc,window:el("window"),Math:math,Date:class extends Date{static now(){return now}},assert,log:console.log,seedIt:n=>seed=n,stepTime:()=>now+=4000,localStorage:{setItem:(k,v)=>storage.set(k,v),getItem:k=>storage.get(k)},clickD:(dataset,id='')=>{const b={dataset,id,closest:s=>s==="button"?b:null};buttons.forEach(f=>f({target:b}));}});
 for(const [,f] of fs.readFileSync("index.html","utf8").matchAll(/src="([^"]+)" defer/g))vm.runInContext(fs.readFileSync(f,"utf8").replace(/startGame\(\);\s*resumeDay\(\);\s*$/,''),env);
 vm.runInContext(`
 let screen;render=()=>{};openTown=()=>byId("modal").close();showModal=s=>{screen=s;byId("modal").open=true};npc=(a,b,c,d)=>showModal(a+c+d);announce=()=>{};
@@ -102,7 +102,7 @@ assert.equal(state.jobsToday.cookies.till.gifts,1);assert.equal(state.jobsToday.
 stationAction({id:"station2"});assert.equal(state.cash,cash+3000);assert.equal(skillLevel("baking"),1);
 clickD({},"town-bed");assert.equal(state.log[0].businesses.length,0);assert(state.log[0].townActions.some(a=>a.amount===3000));
 state=load();assert.equal(skillLevel("baking"),1);clickD({},"license-cookies");clickD({},"kit-cookies");assert(setupDue("cookies"));visit({id:"box-cookies"});assert(!setupDue("cookies"));const paid=state.cash;clickD({},"kit-cookies");assert.equal(state.cash,paid);
-state.foodToday="cooked";clickD({},"lesson-web");assert.equal(ownerCount(),1);clickD({studyAnswer:"no"});assert.equal(skillLevel("web"),0);
+state.foodToday="cooked";clickD({},"lesson-web");assert(screen.includes("study-shift"));byId("skip-study").onclick();assert(screen.includes("data-study-answer"));assert.equal(ownerCount(),1);clickD({studyAnswer:"no"});assert.equal(skillLevel("web"),0);
 state=load();clickD({studyAnswer:"yes"});assert.equal(skillLevel("web"),1);assert(!skilled("web"));
 closeDay();assert.equal(state.log[0].businesses[0].equipment,7800);assert.equal(state.log[0].businesses[0].profit,-9300);
 state.foodToday="cooked";clickD({},"lesson-web");clickD({studyAnswer:"yes"});assert(skilled("web"));assert.equal(bookingFee("cookies"),businesses.cookies.fixed);
@@ -215,11 +215,11 @@ assert(!pendingPickup("cookies"));clickD({takeOrder:"cookies"});assert.equal(sta
 visit(table);assert(screen.includes("How much will you make"));clickD({stockSize:"6"});
 visit({id:"station1"});stepTime();clickD({mini:"pull"});assert(!pendingPickup("cookies"));
 visit({id:"station2"});assert(pendingPickup("cookies"));
-let tones=0,stops=0;const originalFoley=playFoley;
-playFoley=kind=>{assert.equal(kind,"phone");tones++;return {disconnect(){stops++;}};};
+let voices=0,tones=0,stops=0;const originalFoley=playFoley;
+playFoley=kind=>{if(kind==="customer-voice"){assert.equal(stops,2);voices++;return;}assert.equal(kind,"phone");tones++;return {disconnect(){stops++;}};};
 phoneAudio={state:"running",currentTime:1};
 ringForPickup();ringForPickup();assert.equal(tones,1);phoneAudio.currentTime+=6;ringForPickup();assert.equal(tones,2);assert.equal(stops,1);
-visit({id:"phone"});assert(screen.includes("Accept pickup order"));assert.equal(phoneRinger,null);assert.equal(stops,2);playFoley=originalFoley;clickD({takeOrder:"cookies"});assert(!pendingPickup("cookies"));
+visit({id:"phone"});assert(screen.includes("Accept pickup order"));assert.equal(phoneRinger,null);assert.equal(stops,2);answerOrder("cookies");assert.equal(voices,1);playFoley=originalFoley;clickD({takeOrder:"cookies"});assert(!pendingPickup("cookies"));
 const homeOven=places().find(p=>p.id==="station1"),stove=homeSpots.find(p=>p.id==="stove");
 assert.deepEqual([homeOven.x,homeOven.y,homeOven.prop],[stove.x,stove.y,"stove"]);
 assert.equal(illustrationFor(homeOven)[0],illustrationFor(stove)[0]);
@@ -250,7 +250,7 @@ log("Day 2 bakery guidance, computer lessons, desk work and phone separation pas
 
 vm.runInContext(`
 state=newRun();resetAvatar();state.day=2;state.foodToday=null;
-const lunchCash=state.cash;clickD({},"order-food");assert.equal(doorVisitor(),"lunch");
+const lunchCash=state.cash;clickD({},"order-food");stepTime();assert.equal(doorVisitor(),"lunch");
 visit({id:"exit"});assert(insideHome && state.courierInside);assert(screen.includes("Take my lunch"));
 openTown();visit({id:"exit"});clickD({},"receive-lunch");clickD({},"receive-lunch");
 assert.equal(state.cash,lunchCash-deliveryCost);assert.equal(state.foodToday,"delivered");

@@ -12,7 +12,7 @@ function mixGain(key){
   return soundPrefs[key]/100*(key==="music"?.5:1.5);
 }
 // Generated ElevenLabs foley. Files are local, normalized, and require no account at play time.
-const foleyLevels={"bakery-door":.8,"grocer-door":.65,oven:.9,bark:.58,sale:.6,trade:.4,bag:.62,ice:.65,spray:.65,pour:.65,bird:.25,cricket:.18,stir:.65,bead:.5,keys:.4,paper:.55,tray:.65,"bike-clean":.65,"cycle-bell":.45,phone:.85,knock:.8,soap:.65,bucket:.65,squeeze:.65,door:.6,fridge:.55,leash:.6,sniff:.5,rain:.27,creek:.3,soil:.6,rake:.6,cook:.6};
+const foleyLevels={"bakery-door":.8,"grocer-door":.65,oven:.9,bark:.58,sale:.6,trade:.4,bag:.62,ice:.65,spray:.65,pour:.65,bird:.25,cricket:.18,stir:.65,bead:.5,keys:.4,paper:.55,tray:.65,"bike-clean":.65,"cycle-bell":.45,"customer-voice":.75,phone:.85,knock:.8,soap:.65,bucket:.65,squeeze:.65,door:.6,fridge:.55,leash:.6,sniff:.5,rain:.27,creek:.3,soil:.6,rake:.6,cook:.6,"lunch-call":.6,"computer-start":.5,"fridge-close":.5,cupboard:.55,"cookie-drop":.5,bedtime:.5,"traffic-car":.24,"traffic-truck":.28,"traffic-bike":.2,"traffic-wet":.2};
 const foleyCache=new Map(),foleyVoices=new Set(),foleyLast=new Map(),foleyCounts=new Map();
 let foleyEpoch=0,foleyScene="",foleyWarmed=false;
 function foleyBuffer(file){
@@ -32,13 +32,18 @@ function stopFoley(){foleyEpoch++;for(const voice of [...foleyVoices])voice.disc
 function playFoley(kind,options={}){
   if(!mixer || mixer.state!=="running" || !soundPrefs.effects || document.hidden || radioStarted || (state.bedtimeScene && !options.ambient))return null;
   const now=mixer.currentTime,epoch=foleyEpoch,started=Date.now();
-  if(foleyVoices.size>=12 && !options.ambient && !["oven","phone","knock"].includes(kind))return null;
+  if(foleyVoices.size>=12 && !options.ambient && !["oven","phone","customer-voice","knock"].includes(kind))return null;
   if(!options.loop && now-(foleyLast.get(kind)??-Infinity)<.09)return null;
   foleyLast.set(kind,now);
   const count=(foleyCounts.get(kind)??0)+1;foleyCounts.set(kind,count);
   const file=kind;
-  let source,gain,pan,cancelled=false;
-  const handle={disconnect(){cancelled=true;if(source){try{source.stop();}catch{}source.disconnect();gain.disconnect();pan?.disconnect();}foleyVoices.delete(handle);}};
+  let source,gain,pan,filter,cancelled=false;
+  const handle={active:true,setMix(volume,position,cutoff=20000){
+    options.volume=volume;options.pan=position;options.cutoff=cutoff;
+    if(gain)gain.gain.setTargetAtTime((foleyLevels[kind]??.5)*volume,mixer.currentTime,.2);
+    if(pan)pan.pan.setTargetAtTime(Math.max(-.7,Math.min(.7,position)),mixer.currentTime,.2);
+    if(filter)filter.frequency.setTargetAtTime(cutoff,mixer.currentTime,.2);
+  },disconnect(){cancelled=true;handle.active=false;if(source){try{source.stop();}catch{}source.disconnect();gain.disconnect();pan?.disconnect();filter?.disconnect();}foleyVoices.delete(handle);}};
   foleyVoices.add(handle);
   foleyBuffer(file).then(buffer=>{
     if(!buffer || cancelled || epoch!==foleyEpoch || (state.bedtimeScene && !options.ambient) || document.hidden || radioStarted || !soundPrefs.effects || mixer.state!=="running" || (!options.loop && Date.now()-started>650)){handle.disconnect();return;}
@@ -48,7 +53,7 @@ function playFoley(kind,options={}){
     if(options.loop)gain.gain.setTargetAtTime(level,mixer.currentTime,.4);
     // Slight texture variation for repeated hand actions, never for alerts or ambience.
     if(["stir","soap","bead","keys"].includes(kind))source.playbackRate.value=.97+(count%5)*.015;
-    source.connect(gain);
+    if(options.cutoff && mixer.createBiquadFilter){filter=mixer.createBiquadFilter();filter.type="lowpass";filter.frequency.value=options.cutoff;source.connect(filter);filter.connect(gain);}else source.connect(gain);
     if(mixer.createStereoPanner && Number.isFinite(options.pan)){pan=mixer.createStereoPanner();pan.pan.value=Math.max(-.7,Math.min(.7,options.pan));gain.connect(pan);pan.connect(fxBus);}
     else gain.connect(fxBus);
     source.onended=()=>handle.disconnect();source.start();
@@ -125,7 +130,7 @@ let lastParadeBellDay=0;
 function syncSound(){
   if(radioStarted || !mixer || mixer.state!=="running" || document.hidden)return;
   if(state.bedtimeScene){
-    if(foleyScene!=="bedtime"){stopFoley();ambientBed(null);silencePhone();foleyScene="bedtime";}
+    if(foleyScene!=="bedtime"){stopFoley();ambientBed(null);silencePhone();foleyScene="bedtime";if(pendingSleepSound){pendingSleepSound=false;playFoley("bedtime",{ambient:true});}}
     const key=soundPrefs.music?state.bedtimeScene.track:"";
     if(key!==scoreRequest && Date.now()>=retryAfter)changeScore(key);
     ambientBed(state.bedtimeScene.ambient);
@@ -162,7 +167,7 @@ function ambientBed(kind){
 }
 function tickSound(now){
   if(now-lastAudioTick<180)return;
-  lastAudioTick=now;syncSound();
+  lastAudioTick=now;syncSound();syncTrafficSound(now);
 }
 function quietForCue(oven=false){
   if(!scoreBus || mixer.state!=="running")return;
@@ -223,3 +228,26 @@ document.addEventListener("input",event=>{
     volume.cancelScheduledValues(mixer.currentTime);volume.setTargetAtTime(mixGain(key),mixer.currentTime,.04);syncSound();
   }
 });
+
+// Traffic follows the same positions as the drawn vehicles, with a small indoor bleed.
+let pendingSleepSound=false;
+const trafficVoices=new Map();
+function syncTrafficSound(now){
+  const indoor=insideHome || ["cookies","grocer","bank"].includes(locationKey());
+  const allowed=mixer?.state==="running" && soundPrefs.effects && !document.hidden && !radioStarted && !state.bedtimeScene && (onStreet() || indoor) && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const wanted=new Set();
+  if(allowed){
+    const listener=onStreet()?avatar.x:420;
+    const vehicles=trafficVehicles(now).filter(v=>Math.abs(v.x-listener)<420).sort((a,b)=>Math.abs(a.x-listener)-Math.abs(b.x-listener)).slice(0,2);
+    for(const v of vehicles){
+      const distance=Math.abs(v.x-listener),volume=(1-distance/420)**2*(onStreet()?1:.12),pan=(v.x-listener)/480*(onStreet()?1:.25),cutoff=onStreet()?14000:700;
+      for(const kind of ["traffic-"+v.kind,...(v.kind!=="bike" && weatherFor(state.day).name==="Rainy"?["traffic-wet"]:[])]){
+        const key=district+":"+v.id+":"+kind;wanted.add(key);
+        let voice=trafficVoices.get(key);
+        if(!voice?.active){voice=playFoley(kind,{loop:true,volume,pan,cutoff});if(voice)trafficVoices.set(key,voice);}
+        voice?.setMix(volume,pan,cutoff);
+      }
+    }
+  }
+  for(const [key,voice] of trafficVoices)if(!wanted.has(key)){voice.disconnect();trafficVoices.delete(key);}
+}
