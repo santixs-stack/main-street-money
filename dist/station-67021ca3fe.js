@@ -12,7 +12,8 @@ function loseStock(p,count){
 }
 const rollingBeatMs=1400/.9;
 const stampFillMs=2100;
-const whiskGoal=12;
+const whiskGreen=76,whiskGain=6,whiskDrainPerMs=.014,whiskHoldMs=2000;
+let whiskSession;
 function nextDoughMound(rolled){
   return doughSections.findIndex((_,index)=>!(rolled & (1<<index)));
 }
@@ -38,6 +39,38 @@ const whiskScene=`<svg xmlns="http://www.w3.org/2000/svg" class="whisk-scene" ar
 <path class="dough-swirl" d="M40 71q5-11 41-11t38 11q-5 9-37 8t-21-9q10-5 28-2" fill="none" stroke="#b6824f" stroke-width="2.5" stroke-linecap="round"/>
 <g class="moving-whisk"><g transform="rotate(37 100 45)" stroke-linecap="round"><path d="M100 0v34" stroke="#54382c" stroke-width="13"/><path d="M99 2v28" stroke="#c1844d" stroke-width="8"/><path d="M100 33q-31 48 0 54q29-7 0-54Z M100 34q-12 36 0 52q13-18 0-52" fill="none" stroke="#434d50" stroke-width="4"/><path d="M98 39q-21 40-5 44" fill="none" stroke="#e1e3d7" stroke-width="2"/></g></g>
 <path d="M26 79q51 22 109-1" stroke="#d5eed5" stroke-width="3" fill="none"/></svg>`;
+function updateWhisk(session,stir){
+  const now=Date.now(),elapsed=Math.max(0,now-session.last);
+  const level=Math.max(0,session.level-elapsed*whiskDrainPerMs);
+  // A frame can arrive after the marker has passed back out of green.
+  const greenUntil=session.last+(session.level-whiskGreen)/whiskDrainPerMs;
+  if(session.greenSince!=null && Math.min(now,greenUntil)-session.greenSince>=whiskHoldMs){
+    delete session.plan.whiskStrokes;session.plan.doughHits=0;
+    whiskSession=null;save();doughGame(session.plan);return;
+  }
+  if(level<whiskGreen)session.greenSince=null;
+  session.level=Math.min(100,level+(stir?whiskGain:0));session.last=now;
+  if(session.level>=whiskGreen && session.greenSince==null)session.greenSince=now;
+  const meter=byId("whisk-meter");
+  if(!meter.isConnected)return;
+  meter.style.setProperty("--level",session.level+"%");
+  meter.setAttribute("aria-valuenow",Math.round(session.level));
+  const status=session.greenSince==null?"Build up to green": "Keep stirring! "+((now-session.greenSince)/1000).toFixed(1)+" / 2.0 s";
+  const label=byId("whisk-count");
+  if(label.textContent!==status)label.textContent=status;
+}
+function whiskGame(p){
+  const session=whiskSession={plan:p,level:0,last:Date.now(),greenSince:null};
+  npc("Whisk the dough","Mixing table","Tap the bowl or press Space repeatedly. Keep the meter in green for 2 seconds.",
+    '<button class="whisk-board" data-mini="whisk" aria-label="Stir the dough">'+whiskScene+'<span class="whisk-meter" id="whisk-meter" role="meter" aria-label="Mixing pace" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" style="--green:'+whiskGreen+'%"><i></i><b></b></span></button><strong class="bake-status" id="whisk-count">Build up to green</strong>');
+  const meter=byId("whisk-meter");
+  function paint(){
+    if(!meter.isConnected || !byId("modal").open || whiskSession!==session)return;
+    updateWhisk(session,false);
+    if(whiskSession===session)requestAnimationFrame(paint);
+  }
+  paint();
+}
 function doughGame(p){
   if(p.doughHits===2 && p.birthdayOrder && !p.cookieShape){birthdayCutters(p);return;}
   if(p.mixingSince!=null){
@@ -60,11 +93,7 @@ function doughGame(p){
     }
     paintMix();return;
   }
-  if(p.whiskStrokes!=null){
-    npc("Whisk the dough","Mixing table","Tap the bowl or press Space to stir.",
-      '<button class="whisk-board" data-mini="whisk" data-side="'+(p.whiskStrokes%2?"left":"right")+'" aria-label="Stir the dough">'+whiskScene+'<progress id="whisk-progress" max="'+whiskGoal+'" value="'+p.whiskStrokes+'"></progress></button><strong class="bake-status" role="status" id="whisk-count">'+p.whiskStrokes+' of '+whiskGoal+' stirs</strong>');
-    return;
-  }
+  if(p.whiskStrokes!=null){whiskGame(p);return;}
   if(p.doughHits==null){
     npc("Mix the cookie dough","Mixing table","Tap the bowl to add flour, butter and sugar. Then whisk the dough.",
       '<button class="station-view" data-mini="mixDough" aria-label="Add ingredients" style="--station-scene:url('+stationScene("cookies")+')"><img src="sprites/whisk-bowl-v1.png" alt=""></button>' );
@@ -329,20 +358,9 @@ document.addEventListener("click",e=>{
   const step=employeeSite?p.step:(state.work[id]??0);
   if(id==="cookies" && step===0){
     if(key==="mixDough" && p.doughHits==null && p.mixingSince==null && p.whiskStrokes==null){p.birthdayOrder=employeeSite || (!p.client && p.till?.target>0);p.mixingSince=Date.now();animateJob(id,0,"work");save();doughGame(p);return;}
-    if(key==="whisk" && p.whiskStrokes!=null){
-      p.whiskStrokes++;gameSound("stir");
-      btn.dataset.side=p.whiskStrokes%2?"left":"right";
-      byId("whisk-progress").value=p.whiskStrokes;
-      byId("whisk-count").textContent=p.whiskStrokes+" of "+whiskGoal+" stirs";
-      if(p.whiskStrokes===whiskGoal){
-        delete p.whiskStrokes;p.doughHits=0;
-        if(btn.isConnected){
-          btn.disabled=true;
-          setTimeout(()=>{if(btn.isConnected && byId("modal").open)doughGame(p);},350);
-        }else doughGame(p);
-      }
-      save();
-      return;
+    if(key==="whisk" && whiskSession?.plan===p && p.whiskStrokes!=null){
+      btn.dataset.side=btn.dataset.side==="left"?"right":"left";
+      gameSound("stir");updateWhisk(whiskSession,true);return;
     }
     if(p.doughHits===2 && p.birthdayOrder && !p.cookieShape){
       if(key==="roundCutter"){byId("cutter-hint").textContent="That one makes circles. Look for the five points on Maya’s order.";return;}

@@ -16,9 +16,13 @@ function shapeCookies(){
  advanceMs(2800);stationAction({id:"station0"});assert(screen.includes("ingredient-mixer"));
  advanceMs(50);stationAction({id:"station0"});assert(screen.includes("whisk-board"));
  advanceMs(10000);assert.equal(p.whiskStrokes,0);
- for(let n=1;n<=11;n++){clickD({mini:"whisk"});assert.equal(p.whiskStrokes,n);}
- openTown();stationAction({id:"station0"});assert(screen.includes("11 of 12"));
- clickD({mini:"whisk"});assert(screen.includes("dough-board"));
+ for(let n=0;n<17;n++)clickD({mini:"whisk"});
+ assert.equal(whiskSession.level,100);advanceMs(1800);clickD({mini:"whisk"});
+ assert.equal(whiskSession.greenSince,Date.now());assert.equal(p.doughHits,undefined);
+ openTown();stationAction({id:"station0"});assert.equal(whiskSession.level,0);
+ for(let n=0;n<17;n++)clickD({mini:"whisk"});
+ advanceMs(1500);clickD({mini:"whisk"});advanceMs(499);updateWhisk(whiskSession,false);
+ assert.equal(p.doughHits,undefined);advanceMs(1);updateWhisk(whiskSession,false);assert(screen.includes("dough-board"));
  advanceMs(497);clickD({rollSection:"2"});assert.equal(p.doughHits,0);
  advanceMs(1557);clickD({rollSection:"2"});clickD({rollSection:"1"});assert.equal(p.rolledSections,4);assert.equal(p.doughHits,1);
  assert.equal((employeeSite?load().jobsToday.cookies:load().plans.cookies).doughHits,1);
