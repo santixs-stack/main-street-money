@@ -121,7 +121,7 @@ function washGame(p){
   board.onpointermove=spray;board.onpointerdown=spray;
 }
 function phoneTest(p){
-  const d=websiteBriefs[state.siteJob.client],phase=p.testPhase??0;
+  const d=websiteClients[state.siteJob.client],phase=p.testPhase??0;
   const views=[
     [d.item+" · $"+d.price,stationButton("tryLink",d.action)],
     ["Photo gallery. Your customer wanted to book. Which page should this button open?",stationButton("badLink","Opening hours")+stationButton("fixLink","Reservation form")],

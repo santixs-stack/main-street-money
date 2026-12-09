@@ -3,11 +3,6 @@
 // Each project pairs a client's request with an edit the player can actually deliver.
 let jobEnteredAt=0;
 const workOrders={
-  web:[
-    ["We open at 8 now. Please fix our hours.","Opening time","8 AM","10 AM"],
-    ["Our book club meets on Friday. Add it to the events page.","Book club","Friday","Monday"],
-    ["A flat tire repair costs $12. Please fix our price list.","Flat tire repair","$12","$21"]
-  ],
   design:[
     ["Helmets are on sale. Put that on our window sign.","Window sign","Helmet sale","Bike rentals"],
     ["Add our new lemon cookies to the menu board.","Menu board","Lemon cookies","Berry shakes"],
@@ -25,7 +20,7 @@ const serviceWork={
   shoes:[["Brush off the dirt","Heel","Laces","Toe"],["Clean the sneakers","Heel","Laces","Toe"],["Polish and return","Heel","Laces","Toe"]],
   yard:[["Gather loose leaves","Left patch","Middle patch","Right patch"],["Rake the piles","Left pile","Middle pile","Right pile"],["Bag the leaves","Left bag","Middle bag","Right bag"]]
 };
-const helperJobs={cookies:"bake the tray",lemonade:"ice the pitcher",crafts:"string the beads",plants:"label the herbs",car:"scrub each car",bike:"brush each bike",shoes:"clean the laces",yard:"rake the piles",web:"edit the page",design:"lay out the artwork",devices:"configure the device"};
+const helperJobs={cookies:"bake the tray",lemonade:"ice the pitcher",crafts:"string the beads",plants:"label the herbs",car:"scrub each car",bike:"brush each bike",shoes:"clean the laces",yard:"rake the piles",design:"lay out the artwork",devices:"configure the device"};
 function projectCard(id,plan){
   const index=(state.day-1+(plan.client?0:plan.till.orders))%workOrders[id].length;
   return workOrders[id][index];
@@ -106,8 +101,8 @@ function advanceTask(id,step){
   if(step===2){finishOrder(id);return;}
   if(step===0 && businesses[id].model==="service")buySupplies(id,p);
   state.work[id]=step+1;
-  if(step===0 && p.siteStage!=null && state.siteJob.solved===websiteQuestions(state.siteJob).length)state.work[id]=2;
-  if(step===0 && p.helper)p.helperReady=Date.now()+3500;
+  if(step===0 && p.siteStage!=null && puzzleComplete(state.siteJob.tiles))state.work[id]=2;
+  if(step===0 && p.helper && id!=="web")p.helperReady=Date.now()+3500;
   if(step===1)p.till.arrival=Date.now()-850;
   save();openTown();
   announce(p.helperReady?"Lee will "+helperJobs[id]+(id==="cookies"?". Collect it at the oven.":". Head to the last station."):id==="lemonade" && homeShift(id)?lemonadePrepHint():shiftTasks[id][step+1]);
@@ -117,6 +112,7 @@ function finishHelper(id){
   if(!p?.helperReady || Date.now()<p.helperReady)return false;
   delete p.helperReady;
   if(id==="cookies"){state.ovenReady=Date.now();save();announce("The tray is ready. Pick it up at the oven.");return true;}
+  if(id==="web"){save();return true;}
   state.work[id]=2;p.till.arrival=Date.now()-850;save();
   return true;
 }
@@ -284,7 +280,7 @@ document.addEventListener("click",event=>{
 });
 function taskWindow(id,step){
   const p=state.plans[id],t=p.till,who=customerLook(id,p,t.orders);
-  if(p.siteStage!=null){siteWorkshop(p,step);return;}
+  if(id==="web"){siteWorkshop(p,step);return;}
   if(id==="car" && step===0){washGame(p);return;}
   if(id==="bike"){bikeWindow(p,step);return;}
   if(serviceWork[id]){
@@ -316,7 +312,7 @@ function handleWorkStation(id,step){
   save();
   if(step===0 && id==="lemonade" && homeShift(id))p.pitcherPlaced=false;
   if(!t.target && !(["cookies","lemonade"].includes(id) && homeShift(id))){render();shiftSummary(id);return;}
-  if(serviceWork[id] || workOrders[id]){render();taskWindow(id,step);return;}
+  if(id==="web" || serviceWork[id] || workOrders[id]){render();taskWindow(id,step);return;}
   if(step===1 && id==="cookies"){
     if(!p.helper){if(!state.ovenReady){animateJob(id,step,"load");state.ovenReady=Date.now()+3500;save();}ovenGame(p);return;}
     delete state.ovenReady;
@@ -344,7 +340,7 @@ document.addEventListener("click",event=>{
   const btn=event.target.closest("button");if(!btn || btn.disabled || !jobsite)return;
   const id=jobsite,p=state.plans[id],step=state.work[id]??0;
   if(p?.staff!=="owner" || step>=3)return;
-  if(p.siteStage==null && btn.id==="hire-assistant" && p.till && step<2 && !p.helper && canHire() && spendable()>=WORKER_PAY){
+  if(helperJobs[id] && p.siteStage==null && btn.id==="hire-assistant" && p.till && step<2 && !p.helper && canHire() && spendable()>=WORKER_PAY){
     if(id==="cookies")delete state.ovenReady;
     p.helper=true;payForWork(p,WORKER_PAY);
     if(step===1)p.helperReady=Date.now()+3500;
@@ -356,19 +352,33 @@ document.addEventListener("click",event=>{
     p.batch=size;handleWorkStation(id,step);return;
   }
   if(!p.till)return;
-  if(p.siteStage!=null){
+  if(id==="web"){
+    const job=p.siteStage!=null?state.siteJob:p;
     if(btn.dataset.siteBrief && step===0){advanceTask(id,step);return;}
-    if(step===1 && btn.dataset.sitePick!==undefined){
-      const job=state.siteJob,question=websiteQuestions(job)[job.solved];
-      if(!question)return;
-      if(Number(btn.dataset.sitePick)!==question[1]){siteWorkshop(p,step,question[2]);return;}
-      job.solved++;musicAccent("puzzle");save();
-      if(job.solved===websiteQuestions(job).length)advanceTask(id,step);else siteWorkshop(p,step);
-      return;
+    if(step===1 && btn.dataset.tile!==undefined){
+      const slot=Number(btn.dataset.tile);
+      if(!Number.isInteger(slot) || slot<0 || slot>5 || !job.tiles)return;
+      if(job.selectedTile==null){job.selectedTile=slot;}
+      else{
+        const first=job.selectedTile;
+        [job.tiles[first],job.tiles[slot]]=[job.tiles[slot],job.tiles[first]];
+        delete job.selectedTile;
+        if(puzzleComplete(job.tiles)){musicAccent("puzzle");advanceTask(id,step);return;}
+      }
+      save();siteWorkshop(p,step);return;
     }
-    if(step===2 && btn.dataset.siteSubmit && (p.siteStage!==2 || p.phonePassed) && state.siteJob.solved===websiteQuestions(state.siteJob).length){
-      if(p.siteStage===2){if(Date.now()<p.till.arrival+850)return;state.siteJob.delivered=true;openTown();finishOrder(id);}
-      else{state.siteJob.stage++;state.siteJob.solved=0;state.work.web=3;save();render();shiftSummary(id);}
+    if(step===2 && btn.dataset.siteSubmit && (p.siteStage!==2 || p.phonePassed)){
+      // Older saves already at review earned access under the old station rules.
+      if(job.tiles && !puzzleComplete(job.tiles))return;
+      if(p.siteStage==null){
+        if(Date.now()<p.till.arrival+850)return;
+        delete p.tiles;openTown();finishOrder(id);
+      }else if(p.siteStage===2){
+        if(Date.now()<p.till.arrival+850)return;
+        job.delivered=true;openTown();finishOrder(id);
+      }else{
+        job.stage++;delete job.tiles;state.work.web=3;save();render();shiftSummary(id);
+      }
     }
     return;
   }
@@ -470,39 +480,35 @@ function drawShiftScene(ctx,id,step){
   ctx.fillStyle="#293e38";ctx.fillRect(-5,6,102,17);ctx.fillStyle="#fff3d1";ctx.textAlign="left";ctx.font="bold 11px monospace";ctx.fillText(remaining+" "+b.unit,-1,19);ctx.restore();
 }
 
-const websiteBriefs=[
-  {item:"cookie box", section:"Menu", action:"Reserve a box", price:6, stock:8, hold:3, opens:8, slug:"cookies"},
-  {item:"book club ticket", section:"Events", action:"Book a seat", price:4, stock:12, hold:5, opens:9, slug:"book-club"},
-  {item:"bike tune-up", section:"Repairs", action:"Book a repair", price:12, stock:6, hold:2, opens:10, slug:"tune-ups"}
-];
 const siteStages=["Plan the page","Connect the buttons","Test and launch"];
-function websiteQuestions(job){
-  const d=websiteBriefs[job.client],left=d.stock-d.hold;
-  const pages=[
-    [["Which page belongs in the main menu?",1,"Choose the page where a shopper would look for this offer.","Staff birthdays",d.section,"Photo archive"],
-     ["A visitor has room for one line before the order button. Which line helps them decide?",2,"Think about what the visitor is buying and its cost.","Welcome to our website","Our logo",d.item+" · $"+d.price],
-     ["Which button tells the visitor what happens next?",0,"Choose an action that fits this shop.",d.action,"See photos","Read our story"]],
-    [["The menu opens /team. Which destination fixes it?",2,"Match the link to the offer in the client brief.","/team","/about","/"+d.slug],
-     ["A customer presses “"+d.action+"” but lands back on the menu. Where should the button lead?",0,"The visitor already picked an item. What information comes next?","Reservation form","Home page","Opening hours"],
-     ["The form always says “Booked,” even when the last spot is gone. Which rule fixes both cases?",1,"Test the rule once with a spot left and once with zero spots.","Always confirm, then check stock","If a spot is free, reserve and confirm. Otherwise, show sold out.","If sold out, confirm. Otherwise, show the menu."]],
-    [["Order two at $"+d.price+" each. What should checkout show?",2,"Add the price of the two items.","$"+(d.price+2),"$"+(3*d.price),"$"+(2*d.price)],
-     ["There were "+d.stock+" spots. Someone booked "+d.hold+". What should the availability counter show?",0,"Take the bookings away from the original number.",String(left),String(d.stock),String(d.stock+d.hold)],
-     ["Now try booking "+(left+1)+" spots. What should the site do?",1,"Compare the request with the number still available.","Confirm the whole order","Show only "+left+" available and let me change it","Charge for the extra spot"]]
-  ];
-  if(job.fee===15000)pages[2].push(["Someone cancels a reservation for two spots. What should happen?",1,"Those spots can be booked again.","Remove two spots","Add two spots back","Close all bookings"]);
-  return pages[job.stage];
+function puzzleComplete(tiles){
+  return tiles?.length===6 && tiles.every((piece,slot)=>piece===slot);
 }
-function siteWorkshop(p,step,hint=""){
-  const job=state.siteJob,d=websiteBriefs[job.client],name=clientFor("web").name;
-  const brief="Our "+d.section.toLowerCase()+" page needs a "+d.item+" offer at $"+d.price+". Visitors should be able to reserve one and see confirmation.";
-  const title="Shift "+(p.siteStage+1)+" of 3 · "+siteStages[p.siteStage];
-  if(step===0){npc(title,name,brief+" "+["Sketch what a customer needs to see.","Follow the path a visitor takes to reserve.","Test an order and try to break the stock counter."][p.siteStage],stationView('web','brief')+'<button class="primary" data-site-brief="1">Take the brief</button>');return;}
-  if(step===2 && p.siteStage===2 && !p.phonePassed){phoneTest(p);return;}
-  if(step===2){npc(title,name,["Your plan is ready for my review.","The booking path works from start to finish.","Your checkout passed every test. Ready to launch?"][p.siteStage],stationView('web','code')+'<button class="primary" data-site-submit="1">'+["Show the plan","Demo the links","Launch and collect "+money(clientFor("web").budget)][p.siteStage]+'</button>');return;}
-  const q=websiteQuestions(job)[job.solved];
-  const offset=(job.client+job.solved+p.siteStage)%3;
-  const choices=[offset,(offset+1)%3,(offset+2)%3].map(i=>'<button class="secondary" data-site-pick="'+i+'">'+q[i+3]+'</button>').join("");
-  const completed=websiteQuestions(job).slice(0,job.solved).map(q=>q[q[1]+3]);
-  const preview=p.siteStage===0?'<div class="plan"><small>Phone preview</small><h3>'+name+'</h3>'+[0,1,2].map((n)=>'<p>'+(completed[n]??["[ Page title ]","[ Offer ]","[ Button ]"][n])+'</p>').join("")+'</div>':p.siteStage===1?'<div class="plan"><small>Visitor path</small><p>'+["Home",...completed,"?"].join(" → ")+'</p></div>':'<div class="plan"><small>Test checkout</small><h3>'+d.item+' · $'+d.price+'</h3><p>'+completed.length+' of '+websiteQuestions(job).length+' tests passed</p></div>';
-  npc(title,name,brief,stationView('web','code')+preview+'<p><strong>Check '+(job.solved+1)+' of '+websiteQuestions(job).length+' </strong> · '+q[0]+'</p>'+(hint?'<p role="status">Try again. '+hint+'</p>':'')+choices);
+function siteWorkshop(p,step){
+  const contract=p.siteStage!=null;
+  const job=contract?state.siteJob:p;
+  const client=websiteClients[contract?job.client:(state.day-1+p.till.orders)%websiteClients.length];
+  const title=contract?"Shift "+(p.siteStage+1)+" of 3 · "+siteStages[p.siteStage]:"Website update";
+  if(step===0){
+    npc(title,client.name,"We need a page for our "+client.item+". Show the price ("+money(client.price*100)+") and a button labeled “"+client.action+".”",
+      stationView("web","brief")+'<button class="primary" data-site-brief="1">Take the brief</button>');return;
+  }
+  if(step===2){
+    if(p.siteStage===2 && !p.phonePassed){phoneTest(p);return;}
+    const action=contract?["Show the plan","Demo the links","Launch and collect "+money(clientFor("web").budget)][p.siteStage]:"Approve and deliver";
+    npc(title,client.name,"The page is assembled and ready for review.",stationView("web","code")+'<button class="primary" data-site-submit="1">'+action+'</button>');return;
+  }
+  if(!job.tiles){
+    job.tiles=[0,1,2,3,4,5];
+    // A six-piece cycle starts every piece out of position.
+    for(let i=5;i>0;i--){
+      const j=Math.floor(Math.random()*i);
+      [job.tiles[i],job.tiles[j]]=[job.tiles[j],job.tiles[i]];
+    }
+    save();
+  }
+  const art=client.scene==="apartment"?"sprites/apartment-v1.webp":"scenes/"+client.scene+".webp";
+  const tiles=job.tiles.map((piece,slot)=>`<button type="button" data-tile="${slot}" aria-label="Slot ${slot+1}, picture piece ${piece+1}" aria-pressed="${job.selectedTile===slot}" style="background-position:${(piece%3)*50}% ${Math.floor(piece/3)*100}%"></button>`).join("");
+  npc("Build the website banner",client.name,"Match the sample. Tap two pieces to swap them.",
+    `<div class="site-puzzle" style="--puzzle-art:url(${art})"><figure><img src="${art}" alt="Completed banner for ${client.name}"><figcaption>Sample</figcaption></figure><div class="site-tiles">${tiles}</div></div>`);
 }

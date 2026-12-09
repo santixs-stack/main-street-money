@@ -32,13 +32,29 @@ function playShift(id,client=false){
   if(homeShift(id) && p.parcelOrder===p.till.orders)visit({id:"exit"});
   if(id==="dogs" && p.till.betweenWalks)clickD({},"next-dog");
   if(serviceWork[id])for(let j=0;j<3;j++)clickD({spot:String(j)});
-  if(p.siteStage!=null){if(step===0)clickD({siteBrief:"1"});if(step===1)for(const q of websiteQuestions(state.siteJob))clickD({sitePick:String(q[1])});if(step===2)clickD({siteSubmit:"1"});}
+  if(id==="web"){
+    if(step===0)clickD({siteBrief:"1"});
+    if(step===1){
+      const job=client?state.siteJob:p;
+      assert.equal(new Set(job.tiles).size,6);assert(!puzzleComplete(job.tiles));
+      clickD({siteSubmit:"1"});assert.equal(state.work.web,1);
+      for(let slot=0;slot<6;slot++){
+        const other=job.tiles.indexOf(slot);
+        if(other!==slot){clickD({tile:String(slot)});clickD({tile:String(other)});}
+      }
+      assert.equal(state.work.web,2);
+    }
+    if(step===2)clickD({siteSubmit:"1"});
+  }
  }
  assert.equal(state.work[id],3);if(waitingAfterSellout(id)){if(doorPickup(id))visit({id:"exit"});clickD({},"sold-out-reply");}
 }
 function order(k,dir,qty){
  const before=state.cash;clickD({trade:String(dir),symbol:k});byId("trade-quantity").value=String(qty);byId("trade-quantity").oninput();assert(!byId("confirm-trade").disabled);assert.equal(state.cash,before);byId("confirm-trade").onclick();assert.equal(state.cash,before-dir*qty*state.prices[k]);
 }
+state=newRun();resetAvatar();state.opened.web=true;(state.licenses??={}).web=true;state.foodToday="cooked";playShift("web",false);
+const clientsByName=new Set(websiteClients.map(c=>c.name));
+for(const name of [...Object.values(venues).map(v=>v.name),...Object.values(civicNames),...homes.map(h=>h.name),...districts.map(d=>d.name)])assert(clientsByName.has(name),name);
 for(const [i,path] of [["food",["dogs","cookies","lemonade","cookies","lemonade"]],["client",["dogs","web","web","web","dogs"]],["investor",["dogs","cookies","dogs","yard","dogs"]]].entries()){
  const [name,ids]=path;seedIt(876+i);state=newRun();recordPrices();resetAvatar();deliverExpense();const rows=[];
  // Exercise returning owners whose equipment was purchased before training was introduced.

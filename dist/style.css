@@ -337,3 +337,11 @@ body:has(.toast:not(:empty)) .scene-tip{visibility:hidden}
 @keyframes study-time{to{transform:rotate(720deg)}}
 @keyframes study-fill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 @media(prefers-reduced-motion:reduce){.study-shift *{animation:none}}
+
+.site-puzzle{width:100%;display:flex;align-items:center;justify-content:center;gap:clamp(8px,2vw,18px)}
+.site-puzzle figure{width:26%;margin:0;text-align:center}
+.site-puzzle figure img,.site-tiles{aspect-ratio:3/2}
+.site-puzzle figure img{width:100%;object-fit:fill}
+.site-tiles{display:grid;width:min(68%,360px);grid-template:repeat(2,1fr)/repeat(3,1fr);gap:2px;background:#332c28;border:3px solid #534335}
+.site-tiles button{min-width:0;min-height:0;padding:0;border:0;border-radius:0;background-image:var(--puzzle-art);background-size:300% 200%;box-shadow:none}
+.site-tiles button[aria-pressed="true"],.site-tiles button:focus-visible{outline:3px solid #ffce56;outline-offset:-4px}

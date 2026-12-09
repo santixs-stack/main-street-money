@@ -61,7 +61,7 @@ const shiftTasks = {
   yard:["Gather the tools","Rake the leaves","Bag the yard waste"],
   car:["Wet the car","Wash the outside","Rinse and dry"],
   shoes:["Brush off the dirt","Clean the laces","Pack the finished pair"],
-  web:["Read the project notes","Update the pages","Check the site on a phone"],
+  web:["Read the project notes","Assemble the six-piece website banner","Check the site on a phone"],
   design:["Read the project notes","Lay out the design","Send the finished files"],
   devices:["Check the device list","Set up the devices","Test everything with the client"],
 };

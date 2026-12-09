@@ -24,12 +24,45 @@ function receiptBusinessName(row){
 }
 const dailyFeeNames={lemonade:"Water and cleanup",bike:"Wash station rental",crafts:"Worktable supplies",cookies:"Kitchen utilities",dogs:"Route booking fee",plants:"Market stall rental",yard:"Tool transport",car:"Wash bay rental",shoes:"Cleaning bench rental",web:"Studio access",design:"Design studio access",devices:"Repair bench rental"};
 const websiteFee=10000;
+// Keep the original three indices stable for saved contracts. Append new clients.
+const websiteClients = [
+  ["Fern & Flour Bakery", "cookies", "cookie box", 6, "Reserve a box"],
+  ["Cedar Lane Books", "study", "book club ticket", 4, "Book a seat"],
+  ["Main Street Bikes", "bike", "bike tune-up", 12, "Book a repair"],
+  ["Sunbeam Lemon Cart", "lemonade", "lemonade pitcher", 8, "Reserve a pitcher"],
+  ["Trailhead Cycle Wash", "bike", "cycle wash", 6, "Book a wash"],
+  ["Buttonwood Makers’ Tent", "crafts", "bracelet kit", 5, "Order a kit"],
+  ["Willow Creek Dog Park", "dogs", "dog walk", 16, "Book a walk"],
+  ["Glassleaf Greenhouse", "plants", "herb planter", 7, "Reserve a plant"],
+  ["Maple Lane Backyard", "yard", "yard cleanup", 24, "Schedule cleanup"],
+  ["Splash Alley Car Wash", "car", "car wash", 12, "Book a wash"],
+  ["Fresh Steps Sneaker Shop", "shoes", "sneaker cleaning", 15, "Book a cleaning"],
+  ["Pixel Loft Web Studio", "web", "website consultation", 20, "Book a meeting"],
+  ["Ink House Print Studio", "design", "poster print", 10, "Order a print"],
+  ["Circuit Bench Repair Lab", "devices", "device setup", 18, "Book a setup"],
+  ["Main Street Bank", "bank", "savings workshop seat", 0, "Save a seat"],
+  ["The Grocer", "grocer", "produce box", 9, "Order a box"],
+  ["Community garden", "garden", "garden plot", 8, "Reserve a plot"],
+  ["Town shuttle", "workshop", "shuttle pass", 2, "Reserve a ride"],
+  ["Market Lane", "marketlane", "market stall", 10, "Book a stall"],
+  ["Main Street", "mainstreet", "walking tour", 4, "Join the tour"],
+  ["Workshop Row", "workshoprow", "maker class", 8, "Book a class"],
+  ["Starter apartment", "apartment", "welcome tour", 0, "Join the tour"],
+  ["Private studio", "apartment", "studio viewing", 0, "Book a viewing"],
+  ["Two-bedroom apartment", "apartment", "open house visit", 0, "Book a visit"],
+  ["Garden house", "sunroom", "garden tour", 3, "Join the tour"],
+  ["Study", "study", "study session", 2, "Reserve a desk"],
+  ["Sunroom", "sunroom", "plant workshop", 5, "Book a place"],
+  ["Home Lemonade Stand","lemonade","lemonade party pack",8,"Reserve a pack"],
+  ["Home Bracelet Business","crafts","custom bracelet",6,"Order a bracelet"],
+  ["Home Cookie Bakery", "cookies", "cookie sampler", 5, "Order a sampler"],
+].map(([name,scene,item,price,action],index)=>({
+  name,scene,item,price,action,
+  task:"Build a booking page for this offer: "+item+". Connect the form and test a reservation.",
+  units:[3,2,4][index%3],budget:websiteFee
+}));
 const clientProjects = {
-  web: [
-    { name: "Fern & Flour Bakery", task: "Build a cookie box reservation page, connect the order form and test checkout.", units: 3, budget: websiteFee },
-    { name: "Cedar Lane Books", task: "Build a book club ticket page, connect the booking form and test the seat limit.", units: 2, budget: websiteFee },
-    { name: "Main Street Bikes", task: "Build a tune-up booking page, connect the repair form and test appointment limits.", units: 4, budget: websiteFee },
-  ],
+  web: websiteClients,
   design: [
     { name: "Main Street Bikes", task: "Make a window sign, a flyer and two social graphics for a helmet sale.", units: 4, budget: 7400 },
     { name: "Fern & Flour Bakery", task: "Design a new menu board and a matching promo graphic.", units: 2, budget: 3800 },
@@ -270,7 +303,7 @@ function bookShift(id, choices) {
   const previous = state.plans[id];
   if(id==="web" && choices.client){
     if(choices.staff!=="owner")return;
-    state.siteJob??={client:(state.day-1)%clientProjects.web.length,stage:0,solved:0,startedDay:state.day,fee:clientFor("web").budget};
+    state.siteJob??={client:(state.day-1)%clientProjects.web.length,stage:0,startedDay:state.day,fee:clientFor("web").budget};
     choices={...choices,siteStage:state.siteJob.stage};
   }
   const paid = bookingFee(id);
