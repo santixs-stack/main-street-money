@@ -200,15 +200,14 @@ function newRun() {
 }
 
 function restoreBakeryShape(saved) {
-  if(saved.lastBakeryOrder?.shape)return;
+  if(saved.day!==2 && saved.lastBakeryOrder?.shape)return;
   const plans=[saved.jobsToday?.cookies,saved.plans?.cookies];
   for(const p of plans){
     if(!p || !(p.bakeryOrders || p.birthdayOrder))continue;
-    const shape=p.cookieShape || (saved.day===2?"round":p.bakeryOrders?.shape??"star");
+    const shape=p.cookieShape || (saved.day===2?"round":p.bakeryOrders?.shape??p.legacyCutterShape??"star");
     if(p.bakeryOrders)p.bakeryOrders.shape=shape;
     else p.legacyCutterShape=shape;
     saved.lastBakeryOrder={...saved.lastBakeryOrder,shape};
-    return;
   }
 }
 function load() {

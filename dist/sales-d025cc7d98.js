@@ -17,8 +17,7 @@ function pickBakeryOrders(p){
   const previous=state.lastBakeryOrder;
   if(people[0]===(previous?.who??"Maya"))[people[0],people[1]]=[people[1],people[0]];
   const occasion=bakeryShuffle(bakeryOccasions.filter(o=>o!==previous?.occasion))[0];
-  const lastShape=previous?.shape??(state.day>1?"star":null);
-  const shape=lastShape?(lastShape==="star"?"round":"star"):(Math.random()<.5?"star":"round");
+  const shape=state.day===2?"round":previous?.shape==="star"?"round":"star";
   // The first three bags share the nine cookies in a paid shift.
   const sizes=bakeryShuffle([2,3,4]);
   for(let i=sizes.length;i<people.length;i++)sizes.push(1+Math.floor(Math.random()*4));

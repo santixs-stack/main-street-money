@@ -547,3 +547,18 @@ for(const chosen of [undefined,"star"]){
   save();state=load();assert.equal(requestedCookieShape(state.jobsToday.cookies),chosen??"round");
 }
 `,env);
+
+vm.runInContext(`
+for(const lastShape of ["star","round"]){
+  for(const owner of [false,true]){
+    state=newRun();state.day=2;state.lastBakeryOrder={who:"Maya",shape:lastShape};
+    const p={step:0,doughHits:2,staff:"owner",bakeryOrders:{shape:"star",people:["Maya"],occasion:"my birthday",sizes:[2,3,4]}};
+    if(owner)state.plans.cookies=p;else state.jobsToday={cookies:p};
+    save();state=load();employeeSite=!owner;jobsite="cookies";
+    const batch=bakeryPlan();doughGame(batch);assert(screen.includes("2 round cookies"));
+    clickD({mini:"starCutter"});assert.equal(batch.cookieShape,undefined);
+    clickD({mini:"roundCutter"});assert.equal(batch.cookieShape,"round");
+    const fresh={};pickBakeryOrders(fresh);assert.equal(requestedCookieShape(fresh),"round");
+  }
+}
+`,env);
