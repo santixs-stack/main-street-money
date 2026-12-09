@@ -101,7 +101,10 @@ function bakeryTransfer(ctx) {
   const {step,action,at}=jobAnimation;
   const t=(Date.now()-at)/650;
   if (t<0 || t>=1 || step===0) return;
-  if(action==='handoff' && inApartment()){stamp(ctx,'lunchbag',137-40*t,256-19*t,19,22);return;}
+  if(action==='handoff'){
+    if(inApartment())stamp(ctx,'lunchbag',137-40*t,256-19*t,19,22);
+    return;
+  }
   const [,x,y]=activeStations("cookies")[step];
   const [sx,sy]=action==="place" && !inApartment()?
     [bakerySurface[0]+26,bakerySurface[1]+7]:scenePoint(x-4,y-43,step===1?40:28);
@@ -109,11 +112,6 @@ function bakeryTransfer(ctx) {
   const outbound=action!=='collect';
   const f=outbound?t:1-t;
   const u=(px+8)*(1-f)+sx*f, v=(py-16)*(1-f)+sy*f-Math.sin(t*Math.PI)*6;
-  if(action==='handoff'){
-    const fromX=px-16,toX=bakeryCustomerSpot.x+18;
-    const fromY=py-standingHeight(avatar.y)*.43,toY=bakeryCustomerSpot.y-standingHeight(bakeryCustomerSpot.y)*.45;
-    stamp(ctx,cookieArt(bakeryPlan(),"gold"),fromX+(toX-fromX)*t,fromY+(toY-fromY)*t-Math.sin(t*Math.PI)*5,14,11);return;
-  }
   ctx.fillStyle='#66716b';ctx.fillRect(u-9,v,19,4);
   for(let i=0;i<3;i++)stamp(ctx,cookieArt(bakeryPlan(),action==="load"?"pale":"gold"),u-6+6*i,v,6,5);
 }

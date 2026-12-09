@@ -170,6 +170,10 @@ function drawBakeryCustomer(ctx,plan,step){
   const distance=leaving?(now-t.last.time)/bakeryWalkMs:1-Math.min(1,elapsed/bakeryWalkMs);
   const px=x+(exit[4]-x)*distance,py=y+(exit[5]-y)*distance;
   drawResident(ctx,px,py,customerLook("cookies",plan,t.orders-(leaving?1:0)),distance>0?now:0,leaving?-1:1);
+  if(leaving){
+    const handY=py-standingHeight(py)*.36;
+    stamp(ctx,"lunchbag",px-14,handY+14,18,21);
+  }
 }
 function drawCustomers(ctx,id,step){
   if(homeShift(id) || (employeeSite && id!=="cookies") || id==="dogs" || serviceWork[id])return;

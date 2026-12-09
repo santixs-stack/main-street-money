@@ -11,6 +11,10 @@ function loseStock(p,count){
   p.till.target=Math.max(p.till.sold,Math.min(p.till.target,p.batch-p.waste));
 }
 const rollingBeatMs=1400/.9;
+function rollingMarkerPosition(elapsed){
+  const sweep=(elapsed/rollingBeatMs)%2;
+  return 1-Math.abs(1-sweep);
+}
 const stampFillMs=2100;
 const whiskGreen=76,whiskGain=6,whiskDrainPerMs=.014,whiskHoldMs=2000;
 let whiskSession;
@@ -105,7 +109,7 @@ function doughGame(p){
     if(!board.isConnected || !byId("modal").open || session!==doughSession || p.doughHits===5)return;
     const elapsed=Date.now()-session.start;
     if(p.doughHits<2){
-      const phase=(elapsed%rollingBeatMs)/rollingBeatMs;
+      const phase=rollingMarkerPosition(elapsed);
       marker.style.left=phase*100+"%";
       board.style.setProperty("--swing",Math.sin(phase*Math.PI*2).toFixed(3));
     }else{
@@ -158,12 +162,12 @@ function workDough(p,section){
   const beatMs=rollingBeatMs;
   const elapsed=Date.now()-doughSession.start,beat=Math.floor(elapsed/beatMs);
   if(beat===doughSession.lastBeat)return;
-  doughSession.lastBeat=beat;
-  const phase=(elapsed%beatMs)/beatMs;
+  const phase=rollingMarkerPosition(elapsed);
   if(phase<doughBeatWindow.start || phase>doughBeatWindow.end){
     doughSession.perfects=0;
-    byId("dough-feedback").textContent=(phase<doughBeatWindow.start?"A little early.":"A little late.")+" Try the next beat.";return;
+    byId("dough-feedback").textContent="Tap when the marker reaches green.";return;
   }
+  doughSession.lastBeat=beat;
   const perfect=rolling && phase>=perfectRollWindow.start && phase<=perfectRollWindow.end;
   if(rolling){
     doughSession.perfects=perfect?(doughSession.perfects??0)+1:0;

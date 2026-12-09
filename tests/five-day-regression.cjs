@@ -9,6 +9,7 @@ for(const [,f] of fs.readFileSync("index.html","utf8").matchAll(/src="([^"]+)" d
 vm.runInContext(`
 let screen;render=()=>{};openTown=()=>byId("modal").close();showModal=s=>{screen=s;byId("modal").open=true};npc=(a,b,c,d)=>showModal(a+c+d);announce=()=>{};
 function shapeCookies(){
+ for(const [sweep,pos] of [[0,0],[.25,.25],[1,1],[1.25,.75],[2,0],[2.25,.25]])assert(Math.abs(rollingMarkerPosition(sweep*rollingBeatMs)-pos)<1e-8);
  assert.deepEqual([0,1,3,4,5].map(nextDoughMound),[0,1,2,0,1]);
  clickD({mini:"mixDough"});
  const p=employeeSite?state.jobsToday.cookies:state.plans.cookies;
@@ -24,7 +25,7 @@ function shapeCookies(){
  advanceMs(1500);clickD({mini:"whisk"});advanceMs(499);updateWhisk(whiskSession,false);
  assert.equal(p.doughHits,undefined);advanceMs(1);updateWhisk(whiskSession,false);assert(screen.includes("dough-board"));
  advanceMs(497);clickD({rollSection:"2"});assert.equal(p.doughHits,0);
- advanceMs(1557);clickD({rollSection:"2"});clickD({rollSection:"1"});assert.equal(p.rolledSections,4);assert.equal(p.doughHits,1);
+ advanceMs(250);clickD({rollSection:"2"});clickD({rollSection:"1"});assert.equal(p.rolledSections,4);assert.equal(p.doughHits,1);
  assert.equal((employeeSite?load().jobsToday.cookies:load().plans.cookies).doughHits,1);
  openTown();stationAction({id:"station0"});advanceMs(700);
  clickD({rollSection:"2"});assert.equal(p.rolledSections,4);clickD({rollSection:"0"});assert.equal(p.rolledSections,5);advanceMs(1556);clickD({rollSection:"1"});assert.equal(p.rolledSections,7);advanceMs(700);
