@@ -11,6 +11,8 @@ function loseStock(p,count){
   p.till.target=Math.max(p.till.sold,Math.min(p.till.target,p.batch-p.waste));
 }
 const doughBeatMs=1400;
+const doughBeatWindow={start:.40,end:.60};
+const doughSections=["left","middle","right"];
 let doughSession;
 const ingredientBeat=950;
 function doughGame(p){
@@ -40,8 +42,10 @@ function doughGame(p){
     return;
   }
   const session=doughSession={plan:p,start:Date.now(),lastBeat:-1};
-  npc("Roll and cut the dough","Mixing table","Tap the rolling pin on the striped beat. After two rolls, tap the cutter to stamp three cookies.",
-    '<button class="dough-board" id="dough-board" data-mini="workDough" aria-label="Roll dough"><i class="dough-sheet"></i><i class="dough-tool"></i><span class="cut-cookies"></span></button><div class="bake-track beat-track"><i></i><b id="beat-marker"></b></div><span class="bake-status" id="dough-feedback" role="status"></span>');
+  p.rolledSections??=p.doughHits>=2?7:p.doughHits===1?1:0;
+  const portions=doughSections.map((name,i)=>'<button class="dough-portion" data-roll-section="'+i+'" aria-label="Roll the '+name+' portion"><i></i></button>').join("");
+  npc("Roll and cut the dough","Mixing table","Tap each raised part of the dough when the marker enters the green stripes. Once all three are flat, stamp three cookies on the beat.",
+    '<div class="dough-board" id="dough-board"><i class="dough-sheet"></i><div class="dough-portions">'+portions+'</div><i class="dough-tool"></i><span class="cut-cookies"></span><button class="dough-action" data-mini="workDough" aria-label="Stamp cookie" hidden></button></div><div class="bake-track beat-track"><i style="left:'+doughBeatWindow.start*100+'%;width:'+Math.round((doughBeatWindow.end-doughBeatWindow.start)*100)+'%"></i><b id="beat-marker"></b></div><span class="bake-status" id="dough-feedback" role="status"></span>');
   const board=byId("dough-board"),marker=byId("beat-marker");
   function paint(){
     if(!board.isConnected || !byId("modal").open || session!==doughSession || p.doughHits===5)return;
@@ -55,35 +59,56 @@ function doughGame(p){
 function updateDoughBoard(p){
   const hits=p.doughHits,board=byId("dough-board");
   if(!board.isConnected)return;
-  const count=Math.max(0,hits-2);
+  const count=Math.max(0,hits-2),rolling=hits<2,action=board.querySelector(".dough-action");
+  const portions=board.querySelectorAll(".dough-portion");
+  portions.forEach((portion,i)=>{
+    portion.disabled=Boolean(p.rolledSections & (1<<i));
+    portion.tabIndex=rolling && !portion.disabled?0:-1;
+  });
+  action.hidden=rolling;
+  if(!rolling && board.contains(document.activeElement))action.focus({preventScroll:true});
   board.dataset.tool=hits===5?"ready":hits<2?"roll":"cut";
   board.style.setProperty("--slot",Math.min(2,count));
   const cookies=board.querySelector(".cut-cookies");
   while(cookies.childElementCount<count)cookies.appendChild(document.createElement("i"));
   board.style.setProperty("--width",(32+Math.min(hits,2)*18)+"%");
   if(hits===5){
-    board.dataset.mini="takeDoughTray";board.setAttribute("aria-label","Pick up the finished cookie tray");
+    action.dataset.mini="takeDoughTray";action.setAttribute("aria-label","Pick up the finished cookie tray");
     byId("beat-marker").parentElement.hidden=true;
     byId("dough-feedback").textContent="Three cookies stamped! Tap the tray to carry it to the oven.";return;
   }
-  board.setAttribute("aria-label",hits<2?"Roll dough":"Stamp cookie");
-  byId("dough-feedback").textContent=hits<2?"Roll "+(hits+1)+" of 2":count+" of 3 cookies stamped";
+
+  byId("dough-feedback").textContent=rolling?Array.from(portions).filter(button=>button.disabled).length+" of 3 portions rolled":count+" of 3 cookies stamped";
 }
-function workDough(p){
+function workDough(p,section){
   if(doughSession?.plan!==p || p.doughHits==null || p.doughHits>=5)return;
+  const rolling=p.doughHits<2;
+  if(rolling && (!Number.isInteger(section) || section<0 || section>=3 || (p.rolledSections & (1<<section))))return;
+  if(!rolling && section!=null)return;
   const elapsed=Date.now()-doughSession.start,beat=Math.floor(elapsed/doughBeatMs);
   if(beat===doughSession.lastBeat)return;
   doughSession.lastBeat=beat;
   const phase=(elapsed%doughBeatMs)/doughBeatMs;
-  if(phase<.33 || phase>.67){
-    byId("dough-feedback").textContent=(phase<.33?"A little early.":"A little late.")+" Try the next beat.";return;
+  if(phase<doughBeatWindow.start || phase>doughBeatWindow.end){
+    byId("dough-feedback").textContent=(phase<doughBeatWindow.start?"A little early.":"A little late.")+" Try the next beat.";return;
   }
-  p.doughHits++;
+  if(rolling){
+    p.rolledSections|=1<<section;
+    p.doughHits=p.rolledSections===7?2:1;
+    const board=byId("dough-board");
+    if(board.isConnected){
+      board.style.setProperty("--roll-left",(26+section*24)+"%");
+      if(!window.matchMedia("(prefers-reduced-motion: reduce)").matches){
+        board.querySelector(".dough-tool").animate([{translate:"-9px 0"},{translate:"9px 4px"},{translate:"0 0"}],{duration:260});
+        board.querySelector(".dough-portion:nth-child("+(section+1)+") i").animate([{scale:"1.06 .84"},{scale:"1"}],{duration:290});
+      }
+    }
+  }else p.doughHits++;
   updateDoughBoard(p);save();
 }
 function takeDoughTray(p){
   if(p.doughHits!==5)return;
-  doughSession=null;delete p.doughHits;
+  doughSession=null;delete p.doughHits;delete p.rolledSections;
   if(employeeSite){p.step=1;animateJob("cookies",0,"work");save();openTown();announce("Tray shaped! Carry it to Fern’s oven.");}
   else advanceTask("cookies",0);
 }
@@ -247,6 +272,7 @@ document.addEventListener("click",e=>{
   if(id==="cookies" && step===0){
     if(key==="mixDough" && p.doughHits==null && p.mixingSince==null){p.mixingSince=Date.now();animateJob(id,0,"work");save();doughGame(p);return;}
     if(key==="takeDoughTray"){takeDoughTray(p);return;}
+    if(btn.dataset.rollSection!==undefined){workDough(p,Number(btn.dataset.rollSection));return;}
     if(key==="workDough"){workDough(p);return;}
   }
   if(key==="pull" && id==="cookies" && step===1){

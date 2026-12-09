@@ -14,11 +14,12 @@ function shapeCookies(){
  assert(screen.includes("ingredient-mixer"));clickD({mini:"workDough"});assert.equal(p.doughHits,undefined);
  advanceMs(3700);stationAction({id:"station0"});assert(screen.includes("ingredient-mixer"));
  advanceMs(100);stationAction({id:"station0"});assert(screen.includes("dough-board"));
- clickD({mini:"workDough"});assert.equal(p.doughHits,0);
- advanceMs(2100);clickD({mini:"workDough"});clickD({mini:"workDough"});assert.equal(p.doughHits,1);
+ advanceMs(500);clickD({rollSection:"2"});assert.equal(p.doughHits,0);
+ advanceMs(1600);clickD({rollSection:"2"});clickD({rollSection:"1"});assert.equal(p.rolledSections,4);assert.equal(p.doughHits,1);
  assert.equal((employeeSite?load().jobsToday.cookies:load().plans.cookies).doughHits,1);
  openTown();stationAction({id:"station0"});advanceMs(700);
- for(let i=1;i<5;i++){clickD({mini:"workDough"});advanceMs(1400);}
+ clickD({rollSection:"2"});assert.equal(p.rolledSections,4);clickD({rollSection:"0"});assert.equal(p.rolledSections,5);advanceMs(1400);clickD({rollSection:"1"});assert.equal(p.rolledSections,7);advanceMs(1400);
+ for(let i=2;i<5;i++){clickD({mini:"workDough"});advanceMs(1400);}
  assert.equal(p.doughHits,5);clickD({mini:"workDough"});assert.equal(p.doughHits,5);
  clickD({mini:"takeDoughTray"});assert.equal(employeeSite?p.step:state.work.cookies,1);
 }
@@ -493,7 +494,7 @@ vm.runInContext(`
   advanceMs(1);checkCustomer("Sam");assert(Date.now()<bakeryCounterReady(t));
   advanceMs(bakeryWalkMs);assert.equal(Date.now(),bakeryCounterReady(t));
   drawResident=originalDraw;
-  doughGame({doughHits:0});assert(screen.includes('<button class="dough-board"'));
+  doughGame({doughHits:0});assert(screen.includes('data-roll-section="2"'));
   ovenGame({oven:Date.now()});assert(screen.includes('<button id="oven-glass"'));
   log("Bakery draws one shopper per frame across the handoff and uses the equipment as the tap target.");
 }
