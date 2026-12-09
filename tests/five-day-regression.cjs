@@ -563,7 +563,7 @@ for(const lastShape of ["star","round"]){
     const p={step:0,doughHits:2,staff:"owner",bakeryOrders:{shape:"star",people:["Maya"],occasion:"my birthday",sizes:[2,3,4]}};
     if(owner)state.plans.cookies=p;else state.jobsToday={cookies:p};
     save();state=load();employeeSite=!owner;jobsite="cookies";
-    const batch=bakeryPlan();doughGame(batch);assert(screen.includes("2 round cookies"));
+    const batch=bakeryPlan();doughGame(batch);assert(screen.includes("Could you bake round cookies"));
     clickD({mini:"starCutter"});assert.equal(batch.cookieShape,undefined);
     clickD({mini:"roundCutter"});assert.equal(batch.cookieShape,"round");
     const fresh={};pickBakeryOrders(fresh);assert.equal(requestedCookieShape(fresh),"round");

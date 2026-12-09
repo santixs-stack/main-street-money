@@ -31,12 +31,11 @@ function cookieArt(p,stage){
   return "pastry-cookie-"+(cookieShapes.includes(shape)?shape:"round")+"-"+stage;
 }
 function cookieCutters(p){
-  const qty=p.till?orderSize("cookies",p):(p.bakeryOrders?.sizes[0]??3);
   const shape=requestedCookieShape(p),who=customerLook("cookies",p,0);
   const occasion=p.bakeryOrders?.occasion??"my birthday";
   const choices=cookieShapes.map(key=>'<button class="secondary cutter-choice" data-mini="'+key+'Cutter"><img src="sprites/'+cookieArt({cookieShape:key},"gold")+'-v1.png" alt="">'+key[0].toUpperCase()+key.slice(1)+' cutter</button>').join("");
-  npc("Pick a cookie cutter",who+" · Bakery order","Could you bake "+qty+" "+(shape==="round"?"round":shape+"-shaped")+" "+(qty===1?"cookie":"cookies")+" for "+occasion+"?",
-    '<div class="birthday-slip" aria-hidden="true">'+('<img src="sprites/'+cookieArt({cookieShape:shape},"gold")+'-v1.png" alt="">').repeat(qty)+'</div><div class="cutter-rack">'+choices+'</div><p class="bake-status" id="cutter-hint" role="status"></p>');
+  npc("Pick a cookie cutter",who+" · Bakery order","Could you bake "+(shape==="round"?"round":shape+"-shaped")+" cookies for "+occasion+"?",
+    '<div class="birthday-slip" aria-hidden="true"><img src="sprites/'+cookieArt({cookieShape:shape},"gold")+'-v1.png" alt=""></div><div class="cutter-rack">'+choices+'</div><p class="bake-status" id="cutter-hint" role="status"></p>');
 }
 const whiskScene='<span class="pastry-mixing" aria-hidden="true"><img class="pastry-bowl" src="sprites/pastry-bowl.png" alt=""><img class="pastry-whisk" src="sprites/pastry-whisk.png" alt=""></span>';
 function updateWhisk(session,stir){
