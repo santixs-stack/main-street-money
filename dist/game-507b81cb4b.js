@@ -199,11 +199,23 @@ function newRun() {
   };
 }
 
+function restoreBakeryShape(saved) {
+  if(saved.lastBakeryOrder?.shape)return;
+  const plans=[saved.jobsToday?.cookies,saved.plans?.cookies];
+  for(const p of plans){
+    if(!p || !(p.bakeryOrders || p.birthdayOrder))continue;
+    const shape=p.cookieShape || (saved.day===2?"round":p.bakeryOrders?.shape??"star");
+    if(p.bakeryOrders)p.bakeryOrders.shape=shape;
+    else p.legacyCutterShape=shape;
+    saved.lastBakeryOrder={...saved.lastBakeryOrder,shape};
+    return;
+  }
+}
 function load() {
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) ?? localStorage.getItem("main-street-money-v6") ?? localStorage.getItem("main-street-money-v5") ?? localStorage.getItem("main-street-money-v4") ?? localStorage.getItem("main-street-money-v3") ?? localStorage.getItem("main-street-money-v2"));
     if (saved?.deck?.length !== events.length) return newRun();
-    if (Number.isSafeInteger(saved.day) && saved.day > 0) return saved;
+    if (Number.isSafeInteger(saved.day) && saved.day > 0) {restoreBakeryShape(saved);return saved;}
     if (!Number.isSafeInteger(saved.week) || saved.week < 1) return newRun();
     const history = saved.log.map(entry => ({
       ...entry, day: entry.week, legacy: true,

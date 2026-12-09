@@ -528,10 +528,22 @@ for(let day=1;day<=24;day++){
   state.day=day;const previous=state.lastBakeryOrder,p={};
   pickBakeryOrders(p);const o=p.bakeryOrders;
   assert.equal(new Set(o.people).size,12);assert.notEqual(o.people[0],previous?.who);
-  assert.notEqual(o.occasion,previous?.occasion);assert.equal(o.sizes.slice(0,3).reduce((a,b)=>a+b),9);
+  assert.notEqual(o.shape,previous?.shape);assert.notEqual(o.occasion,previous?.occasion);assert.equal(o.sizes.slice(0,3).reduce((a,b)=>a+b),9);
   const snapshot=JSON.stringify(o);pickBakeryOrders(p);assert.equal(JSON.stringify(p.bakeryOrders),snapshot);
   seenPeople.add(customerLook("cookies",p,0));seenShapes.add(requestedCookieShape(p));seenSizes.add(o.sizes[0]);
 }
 assert(seenPeople.size>=8);assert.equal(seenShapes.size,2);assert.equal(seenSizes.size,3);
 log("Verified 24 bakery shifts with varied shoppers, quantities, cutter orders and stable retries.");
+`,env);
+
+vm.runInContext(`
+state=newRun();state.jobsToday={cookies:{birthdayOrder:true,cookieShape:"star"}};save();state=load();
+assert.equal(state.lastBakeryOrder.shape,"star");
+state.day=2;state.jobsToday={cookies:{}};pickBakeryOrders(state.jobsToday.cookies);save();state=load();
+assert.equal(requestedCookieShape(state.jobsToday.cookies),"round");
+cookieCutters(state.jobsToday.cookies);assert(screen.includes("round cookies"));
+for(const chosen of [undefined,"star"]){
+  state=newRun();state.day=2;state.jobsToday={cookies:{birthdayOrder:true,cookieShape:chosen}};
+  save();state=load();assert.equal(requestedCookieShape(state.jobsToday.cookies),chosen??"round");
+}
 `,env);

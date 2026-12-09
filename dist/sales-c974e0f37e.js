@@ -17,14 +17,15 @@ function pickBakeryOrders(p){
   const previous=state.lastBakeryOrder;
   if(people[0]===(previous?.who??"Maya"))[people[0],people[1]]=[people[1],people[0]];
   const occasion=bakeryShuffle(bakeryOccasions.filter(o=>o!==previous?.occasion))[0];
-  const shape=Math.random()<.5?"star":"round";
+  const lastShape=previous?.shape??(state.day>1?"star":null);
+  const shape=lastShape?(lastShape==="star"?"round":"star"):(Math.random()<.5?"star":"round");
   // The first three bags share the nine cookies in a paid shift.
   const sizes=bakeryShuffle([2,3,4]);
   for(let i=sizes.length;i<people.length;i++)sizes.push(1+Math.floor(Math.random()*4));
   p.bakeryOrders={people,occasion,shape,sizes};
-  state.lastBakeryOrder={who:people[0],occasion};
+  state.lastBakeryOrder={who:people[0],occasion,shape};
 }
-function requestedCookieShape(p){return p.bakeryOrders?.shape??"star";}
+function requestedCookieShape(p){return p.bakeryOrders?.shape??p.legacyCutterShape??"star";}
 function hasCutterOrder(p){return !!(p.bakeryOrders || p.birthdayOrder);}
 const dogNames=["Pip","Maple","Bean","Scout"];
 const shirts=["#527f99","#c66652","#748755","#967494","#bc9045","#50887d"];
