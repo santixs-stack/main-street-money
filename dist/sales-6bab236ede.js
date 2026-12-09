@@ -153,7 +153,7 @@ function finishOrder(id,atDoor=false){
   if(state.work[id]===3 && !waitingAfterSellout(id)){if(id!=="bike")shiftSummary(id);return;}
   announce((cookie?.reaction?cookie.reaction+" ":"")+count+" × "+money(plan.price)+" = "+money(amount)+". Paid into your wallet.");
 }
-const bakeryCustomerSpot={x:654,y:334};
+const bakeryCustomerSpot={x:531,y:341};
 const bakeryWalkMs=1700;
 function bakeryArrival(t){
   return t.orders>0 && t.last?Math.max(t.arrival,t.last.time+bakeryWalkMs):t.arrival;

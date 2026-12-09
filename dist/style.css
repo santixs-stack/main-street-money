@@ -224,7 +224,7 @@ body{color:var(--ink);background:#354849}
 .pouring .pour-stream{display:block}
 .station-oven{background:linear-gradient(0deg,#37323a,#584b46 35%,#372c30 35%,#251f24);box-shadow:inset 0 2px #978a78,inset 0 -4px #625555;color:#fff1cb;gap:clamp(24px,8vw,70px);padding:7px}
 .station-oven span{padding:2px 6px;font-size:.85rem}
-.sample-cookie,.cookie-tray .sample-cookie{border:none;border-radius:0;background:transparent url(sprites/bake-gold-v1.png) center/contain no-repeat;image-rendering:pixelated}
+.sample-cookie,.cookie-tray .sample-cookie{border:none;border-radius:0;background:transparent url(sprites/pastry-cookie-round-gold-v1.png) center/contain no-repeat;image-rendering:pixelated}
 .station-oven .sample-cookie{width:64px;height:48px}
 .packing-board{background:#bd8c61 url(sprites/plaster-v1.png) center/cover;background-blend-mode:multiply}
 .packing-board .paper-bag{background:transparent url(sprites/lunchbag-v1.png) center/contain no-repeat;border:0;box-shadow:none;transform:none;display:grid;place-items:end center}
@@ -350,7 +350,7 @@ body:has(.toast:not(:empty)) .scene-tip{visibility:hidden}
 .dough-sheet{position:absolute;left:12%;top:36%;width:var(--width);height:49%;border-radius:48%;background:#edca92;box-shadow:inset 0 -5px #d6a66d;transition:width .25s}
 .dough-tool{position:absolute;z-index:1;top:27%;left:calc(35% + var(--swing,0)*13%);width:18px;height:56px;border-radius:7px;background:#92582e;border:3px solid #644429;box-shadow:inset 5px 0 #cb965c;transform:rotate(10deg)}
 .dough-board[data-tool=cut] .dough-tool{left:53%;top:calc(28% + var(--swing,0)*7%);width:32px;height:24px;border:5px ridge #b9c5be;background:transparent;border-radius:50%;box-shadow:none}
-.cut-cookies{position:absolute;bottom:16%;left:17%;display:flex;gap:4px}.cut-cookies i,.oven-glass i,.oven-glass i:before,.oven-glass i:after{background:center/contain no-repeat url(sprites/bake-pale-v1.png);image-rendering:pixelated}
+.cut-cookies{position:absolute;bottom:16%;left:17%;display:flex;gap:4px}.cut-cookies i,.oven-glass i,.oven-glass i:before,.oven-glass i:after{background:center/contain no-repeat url(sprites/pastry-cookie-round-pale-v1.png);image-rendering:pixelated}
 .cut-cookies i{width:36px;height:29px}
 .bake-track{position:relative;box-sizing:border-box;flex:0 0 100%;height:22px;border:2px solid #413830;border-radius:4px;background:#ecd2a6}
 .bake-track i{position:absolute;height:100%;background:repeating-linear-gradient(120deg,#54855d 0 5px,#b0ce96 5px 9px)}
@@ -358,7 +358,7 @@ body:has(.toast:not(:empty)) .scene-tip{visibility:hidden}
 .bake-track b{position:absolute;top:-3px;bottom:-3px;width:5px;background:#282321;border:1px solid white;transform:translateX(-50%)}
 .bake-status,.oven-labels{flex:0 0 100%;text-align:center}.oven-labels{display:flex;justify-content:space-between;font-size:.85em}
 .oven-glass{display:grid;grid-template-columns:repeat(3,1fr);place-items:center;background:radial-gradient(ellipse at bottom,#aa5f38,#352d30);border-color:#4c4847}
-.oven-glass i{position:relative;width:60px;height:42px}.oven-glass i:before,.oven-glass i:after{content:"";position:absolute;inset:0;background-image:url(sprites/bake-gold-v1.png);opacity:var(--gold,0)}.oven-glass i:after{background-image:url(sprites/bake-dark-v1.png);opacity:var(--dark,0)}
+.oven-glass i{position:relative;width:60px;height:42px}.oven-glass i:before,.oven-glass i:after{content:"";position:absolute;inset:0;background-image:url(sprites/pastry-cookie-round-gold-v1.png);opacity:var(--gold,0)}.oven-glass i:after{background-image:url(sprites/pastry-cookie-round-dark-v1.png);opacity:var(--dark,0)}
 @media(prefers-reduced-motion:reduce){.dough-board .dough-tool{left:45%;top:30%}.dough-sheet{transition:none}}
 
 #modal .actions:has(.dough-board,.oven-glass){position:static}
@@ -403,9 +403,9 @@ img.speaker-portrait{object-fit:cover;object-position:center 12%}
 
 .birthday-slip,.birthday-card{flex:0 0 100%;box-sizing:border-box;background:#fff2d3;border:2px dashed #b98d5a;border-radius:8px;display:flex;align-items:center;justify-content:center;padding:10px;margin:0;gap:4px}
 .birthday-slip img,.birthday-card img{width:56px;image-rendering:pixelated}.birthday-card{gap:14px}.cutter-choice span{display:block;font-size:36px;line-height:1.2}
-[data-shape=star] .cut-cookies i,.oven-glass[data-shape=star] i{background-image:url(sprites/star-pale-v1.png)}
-.oven-glass[data-shape=star] i:before,[data-shape=star] .cookie-tray .sample-cookie{background-image:url(sprites/star-gold-v1.png)}
-.oven-glass[data-shape=star] i:after{background-image:url(sprites/star-dark-v1.png)}
+[data-shape=star] .cut-cookies i,.oven-glass[data-shape=star] i{background-image:url(sprites/pastry-cookie-star-pale-v1.png)}
+.oven-glass[data-shape=star] i:before,[data-shape=star] .cookie-tray .sample-cookie{background-image:url(sprites/pastry-cookie-star-gold-v1.png)}
+.oven-glass[data-shape=star] i:after{background-image:url(sprites/pastry-cookie-star-dark-v1.png)}
 .dough-board[data-shape=star][data-tool=cut] .dough-tool{border:0;box-shadow:none;background:none;color:#f9f4dc;text-shadow:1px 2px 1px #463b39;font:bold 46px/1 sans-serif}
 .dough-board[data-shape=star][data-tool=cut] .dough-tool:after{content:"☆"}
 .paper-bag{position:relative}.bag-star{position:absolute;top:4%;width:33px;image-rendering:pixelated}
@@ -450,15 +450,15 @@ img.speaker-portrait{object-fit:cover;object-position:center 12%}
 #modal .dough-board[data-shape=round][data-tool=cut] .dough-action{border:0}
 #modal .dough-board[data-shape=round][data-tool=cut] .dough-action:before{display:none}
 
-[data-shape=heart]{--cookie-pale:url(sprites/heart-pale-v1.png);--cookie-gold:url(sprites/heart-gold-v1.png);--cookie-dark:url(sprites/heart-dark-v1.png)}
-[data-shape=flower]{--cookie-pale:url(sprites/flower-pale-v1.png);--cookie-gold:url(sprites/flower-gold-v1.png);--cookie-dark:url(sprites/flower-dark-v1.png)}
-[data-shape=moon]{--cookie-pale:url(sprites/moon-pale-v1.png);--cookie-gold:url(sprites/moon-gold-v1.png);--cookie-dark:url(sprites/moon-dark-v1.png)}
+[data-shape=heart]{--cookie-pale:url(sprites/pastry-cookie-heart-pale-v1.png);--cookie-gold:url(sprites/pastry-cookie-heart-gold-v1.png);--cookie-dark:url(sprites/pastry-cookie-heart-dark-v1.png)}
+[data-shape=flower]{--cookie-pale:url(sprites/pastry-cookie-flower-pale-v1.png);--cookie-gold:url(sprites/pastry-cookie-flower-gold-v1.png);--cookie-dark:url(sprites/pastry-cookie-flower-dark-v1.png)}
+[data-shape=moon]{--cookie-pale:url(sprites/pastry-cookie-moon-pale-v1.png);--cookie-gold:url(sprites/pastry-cookie-moon-gold-v1.png);--cookie-dark:url(sprites/pastry-cookie-moon-dark-v1.png)}
 :is([data-shape=heart],[data-shape=flower],[data-shape=moon]) .cut-cookies i,
 .oven-glass:is([data-shape=heart],[data-shape=flower],[data-shape=moon]) i{background-image:var(--cookie-pale)}
-.oven-glass i:before{background-image:var(--cookie-gold,url(sprites/bake-gold-v1.png))}
-.oven-glass i:after{background-image:var(--cookie-dark,url(sprites/bake-dark-v1.png))}
-.packing-board .cookie-tray .sample-cookie{background-image:var(--cookie-gold,url(sprites/bake-gold-v1.png))}
-.packing-board[data-shape=star]{--cookie-gold:url(sprites/star-gold-v1.png)}
+.oven-glass i:before{background-image:var(--cookie-gold,url(sprites/pastry-cookie-round-gold-v1.png))}
+.oven-glass i:after{background-image:var(--cookie-dark,url(sprites/pastry-cookie-round-dark-v1.png))}
+.packing-board .cookie-tray .sample-cookie{background-image:var(--cookie-gold,url(sprites/pastry-cookie-round-gold-v1.png))}
+.packing-board[data-shape=star]{--cookie-gold:url(sprites/pastry-cookie-star-gold-v1.png)}
 .dough-board[data-tool=cut]:is([data-shape=heart],[data-shape=flower],[data-shape=moon]) .dough-tool{width:62px;height:56px;border:0;box-shadow:none;border-radius:0;background:#6f4a32;mask:var(--cookie-pale) center/contain no-repeat}
 .dough-board[data-tool=cut]:is([data-shape=heart],[data-shape=flower],[data-shape=moon]) .dough-tool:after{content:"";position:absolute;inset:3px;mask:var(--cookie-pale) center/contain no-repeat;background:var(--stamp-interior)}
 .dough-board[data-tool=cut][data-stamp-cue=tap]:is([data-shape=heart],[data-shape=flower],[data-shape=moon]) .dough-tool:after{background:#80df91}
@@ -497,3 +497,5 @@ img.speaker-portrait{object-fit:cover;object-position:center 12%}
 #modal .packing-board{background:#b67f51 url(sprites/pastry-counter.jpg) center/100% 100% no-repeat}
 @media(prefers-reduced-motion:reduce){.pastry-whisk{transition:none}.dough-board[data-tool=roll] .dough-tool{transform:translateX(-50%) rotate(-12deg)}}
 @media(max-height:480px){.pastry-mixing{width:106px;height:92px}#modal .dough-board{height:110px}}
+
+.birthday-slip img,.birthday-card img,.cutter-choice img,.cut-cookies i,.oven-glass i,.oven-glass i:before,.oven-glass i:after,.cookie-tray .sample-cookie,.paper-bag .bag-star{image-rendering:auto}

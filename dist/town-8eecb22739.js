@@ -535,7 +535,8 @@ function mountTown() {
         actors.push({depth:scenePoint(dx,dy)[1]+1,draw:()=>anchored(ctx,dx,dy,()=>paintPip(ctx,progress))});
       }else{
         const [,sx,sy]=stations[2];
-        actors.push({depth:scenePoint(sx,sy)[1]+1,draw:()=>anchored(ctx,sx,sy,()=>drawCustomers(ctx,jobsite,progress))});
+        const customerDepth=jobsite==="cookies" && !inApartment()?bakeryCustomerSpot.y:scenePoint(sx,sy)[1];
+        actors.push({depth:customerDepth+1,draw:()=>anchored(ctx,sx,sy,()=>drawCustomers(ctx,jobsite,progress))});
         const station=stations[serviceWork[jobsite]?Math.min(2,progress):2];
         actors.push({depth:scenePoint(station[1],station[2])[1]+2,draw:()=>anchored(ctx,station[1],station[2],()=>drawShiftScene(ctx,jobsite,progress))});
       }

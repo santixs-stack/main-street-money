@@ -24,7 +24,7 @@ let doughSession;
 const ingredientBeat=950;
 function cookieArt(p,stage){
   const shape=p?.cookieShape;
-  return (cookieShapes.includes(shape) && shape!=="round"?shape:"bake")+"-"+stage;
+  return "pastry-cookie-"+(cookieShapes.includes(shape)?shape:"round")+"-"+stage;
 }
 function cookieCutters(p){
   const qty=p.till?orderSize("cookies",p):(p.bakeryOrders?.sizes[0]??3);

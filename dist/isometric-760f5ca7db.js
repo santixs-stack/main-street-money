@@ -103,7 +103,8 @@ function bakeryTransfer(ctx) {
   if (t<0 || t>=1 || step===0) return;
   if(action==='handoff' && inApartment()){stamp(ctx,'lunchbag',137-40*t,256-19*t,19,22);return;}
   const [,x,y]=activeStations("cookies")[step];
-  const [sx,sy]=scenePoint(x-4,y-43,step===1?40:28);
+  const [sx,sy]=action==="place" && !inApartment()?
+    [bakerySurface[0]+26,bakerySurface[1]+7]:scenePoint(x-4,y-43,step===1?40:28);
   const [px,py]=scenePoint(avatar.x,avatar.y);
   const outbound=action!=='collect';
   const f=outbound?t:1-t;

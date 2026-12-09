@@ -71,8 +71,11 @@ function locationScene(ctx){
       if(p && cookieTrayOnCounter(p)){
         const [x,y]=bakerySurface;
         const left=Math.min(8,cookiesLeft(p));
-        if(left>0){target.fillStyle="#514451";target.fillRect(x,y,53,15);target.fillStyle="#cfbea6";target.fillRect(x+2,y+2,49,11);
-          for(let i=0;i<left;i++)stamp(target,cookieArt(p,"gold"),x+8+i%4*12,y+8+Math.floor(i/4)*5,11,8);}
+        if(left>0)actors.push({depth:bakeryCounterDepth+.5,draw:()=>{
+          artPoly(target,[[x,y+2],[x+44,y-2],[x+54,y+7],[x+10,y+12]],"#64534a");
+          artPoly(target,[[x+3,y+2],[x+44,y-1],[x+51,y+6],[x+11,y+10]],"#d4bc99");
+          for(let i=0;i<left;i++)stamp(target,cookieArt(p,"gold"),x+6+i%4*11+Math.floor(i/4)*5,y+5-i%4+Math.floor(i/4)*5,10,7);
+        }});
       }
     }
     if(key==="dogs" && state.plans.dogs && (state.work.dogs??0)>=2){
@@ -103,9 +106,9 @@ function locationScene(ctx){
 
 // Hotspots are authored against the painted rooms (832 × 384). Each rectangle
 // is followed by the floor point at which the character performs the action.
-const bakerySurface=[642,208],gardenSurface=[368,208];
+const bakerySurface=[560,209],gardenSurface=[368,208];
 const sceneFixtures={
- cookies:{mix:[109,121,191,178,201,318],oven:[329,14,177,245,416,269],counter:[543,163,266,165,760,342],exit:[30,89,80,228,68,335]},
+ cookies:{mix:[109,121,191,178,201,318],oven:[329,14,177,245,416,269],counter:[543,163,266,165,585,259],exit:[30,89,80,228,68,335]},
  lemonade:{press:[86,113,197,199,183,321],cart:[288,31,285,275,428,318],picnic:[570,168,228,147,680,326]},
  plants:{potting:[12,160,233,196,156,360],herbs:[287,154,307,200,439,360],plants:[642,93,162,233,729,340]},
  crafts:{beads:[28,159,263,188,158,357],loom:[312,115,247,207,429,343],bracelets:[613,102,176,226,694,345]},
@@ -164,7 +167,9 @@ function locationPath(x,y){
 
 // Repaint only the silhouettes of foreground fixtures so a person or bike
 // passing behind a table, shelter or kiosk is hidden by that object.
+const bakeryCounterDepth=306;
 const foregroundFixtures={
+ cookies:[[bakeryCounterDepth,[[543,207],[614,203],[615,197],[625,168],[665,166],[665,199],[691,197],[694,180],[714,179],[720,194],[765,192],[810,205],[809,217],[805,220],[805,302],[582,325],[546,302]]]],
  web:[[353,[[348,284],[521,247],[578,279],[578,292],[565,294],[565,343],[559,346],[555,297],[396,329],[396,367],[387,371],[385,329],[349,304]]]],
  design:[[350,[[325,288],[510,254],[581,283],[581,295],[572,296],[572,341],[565,344],[562,298],[349,337],[349,373],[341,375],[338,335],[326,315]]]],
  devices:[[351,[[340,286],[548,254],[600,286],[600,299],[588,301],[588,342],[580,346],[579,303],[373,337],[373,371],[365,373],[362,337],[341,312]]]],
