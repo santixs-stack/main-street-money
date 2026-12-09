@@ -9,16 +9,17 @@ for(const [,f] of fs.readFileSync("index.html","utf8").matchAll(/src="([^"]+)" d
 vm.runInContext(`
 let screen;render=()=>{};openTown=()=>byId("modal").close();showModal=s=>{screen=s;byId("modal").open=true};npc=(a,b,c,d)=>showModal(a+c+d);announce=()=>{};
 function shapeCookies(){
+ assert.deepEqual([0,1,3,4,5].map(nextDoughMound),[0,1,2,0,1]);
  clickD({mini:"mixDough"});
  const p=employeeSite?state.jobsToday.cookies:state.plans.cookies;
  assert(screen.includes("ingredient-mixer"));clickD({mini:"workDough"});assert.equal(p.doughHits,undefined);
  advanceMs(3700);stationAction({id:"station0"});assert(screen.includes("ingredient-mixer"));
  advanceMs(100);stationAction({id:"station0"});assert(screen.includes("dough-board"));
  advanceMs(500);clickD({rollSection:"2"});assert.equal(p.doughHits,0);
- advanceMs(1600);clickD({rollSection:"2"});clickD({rollSection:"1"});assert.equal(p.rolledSections,4);assert.equal(p.doughHits,1);
+ advanceMs(1800);clickD({rollSection:"2"});clickD({rollSection:"1"});assert.equal(p.rolledSections,4);assert.equal(p.doughHits,1);
  assert.equal((employeeSite?load().jobsToday.cookies:load().plans.cookies).doughHits,1);
  openTown();stationAction({id:"station0"});advanceMs(700);
- clickD({rollSection:"2"});assert.equal(p.rolledSections,4);clickD({rollSection:"0"});assert.equal(p.rolledSections,5);advanceMs(1400);clickD({rollSection:"1"});assert.equal(p.rolledSections,7);advanceMs(1400);
+ clickD({rollSection:"2"});assert.equal(p.rolledSections,4);clickD({rollSection:"0"});assert.equal(p.rolledSections,5);advanceMs(1556);clickD({rollSection:"1"});assert.equal(p.rolledSections,7);advanceMs(700);
  if(p.birthdayOrder){
    assert(screen.includes("Pick a cookie cutter"));clickD({mini:"roundCutter"});clickD({mini:"workDough"});assert.equal(p.doughHits,2);
    clickD({mini:"starCutter"});assert.equal(p.cookieShape,"star");advanceMs(700);

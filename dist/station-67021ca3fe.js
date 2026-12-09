@@ -11,6 +11,10 @@ function loseStock(p,count){
   p.till.target=Math.max(p.till.sold,Math.min(p.till.target,p.batch-p.waste));
 }
 const doughBeatMs=1400;
+const rollingBeatMs=doughBeatMs/.9;
+function nextDoughMound(rolled){
+  return doughSections.findIndex((_,index)=>!(rolled & (1<<index)));
+}
 const doughBeatWindow={start:.40,end:.60};
 const doughSections=["left","middle","right"];
 let doughSession;
@@ -58,7 +62,8 @@ function doughGame(p){
   const board=byId("dough-board"),marker=byId("beat-marker");
   function paint(){
     if(!board.isConnected || !byId("modal").open || session!==doughSession || p.doughHits===5)return;
-    const phase=((Date.now()-session.start)%doughBeatMs)/doughBeatMs;
+    const beatMs=p.doughHits<2?rollingBeatMs:doughBeatMs;
+    const phase=((Date.now()-session.start)%beatMs)/beatMs;
     if(p.doughHits<2){
       marker.style.left=phase*100+"%";
       board.style.setProperty("--swing",Math.sin(phase*Math.PI*2).toFixed(3));
@@ -86,6 +91,7 @@ function updateDoughBoard(p){
     portion.disabled=Boolean(p.rolledSections & (1<<i));
     portion.tabIndex=rolling && !portion.disabled?0:-1;
   });
+  if(rolling)board.style.setProperty("--roll-left",(26+nextDoughMound(p.rolledSections)*24)+"%");
   action.hidden=rolling;
   byId("beat-marker").parentElement.hidden=!rolling;
   if(!rolling && board.contains(document.activeElement))action.focus({preventScroll:true});
@@ -108,10 +114,11 @@ function workDough(p,section){
   const rolling=p.doughHits<2;
   if(rolling && (!Number.isInteger(section) || section<0 || section>=3 || (p.rolledSections & (1<<section))))return;
   if(!rolling && section!=null)return;
-  const elapsed=Date.now()-doughSession.start,beat=Math.floor(elapsed/doughBeatMs);
+  const beatMs=rolling?rollingBeatMs:doughBeatMs;
+  const elapsed=Date.now()-doughSession.start,beat=Math.floor(elapsed/beatMs);
   if(beat===doughSession.lastBeat)return;
   doughSession.lastBeat=beat;
-  const phase=(elapsed%doughBeatMs)/doughBeatMs;
+  const phase=(elapsed%beatMs)/beatMs;
   if(phase<doughBeatWindow.start || phase>doughBeatWindow.end){
     doughSession.perfects=0;
     byId("dough-feedback").textContent=(phase<doughBeatWindow.start?"A little early.":"A little late.")+" Try the next beat.";return;
@@ -124,13 +131,12 @@ function workDough(p,section){
     p.doughHits=p.rolledSections===7?2:1;
     const board=byId("dough-board");
     if(board.isConnected){
-      board.style.setProperty("--roll-left",(26+section*24)+"%");
       if(perfect)board.querySelectorAll(".dough-portion")[section].classList.add("perfect-roll");
       if(!window.matchMedia("(prefers-reduced-motion: reduce)").matches){
-        board.querySelector(".dough-tool").animate([{translate:"-9px 0"},{translate:"9px 4px"},{translate:"0 0"}],{duration:260});
         board.querySelector(".dough-portion:nth-child("+(section+1)+") i").animate([{scale:"1.06 .84"},{scale:"1"}],{duration:290});
       }
     }
+    if(p.doughHits===2){doughSession.start=Date.now();doughSession.lastBeat=-1;}
   }else p.doughHits++;
   save();
   if(p.doughHits===2 && p.birthdayOrder && !p.cookieShape){birthdayCutters(p);return;}
