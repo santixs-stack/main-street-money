@@ -563,3 +563,12 @@ img.speaker-portrait{object-fit:cover;object-position:center 12%}
 .park-stream{opacity:0}.is-pouring .park-stream{opacity:.93;stroke-dasharray:5 1;animation:park-trickle .3s linear infinite}
 @keyframes park-trickle{to{stroke-dashoffset:-12}}
 @media(prefers-reduced-motion:reduce){.park-pitcher{transition:none}.is-pouring .park-stream{animation:none}}
+.water-game .lapping-tongue,.water-game .happy-heart{opacity:0}
+#modal .water-game.drinking:disabled{opacity:1;cursor:default}
+.water-game.drinking :is(.bowl-gauge,.park-pitcher){opacity:0}
+.water-game.drinking:not(.satisfied) .lapping-tongue{animation:dog-laps .34s .43s steps(1) 5}
+.water-game.drinking:not(.satisfied) .bowl-ripple{animation:lap-ripple .34s .43s ease-out 5}
+.water-game.satisfied .happy-heart{opacity:1}
+@keyframes dog-laps{0%,75%{opacity:0}35%{opacity:1}}
+@keyframes lap-ripple{0%{transform:scale(.35);opacity:.95}100%{transform:scale(1);opacity:.1}}
+@media(prefers-reduced-motion:reduce){.water-game.drinking:not(.satisfied) :is(.bowl-ripple,.lapping-tongue){animation:none}}

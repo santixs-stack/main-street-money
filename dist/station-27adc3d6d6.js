@@ -289,11 +289,15 @@ function leashGame(p,from){
 }
 function dogBowlGame(){
   bowlPourAt=null;
+  const dog=state.plans.dogs.till.orders%4,index=dog*2;
+  const [w,h]=dogSpriteSizes[index],scale=54/h;
+  const [mx,my]=[[40,15],[41,13],[40,18],[30,23]][dog];
+  const puppy='<g id="drinking-dog" data-mouth-x="'+(456+(mx-w/2)*scale)+'" data-mouth-y="'+(258+(my-h)*scale)+'"><g transform="translate('+(456-w*scale/2)+' 204) scale('+scale+')"><image class="thirsty-dog" href="sprites/dog'+index+'-v1.png" width="'+w+'" height="'+h+'"/><path class="lapping-tongue" d="M'+mx+' '+my+' q1 2 0 4" fill="none" stroke="#e88a87" stroke-width="2" stroke-linecap="round"/></g></g>';
   npc("Water break","Water bowl",dogName()+" is panting. Tap the bowl to pour, then tap again when the water reaches the green band.",
     '<button class="water-game" data-mini="waterDog" aria-label="Pour water for '+dogName()+'"><svg viewBox="403 155 258 119" aria-hidden="true"><image href="scenes/dogs.webp" width="832" height="384"/>'+
-    '<ellipse cx="458" cy="256" rx="22" ry="4" fill="#473e3d" opacity=".26"/><image class="thirsty-dog" href="sprites/dog'+(state.plans.dogs.till.orders%4*2)+'-v1.png" x="424" y="204" width="64" height="54"/>'+
+    '<ellipse cx="458" cy="256" rx="22" ry="4" fill="#473e3d" opacity=".26"/>' +puppy+ ''+
     '<ellipse cx="529" cy="233" rx="25" ry="5" fill="#526572"/><ellipse class="bowl-surface" cx="529" cy="234" rx="24" ry="4" fill="#8ecad6"/><path class="bowl-ripple" d="M516 233q10 3 21 0" fill="none" stroke="#e2f6ef" stroke-width="1.3"/>'+
-    '<ellipse cx="572" cy="244" rx="17" ry="3" fill="#473e3d" opacity=".22"/><g transform="translate(603 149) scale(-1.95 1.95)"><image href="sprites/hero0-v1.png" x="0" y="0" width="31" height="48" style="image-rendering:pixelated"/><svg width="31" height="33" viewBox="0 0 31 33" overflow="hidden"><image href="sprites/hero2-v1.png" width="31" height="48" style="image-rendering:pixelated"/></svg></g><path class="park-stream" d="M532 200q-5 7 -4 32" fill="none" stroke="#b5e6ed" stroke-width="2.7"/><image class="park-pitcher" href="sprites/lemon-pitcher-empty-v1.png" x="531" y="183" width="29" height="29"/></svg>'+
+    '<ellipse cx="572" cy="244" rx="17" ry="3" fill="#473e3d" opacity=".22"/><g transform="translate(603 149) scale(-1.95 1.95)"><image href="sprites/hero0-v1.png" x="0" y="0" width="31" height="48" style="image-rendering:pixelated"/><svg width="31" height="33" viewBox="0 0 31 33" overflow="hidden"><image href="sprites/hero2-v1.png" width="31" height="48" style="image-rendering:pixelated"/></svg></g><path class="happy-heart" d="M494 205c-9-6-10-10-6-12 3-2 5 0 6 2 2-3 5-4 7-2 4 4-2 9-7 12z" fill="#df7775" stroke="#6f4142" stroke-width="1.2"/><path class="park-stream" d="M532 200q-5 7 -4 32" fill="none" stroke="#b5e6ed" stroke-width="2.7"/><image class="park-pitcher" href="sprites/lemon-pitcher-empty-v1.png" x="531" y="183" width="29" height="29"/></svg>'+
     '<span class="bowl-gauge"><i id="bowl-level"></i><b></b></span><span id="water-cue">Start pouring</span></button>');
 }
 function waterDog(){
@@ -321,7 +325,35 @@ function waterDog(){
     board?.style.setProperty("--water",0);
     cue.textContent=fill<.58?"A little more. Tap to retry.":"Too full. Tap to retry.";return;
   }
-  state.work.dogs=2;save();openTown();announce(dogName()+" had a drink. Return to the owner’s porch.");
+  state.work.dogs=2;save();
+  const board=level.closest?.(".water-game");
+  if(!board)return;
+  board.disabled=true;
+  board.classList.remove("is-pouring");
+  board.classList.add("drinking");
+  const dog=board.querySelector("#drinking-dog"),shadow=board.querySelector("ellipse");
+  const mx=Number(dog.dataset.mouthX),my=Number(dog.dataset.mouthY);
+  const name=dogName(),start=performance.now(),reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  cue.textContent=name+" is drinking…";
+  let happy=false;
+  function drink(now){
+    if(!board.isConnected || !byId("modal").open)return;
+    const age=now-start,approach=reduced?1:Math.min(1,age/430);
+    const laps=Math.min(1,Math.max(0,(age-430)/1700));
+    const dip=age<2130?(reduced?0:5+3*Math.sin(laps*Math.PI*10)):0;
+    const hop=age>=2130 && !reduced?5*Math.abs(Math.sin(Math.min(1,(age-2130)/650)*Math.PI*2)):0;
+    const dx=(512-mx)*approach,dy=(229-my)*approach;
+    dog.setAttribute("transform","translate("+dx+" "+(dy-hop)+") rotate("+dip+" "+(mx-24)+" "+(my+12)+")");
+    shadow.setAttribute("cx",458+dx);
+    shadow.setAttribute("cy",256+dy);
+    board.style.setProperty("--water",fill*(1-.86*laps));
+    if(age>=2130 && !happy){
+      happy=true;board.classList.add("satisfied");cue.textContent=name+" is happy!";gameSound("happy-bark");
+    }
+    if(age<3120){requestAnimationFrame(drink);return;}
+    openTown();announce(name+" had a drink. Return to the owner’s porch.");
+  }
+  requestAnimationFrame(drink);
 }
 function animateTrailWalk(dog,from,to){
   const walkers=byId("trail-walkers");
