@@ -886,9 +886,13 @@ function announce(message) {
 }
 
 function showModal(html) {
-  byId("modal-content").innerHTML = html;
-  byId("modal").setAttribute("aria-labelledby", "dialog-title");
-  if (!byId("modal").open) byId("modal").showModal();
+  const modal=byId("modal"),content=byId("modal-content");
+  content.innerHTML=html;
+  const station=content.querySelector("[data-mini], [data-bike], [data-roll-section], .site-puzzle, .station-view, .wash-board, .packing-board, .pour-scene");
+  modal.classList.toggle("station-dialog",Boolean(station));
+  modal.setAttribute("aria-labelledby","dialog-title");
+  if(!modal.open)modal.showModal();
+  if(station)modal.scrollTop=0;
 }
 
 function showHelp() {

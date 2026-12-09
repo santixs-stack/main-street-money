@@ -229,7 +229,7 @@ function npc(title, speaker, line, actions) {
     portrait.src="sprites/"+name.toLowerCase()+"-v1.png?v=palette3";
     byId("modal-content").prepend(portrait);
   }
-  byId("modal").querySelector("button:not(:disabled)")?.focus();
+  byId("modal").querySelector("button:not(:disabled)")?.focus({preventScroll:true});
 }
 
 function confirmSleep() {

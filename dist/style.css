@@ -508,3 +508,36 @@ img.speaker-portrait{object-fit:cover;object-position:center 12%}
   #modal .tutorial-options{position:static;display:flex;flex-wrap:wrap;gap:10px;padding:4px 0;background:transparent}
   .tutorial-options button{min-height:44px;touch-action:manipulation}
 }
+
+@media (max-width:650px), (orientation:landscape) and (max-height:500px){
+  #modal.station-dialog{
+    --edge-top:max(6px,env(safe-area-inset-top));--edge-bottom:max(6px,env(safe-area-inset-bottom));
+    --edge-left:max(8px,env(safe-area-inset-left));--edge-right:max(8px,env(safe-area-inset-right));
+    position:fixed;inset:var(--edge-top) var(--edge-right) var(--edge-bottom) var(--edge-left);margin:auto;
+    width:min(760px,calc(100vw - var(--edge-left) - var(--edge-right)));
+    max-width:none;max-height:calc(100dvh - var(--edge-top) - var(--edge-bottom));
+    padding:10px 12px;overflow:auto;overscroll-behavior:contain;
+  }
+  #modal.station-dialog .actions{position:static;padding:0;background:transparent;justify-content:center;align-items:center}
+  #modal.station-dialog button{min-height:44px;touch-action:manipulation}
+  #modal.station-dialog .wash-board{touch-action:none}
+  #modal.station-dialog .site-tiles button{min-width:44px}
+  #modal.station-dialog .dog-trail{flex:0 1 auto;width:100%;min-width:0}
+}
+@media (orientation:landscape) and (max-height:500px) and (min-width:480px){
+  #modal.station-dialog #modal-content:has(>.npc-close){
+    display:grid;grid-template-columns:minmax(135px,30%) minmax(0,1fr);
+    grid-template-rows:auto auto auto 1fr;gap:4px 14px;align-items:start;
+  }
+  #modal.station-dialog #modal-content>.speaker-portrait{display:none}
+  #modal.station-dialog #modal-content:has(>.npc-close)>:is(.npc-speaker,h2,p){grid-column:1;margin:0;padding:0}
+  #modal.station-dialog #modal-content>.npc-speaker{font-size:13px}
+  #modal.station-dialog #modal-content>h2{font-size:20px;line-height:1.1}
+  #modal.station-dialog #modal-content>p{font-size:14px;line-height:1.35}
+  #modal.station-dialog #modal-content>.npc-close{position:static;grid-column:1;grid-row:4;justify-self:start;margin-top:4px}
+  #modal.station-dialog #modal-content:has(>.npc-close)>.actions{
+    grid-column:2;grid-row:1/5;align-self:center;margin:0;gap:6px;min-width:0;
+  }
+  #modal.station-dialog .dog-trail{max-width:calc((100dvh - 90px) * 2.1667)}
+  #modal.station-dialog .site-tiles{max-width:calc((100dvh - 60px) * 1.5)}
+}
