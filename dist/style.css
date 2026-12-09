@@ -424,3 +424,11 @@ img.speaker-portrait{object-fit:cover;object-position:center 12%}
 .dough-board[data-shape=star][data-tool=cut] .dough-tool{height:46px;text-align:center}
 @media(max-height:480px){#modal .dough-board[data-tool=cut] .dough-action{width:48px;height:48px}}
 @media(prefers-reduced-motion:reduce){#modal .dough-board[data-tool=cut] .dough-action:before{transform:none}}
+
+.dough-board[data-shape=star][data-tool=cut] .dough-tool{width:54px;height:52px;--star-outline:polygon(50% 0,62% 33%,99% 36%,70% 60%,80% 97%,50% 76%,20% 97%,30% 60%,1% 36%,38% 33%);filter:drop-shadow(0 2px 1px #62482d)}
+.dough-board[data-shape=star][data-tool=cut] .dough-tool:before,.dough-board[data-shape=star][data-tool=cut] .dough-tool:after{content:"";position:absolute;inset:0;clip-path:var(--star-outline);background:#533e2c}
+.dough-board[data-shape=star][data-tool=cut] .dough-tool:after{inset:4px;background:linear-gradient(to top,#f6b343 var(--star-fill,0%),#fff0cb var(--star-fill,0%))}
+.dough-board[data-shape=star][data-tool=cut][data-stamp-cue=tap] .dough-tool:after{background:#80df91}
+#modal .dough-board[data-shape=star][data-tool=cut] .dough-action{border:0}
+#modal .dough-board[data-shape=star][data-tool=cut] .dough-action:before{display:none}
+#modal .dough-board[data-shape=star][data-tool=cut][data-stamp-cue=tap] .dough-action:after{top:50%;transform:translate(-50%,-50%);background:transparent;color:#173f25;font-size:10px;padding:0}

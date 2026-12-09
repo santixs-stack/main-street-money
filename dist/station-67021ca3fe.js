@@ -53,7 +53,7 @@ function doughGame(p){
   const session=doughSession={plan:p,start:Date.now(),lastBeat:-1};
   p.rolledSections??=p.doughHits>=2?7:p.doughHits===1?1:0;
   const portions=doughSections.map((name,i)=>'<button class="dough-portion" data-roll-section="'+i+'" aria-label="Roll the '+name+' portion"><i></i></button>').join("");
-  npc("Roll and cut the dough","Mixing table","Tap each raised part of the dough when the marker enters the green stripes. Then tap the cutter when its ring turns green.",
+  npc("Roll and cut the dough","Mixing table",p.cookieShape==="star"?"Watch the star fill up. Tap it when it turns green.":"Tap each raised part of the dough when the marker enters the green stripes. Then tap the cutter when its ring turns green.",
     '<div class="dough-board" id="dough-board" data-shape="'+(p.cookieShape??"round")+'"><i class="dough-sheet"></i><div class="dough-portions">'+portions+'</div><i class="dough-tool"></i><span class="cut-cookies"></span><button class="dough-action" data-mini="workDough" aria-label="Stamp cookie" hidden></button></div><div class="bake-track beat-track"><i style="left:'+doughBeatWindow.start*100+'%;width:'+Math.round((doughBeatWindow.end-doughBeatWindow.start)*100)+'%"></i><b id="beat-marker"></b></div><span class="bake-status" id="dough-feedback" role="status"></span>');
   const board=byId("dough-board"),marker=byId("beat-marker");
   function paint(){
@@ -65,8 +65,13 @@ function doughGame(p){
     }else{
       const onBeat=phase>=doughBeatWindow.start && phase<=doughBeatWindow.end;
       board.dataset.stampCue=onBeat?"tap":"wait";
-      const gap=Math.max(0,doughBeatWindow.start-phase,phase-doughBeatWindow.end);
-      board.style.setProperty("--ring-scale",(1+gap).toFixed(3));
+      if(p.cookieShape==="star"){
+        const fill=phase<doughBeatWindow.start?phase/doughBeatWindow.start:onBeat?1:0;
+        board.style.setProperty("--star-fill",(fill*100).toFixed(1)+"%");
+      }else{
+        const gap=Math.max(0,doughBeatWindow.start-phase,phase-doughBeatWindow.end);
+        board.style.setProperty("--ring-scale",(1+gap).toFixed(3));
+      }
     }
     requestAnimationFrame(paint);
   }
