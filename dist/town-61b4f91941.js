@@ -106,6 +106,9 @@ function stationAction(place) {
     const door=locationPlace(address.door,districtArt[district]);
     employeeSite=false;jobsite=null; Object.assign(avatar,{x:door.x,y:door.y,target:null,place:null}); openTown(); return;
   }
+  if(jobsite==="cookies" && place.id==="station2" && !inApartment()){
+    avatar.facing=-1;avatar.back=false;avatar.step=0;
+  }
   if(jobsite==="bike"){
     const p=bikeShift(),step=employeeSite?p?.step:(state.work.bike??0);
     if(leavingRider(p))return;

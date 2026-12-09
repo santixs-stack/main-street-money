@@ -108,8 +108,8 @@ function bakeryTransfer(ctx) {
   const f=outbound?t:1-t;
   const u=(px+8)*(1-f)+sx*f, v=(py-16)*(1-f)+sy*f-Math.sin(t*Math.PI)*6;
   if(action==='handoff'){
-    const fromX=px+16,toX=x+bakeryCustomerOffset-18;
-    const fromY=py-standingHeight(avatar.y)*.43,toY=y+8-standingHeight(y+8)*.45;
+    const fromX=px-16,toX=bakeryCustomerSpot.x+18;
+    const fromY=py-standingHeight(avatar.y)*.43,toY=bakeryCustomerSpot.y-standingHeight(bakeryCustomerSpot.y)*.45;
     artOval(ctx,fromX+(toX-fromX)*t,fromY+(toY-fromY)*t-Math.sin(t*Math.PI)*5,5,3,'#dd9c57');return;
   }
   ctx.fillStyle='#66716b';ctx.fillRect(u-9,v,19,4);

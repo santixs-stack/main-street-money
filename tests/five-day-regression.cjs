@@ -481,14 +481,15 @@ vm.runInContext(`
   state=newRun();resetAvatar();employeeSite=true;jobsite="cookies";
   const t={orders:0,sold:0,target:9,arrival:Date.now()},p={trayPlaced:true,till:t};
   const drawn=[],originalDraw=drawResident;
-  drawResident=(_ctx,x,y,name)=>drawn.push(name);
-  function checkCustomer(expected){
-    drawn.length=0;drawBakeryCustomer({},p,2,760,342);
-    assert.deepEqual(drawn,[expected]);
+  drawResident=(_ctx,x,y,name,_step,facing)=>drawn.push({x,y,name,facing});
+  function checkCustomer(expected,facing=1){
+    drawn.length=0;drawBakeryCustomer({},p,2);
+    assert.equal(drawn.length,1);assert.equal(drawn[0].name,expected);assert.equal(drawn[0].facing,facing);
   }
   checkCustomer("Maya");advanceMs(bakeryWalkMs);checkCustomer("Maya");
+  assert.equal(drawn[0].x,bakeryCustomerSpot.x);assert(drawn[0].x<activeStations("cookies")[2][1]);
   t.orders=1;t.sold=3;t.last={time:Date.now()};t.arrival=Date.now();
-  checkCustomer("Maya");advanceMs(bakeryWalkMs-1);checkCustomer("Maya");
+  checkCustomer("Maya",-1);advanceMs(bakeryWalkMs-1);checkCustomer("Maya",-1);
   advanceMs(1);checkCustomer("Sam");assert(Date.now()<bakeryCounterReady(t));
   advanceMs(bakeryWalkMs);assert.equal(Date.now(),bakeryCounterReady(t));
   drawResident=originalDraw;

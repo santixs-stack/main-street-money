@@ -105,7 +105,7 @@ function locationScene(ctx){
 // is followed by the floor point at which the character performs the action.
 const bakerySurface=[642,208],gardenSurface=[368,208];
 const sceneFixtures={
- cookies:{mix:[109,121,191,178,201,318],oven:[329,14,177,245,416,269],counter:[543,163,266,165,654,334],exit:[30,89,80,228,68,335]},
+ cookies:{mix:[109,121,191,178,201,318],oven:[329,14,177,245,416,269],counter:[543,163,266,165,760,342],exit:[30,89,80,228,68,335]},
  lemonade:{press:[86,113,197,199,183,321],cart:[288,31,285,275,428,318],picnic:[570,168,228,147,680,326]},
  plants:{potting:[12,160,233,196,156,360],herbs:[287,154,307,200,439,360],plants:[642,93,162,233,729,340]},
  crafts:{beads:[28,159,263,188,158,357],loom:[312,115,247,207,429,343],bracelets:[613,102,176,226,694,345]},

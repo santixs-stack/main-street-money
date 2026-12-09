@@ -107,7 +107,7 @@ function finishOrder(id,atDoor=false){
   if(state.work[id]===3 && !waitingAfterSellout(id)){if(id!=="bike")shiftSummary(id);return;}
   announce((cookie?.reaction?cookie.reaction+" ":"")+count+" × "+money(plan.price)+" = "+money(amount)+". Paid into your wallet.");
 }
-const bakeryCustomerOffset=106;
+const bakeryCustomerSpot={x:654,y:334};
 const bakeryWalkMs=1700;
 function bakeryArrival(t){
   return t.orders>0 && t.last?Math.max(t.arrival,t.last.time+bakeryWalkMs):t.arrival;
@@ -115,22 +115,23 @@ function bakeryArrival(t){
 function bakeryCounterReady(t){
   return homeShift("cookies")?t.arrival+850:bakeryArrival(t)+bakeryWalkMs;
 }
-function drawBakeryCustomer(ctx,plan,step,x,y){
+function drawBakeryCustomer(ctx,plan,step){
+  const {x,y}=bakeryCustomerSpot;
   const t=plan.till,now=Date.now(),exit=sceneFixtures.cookies.exit;
   const leaving=t.orders>0 && t.last && now>=t.last.time && now<t.last.time+bakeryWalkMs;
   const elapsed=now-bakeryArrival(t);
   if(!leaving && (elapsed<0 || !((step===2 && cookieTrayOnCounter(plan) && t.sold<t.target) || (!employeeSite && waitingAfterSellout("cookies")))))return;
   const distance=leaving?(now-t.last.time)/bakeryWalkMs:1-Math.min(1,elapsed/bakeryWalkMs);
   const px=x+(exit[4]-x)*distance,py=y+(exit[5]-y)*distance;
-  drawResident(ctx,px,py,customerLook("cookies",plan,t.orders-(leaving?1:0)),distance>0?now:0,leaving || distance===0?-1:1);
+  drawResident(ctx,px,py,customerLook("cookies",plan,t.orders-(leaving?1:0)),distance>0?now:0,leaving?-1:1);
 }
 function drawCustomers(ctx,id,step){
   if(homeShift(id) || (employeeSite && id!=="cookies") || id==="dogs" || serviceWork[id])return;
   const plan=id==="cookies"?bakeryPlan():state.plans[id],t=plan?.till;if(!t)return;
   const now=Date.now();
+  if(id==="cookies"){drawBakeryCustomer(ctx,plan,step);return;}
   const station=activeStations(id)[2];
-  const x=station[1]+(id==="cookies"?bakeryCustomerOffset:34),y=station[2]+8;
-  if(id==="cookies"){drawBakeryCustomer(ctx,plan,step,x,y);return;}
+  const x=station[1]+34,y=station[2]+8;
   const arrival=Math.min(1,Math.max(0,(now-t.arrival)/850));
   ctx.save();
   const lastShopper=!employeeSite && waitingAfterSellout(id);
