@@ -315,7 +315,7 @@ function handleWorkStation(id,step){
   if(id==="web" || serviceWork[id] || workOrders[id]){render();taskWindow(id,step);return;}
   if(step===0 && id==="cookies"){doughGame(p);return;}
   if(step===1 && id==="cookies"){
-    if(!p.helper){if(!state.ovenReady){animateJob(id,step,"load");state.ovenReady=Date.now()+3500;save();}ovenGame(p);return;}
+    if(!p.helper){if(!state.ovenReady){animateJob(id,step,"load");state.ovenReady=Date.now()+Math.round(ovenWarmupMs);save();}ovenGame(p);return;}
     delete state.ovenReady;
   }
   if(id==="crafts" && step===1){craftGame(p);return;}

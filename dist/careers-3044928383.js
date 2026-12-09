@@ -107,7 +107,7 @@ function jobStation(id,place){
   if(id==="bike"){bikeWindow(s,s.step);return;}
   if(id==="cookies" && s.step===0){doughGame(s);return;}
   if(id==="cookies" && s.step===1){
-    if(!s.oven){s.oven=Date.now()+3500;animateJob(id,1,"load");save();}ovenGame(s);return;
+    if(!s.oven){s.oven=Date.now()+Math.round(ovenWarmupMs);animateJob(id,1,"load");save();}ovenGame(s);return;
   }
   if(id==="cookies" && s.step===2){
     if(s.trayPlaced){packCookies();return;}

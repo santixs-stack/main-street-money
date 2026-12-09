@@ -216,12 +216,12 @@ for(const id of ["crafts","car","cookies","lemonade"]){
    clickD({mini:"undo"});for(const i of braceletPattern(p))clickD({mini:"bead"+i});
    clickD({mini:"tie"});assert.equal(state.work.crafts,2);
  }else if(id==="cookies"){
-   clickD({mini:"pull"});assert.equal(state.work.cookies,1);stepTime();stepTime();
+   clickD({mini:"pull"});assert.equal(state.work.cookies,1);assert.equal(state.ovenReady-Date.now(),3182);advanceMs(3182+2250);
    const before=state.cash,target=p.till.target;
    clickD({mini:"pull"});assert.equal(state.work.cookies,0);assert.equal(state.cash,before-384);
    assert.equal(p.till.target,target);assert(!state.ovenReady);assert(!p.trayPlaced);
    state=load();stationAction({id:"station0"});shapeCookies();assert.equal(state.cash,before-384);
-   stationAction({id:"station1"});stepTime();clickD({mini:"pull"});assert.equal(state.work.cookies,2);
+   stationAction({id:"station1"});advanceMs(3182+2249);clickD({mini:"pull"});assert.equal(state.work.cookies,2);
    closeDay();const receipt=state.log[0].businesses[0];assert.equal(receipt.waste,6);
    assert.equal(receipt.replacementSpend,384);assert.equal(receipt.profit,-(receipt.operatingFee+768));
  }else{

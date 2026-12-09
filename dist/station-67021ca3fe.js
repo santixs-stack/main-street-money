@@ -149,20 +149,25 @@ function takeDoughTray(p){
   if(employeeSite){p.step=1;animateJob("cookies",0,"work");save();openTown();announce("Tray shaped! Carry it to Fern’s oven.");}
   else advanceTask("cookies",0);
 }
+const ovenSweepMs=8000/1.10;
+const ovenGoldStart=.4375;
+const ovenGoldWidth=.4125*.75;
+const ovenWarmupMs=ovenSweepMs*ovenGoldStart;
+const ovenGoldenMs=Math.round(ovenSweepMs*ovenGoldWidth);
 function ovenGame(p){
   const ready=employeeSite?p.oven:state.ovenReady;
   npc("Watch the cookie edges","Oven window","Tap the oven window to pull the tray when the edges turn golden and the marker reaches the striped section.",
-    '<button id="oven-glass" class="oven-glass" data-shape="'+(p.cookieShape??"round")+'" data-mini="pull" aria-label="Pull the tray">'+('<i></i>'.repeat(6))+'</button><div class="bake-track oven-track"><i></i><b id="oven-marker"></b></div><div class="oven-labels"><span>Pale</span><span>Pull tray</span><span>Dark</span></div><strong class="bake-status" role="status" id="bake-state"></strong>');
+    '<button id="oven-glass" class="oven-glass" data-shape="'+(p.cookieShape??"round")+'" data-mini="pull" aria-label="Pull the tray">'+('<i></i>'.repeat(6))+'</button><div class="bake-track oven-track"><i style="left:'+ovenGoldStart*100+'%;width:'+ovenGoldWidth*100+'%"></i><b id="oven-marker"></b></div><div class="oven-labels"><span>Pale</span><span style="left:'+(ovenGoldStart+ovenGoldWidth/2)*100+'%">Pull tray</span><span>Dark</span></div><strong class="bake-status" role="status" id="bake-state"></strong>');
   const glass=byId("oven-glass");
   function paint(){
     if(!glass?.isConnected || !byId("modal").open)return;
     const age=Date.now()-ready,clamp=n=>Math.max(0,Math.min(1,n));
-    glass.style.setProperty("--gold",clamp(1+age/3500));
-    glass.style.setProperty("--dark",clamp((age-1800)/1900));
-    byId("oven-marker").style.left=clamp((age+3500)/8000)*100+"%";
-    const label=age<0?"Golden in "+Math.ceil(-age/1000)+" s":age<3300?"Golden edges! Pull now.":"Burnt tray. Tap the oven to start over.";
+    glass.style.setProperty("--gold",clamp(1+age/ovenWarmupMs));
+    glass.style.setProperty("--dark",clamp((age/ovenGoldenMs-.55)/.55));
+    byId("oven-marker").style.left=clamp((age+ovenWarmupMs)/ovenSweepMs)*100+"%";
+    const label=age<0?"Golden in "+Math.ceil(-age/1000)+" s":age<ovenGoldenMs?"Golden edges! Pull now.":"Burnt tray. Tap the oven to start over.";
     if(byId("bake-state").textContent!==label)byId("bake-state").textContent=label;
-    if(age<4500)requestAnimationFrame(paint);
+    if(age+ovenWarmupMs<ovenSweepMs)requestAnimationFrame(paint);
   }
   paint();
 }
@@ -319,7 +324,7 @@ document.addEventListener("click",e=>{
   if(key==="pull" && id==="cookies" && step===1){
     const ready=employeeSite?p.oven:state.ovenReady;if(!ready)return;
     if(Date.now()<ready){announce("Still pale. Leave the tray in a little longer.");return;}
-    if(Date.now()-ready>=3300){
+    if(Date.now()-ready>=ovenGoldenMs){
       delete p.cookieShape;
       let message="The tray burned. Go back to the mixing table at Station 1. ";
       if(employeeSite){
