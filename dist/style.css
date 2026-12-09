@@ -434,7 +434,13 @@ img.speaker-portrait{object-fit:cover;object-position:center 12%}
 #modal .dough-board[data-shape=star][data-tool=cut][data-stamp-cue=tap] .dough-action:after{top:50%;transform:translate(-50%,-50%);background:transparent;color:#173f25;font-size:10px;padding:0}
 
 .whisk-board{flex:0 0 100%;display:grid;justify-items:center;gap:5px;padding:8px;background:#efd7b1;touch-action:manipulation}
-.whisk-board img{height:86px}.whisk-board progress{width:min(200px,80%);accent-color:#467b52}
+.whisk-scene{width:160px;height:128px}
+.moving-whisk{transform-origin:80px 72px;transform:translate(11px,-2px) rotate(12deg);transition:transform .29s ease-in-out}
+.whisk-board[data-side=left] .moving-whisk{transform:translate(-16px,2px) rotate(-27deg)}
+.dough-swirl{stroke-dasharray:64 14;transition:stroke-dashoffset .29s ease-in-out}
+.whisk-board[data-side=left] .dough-swirl{stroke-dashoffset:44}
+@media(prefers-reduced-motion:reduce){.moving-whisk,.dough-swirl{transition:none}}
+.whisk-board progress{width:min(200px,80%);accent-color:#467b52}
 #modal .oven-glass{position:relative;height:132px;padding-bottom:32px}
 #modal .oven-track{display:block;position:absolute;left:5%;right:5%;bottom:4px;height:21px;background:#efd2a0;overflow:visible}
 .oven-zone{position:absolute;inset-block:0;left:var(--zone-start);width:var(--zone-width);background:repeating-linear-gradient(120deg,#268446 0 6px,#a4ec88 6px 10px);border-inline:2px solid #19532d}

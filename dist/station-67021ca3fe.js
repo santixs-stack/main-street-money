@@ -12,7 +12,7 @@ function loseStock(p,count){
 }
 const rollingBeatMs=1400/.9;
 const stampFillMs=2100;
-const whiskGoal=8;
+const whiskGoal=12;
 function nextDoughMound(rolled){
   return doughSections.findIndex((_,index)=>!(rolled & (1<<index)));
 }
@@ -29,6 +29,15 @@ function birthdayCutters(p){
   npc("Pick a cookie cutter","Maya · Birthday order","Could you bake "+qty+" star-shaped "+(qty===1?"cookie":"cookies")+" for my birthday?",
     '<div class="birthday-slip" aria-label="'+qty+' birthday stars">'+('<img src="sprites/star-gold-v1.png" alt="">'.repeat(qty))+'</div><button class="secondary cutter-choice" data-mini="roundCutter"><span>○</span>Round cutter</button><button class="secondary cutter-choice" data-mini="starCutter"><span>☆</span>Star cutter</button><p class="bake-status" id="cutter-hint" role="status"></p>');
 }
+const whiskScene=`<svg xmlns="http://www.w3.org/2000/svg" class="whisk-scene" aria-hidden="true" viewBox="0 -20 160 150">
+<defs><linearGradient id="ceramic"><stop stop-color="#437c76"/><stop offset=".32" stop-color="#9dd8c0"/><stop offset=".7" stop-color="#60a69a"/><stop offset="1" stop-color="#316962"/></linearGradient></defs>
+<ellipse cx="79" cy="117" rx="41" ry="5" fill="#412f25" opacity=".25"/>
+<path d="M17 69 Q19 111 58 117 Q77 123 101 116 Q135 106 143 69Z" fill="url(#ceramic)" stroke="#3c4540" stroke-width="4"/>
+<ellipse cx="80" cy="68" rx="63" ry="19" fill="#e9ddbb" stroke="#42544b" stroke-width="4"/>
+<ellipse cx="80" cy="70" rx="55" ry="13" fill="#d7a76b"/>
+<path class="dough-swirl" d="M40 71q5-11 41-11t38 11q-5 9-37 8t-21-9q10-5 28-2" fill="none" stroke="#b6824f" stroke-width="2.5" stroke-linecap="round"/>
+<g class="moving-whisk"><g transform="rotate(37 100 45)" stroke-linecap="round"><path d="M100 0v34" stroke="#54382c" stroke-width="13"/><path d="M99 2v28" stroke="#c1844d" stroke-width="8"/><path d="M100 33q-31 48 0 54q29-7 0-54Z M100 34q-12 36 0 52q13-18 0-52" fill="none" stroke="#434d50" stroke-width="4"/><path d="M98 39q-21 40-5 44" fill="none" stroke="#e1e3d7" stroke-width="2"/></g></g>
+<path d="M26 79q51 22 109-1" stroke="#d5eed5" stroke-width="3" fill="none"/></svg>`;
 function doughGame(p){
   if(p.doughHits===2 && p.birthdayOrder && !p.cookieShape){birthdayCutters(p);return;}
   if(p.mixingSince!=null){
@@ -53,7 +62,7 @@ function doughGame(p){
   }
   if(p.whiskStrokes!=null){
     npc("Whisk the dough","Mixing table","Tap the bowl or press Space to stir.",
-      '<button class="whisk-board" data-mini="whisk" aria-label="Stir the dough"><img src="sprites/whisk-bowl-v1.png" alt=""><progress id="whisk-progress" max="'+whiskGoal+'" value="'+p.whiskStrokes+'"></progress></button><strong class="bake-status" role="status" id="whisk-count">'+p.whiskStrokes+' of '+whiskGoal+' stirs</strong>');
+      '<button class="whisk-board" data-mini="whisk" data-side="'+(p.whiskStrokes%2?"left":"right")+'" aria-label="Stir the dough">'+whiskScene+'<progress id="whisk-progress" max="'+whiskGoal+'" value="'+p.whiskStrokes+'"></progress></button><strong class="bake-status" role="status" id="whisk-count">'+p.whiskStrokes+' of '+whiskGoal+' stirs</strong>');
     return;
   }
   if(p.doughHits==null){
@@ -322,13 +331,17 @@ document.addEventListener("click",e=>{
     if(key==="mixDough" && p.doughHits==null && p.mixingSince==null && p.whiskStrokes==null){p.birthdayOrder=employeeSite || (!p.client && p.till?.target>0);p.mixingSince=Date.now();animateJob(id,0,"work");save();doughGame(p);return;}
     if(key==="whisk" && p.whiskStrokes!=null){
       p.whiskStrokes++;gameSound("stir");
-      if(p.whiskStrokes===whiskGoal){
-        delete p.whiskStrokes;p.doughHits=0;save();doughGame(p);return;
-      }
-      save();byId("whisk-progress").value=p.whiskStrokes;
+      btn.dataset.side=p.whiskStrokes%2?"left":"right";
+      byId("whisk-progress").value=p.whiskStrokes;
       byId("whisk-count").textContent=p.whiskStrokes+" of "+whiskGoal+" stirs";
-      if(btn.isConnected && !window.matchMedia("(prefers-reduced-motion: reduce)").matches)
-        btn.querySelector("img").animate([{transform:"rotate(-8deg)"},{transform:"rotate(7deg)"},{transform:"rotate(0)"}],{duration:230});
+      if(p.whiskStrokes===whiskGoal){
+        delete p.whiskStrokes;p.doughHits=0;
+        if(btn.isConnected){
+          btn.disabled=true;
+          setTimeout(()=>{if(btn.isConnected && byId("modal").open)doughGame(p);},350);
+        }else doughGame(p);
+      }
+      save();
       return;
     }
     if(p.doughHits===2 && p.birthdayOrder && !p.cookieShape){
