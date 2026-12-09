@@ -1,17 +1,18 @@
 "use strict";
 const stationButton=(key,label)=>'<button class="secondary" data-mini="'+key+'">'+label+'</button>';
 function stationScene(id){
-  return (homeShift(id) && inApartment())?"sprites/apartment-v1.webp":"scenes/"+id+".webp";
+  return (homeShift(id) && inApartment())?"sprites/apartment-v1.webp":venueScene(id);
 }
 function stationView(id,prop){
-  return '<div aria-hidden="true" class="station-view" style="--station-scene:url('+stationScene(id)+')"><img src="sprites/'+prop+'-v1.png" alt=""></div>';
+  return '<div aria-hidden="true" class="station-view" style="--station-scene:url('+stationScene(id)+')"><img src="sprites/'+(prop==='mix'?'whisk-bowl':prop)+'-v1.png" alt=""></div>';
 }
 function loseStock(p,count){
   p.waste=(p.waste??0)+count;
   p.till.target=Math.max(p.till.sold,Math.min(p.till.target,p.batch-p.waste));
 }
-const doughBeatMs=1400;
-const rollingBeatMs=doughBeatMs/.9;
+const rollingBeatMs=1400/.9;
+const stampFillMs=2100;
+const whiskGoal=8;
 function nextDoughMound(rolled){
   return doughSections.findIndex((_,index)=>!(rolled & (1<<index)));
 }
@@ -32,51 +33,49 @@ function doughGame(p){
   if(p.mixingSince!=null){
     const elapsed=()=>Math.max(0,Date.now()-p.mixingSince);
     function finishMix(){
-      delete p.mixingSince;p.doughHits=0;save();doughGame(p);
+      delete p.mixingSince;p.whiskStrokes=0;save();doughGame(p);
     }
-    if(elapsed()>=4*ingredientBeat){finishMix();return;}
-    npc("Mix the cookie dough","Mixing table","",'<div class="station-view ingredient-mixer" id="ingredient-mixer" style="--station-scene:url('+stationScene("cookies")+')"><img src="sprites/homemixer-v1.png" alt="Mixer"><i></i></div><strong class="bake-status" id="mix-label" role="status"></strong>');
+    if(elapsed()>=3*ingredientBeat){finishMix();return;}
+    npc("Mix the cookie dough","Mixing table","",'<div class="station-view ingredient-mixer" id="ingredient-mixer" style="--station-scene:url('+stationScene("cookies")+')"><img src="sprites/whisk-bowl-v1.png" alt="Mixing bowl"><i></i></div><strong class="bake-status" id="mix-label" role="status"></strong>');
     const mixer=byId("ingredient-mixer");
     function paintMix(){
       if(!mixer.isConnected || !byId("modal").open)return;
       const time=elapsed(),stage=Math.floor(time/ingredientBeat);
-      if(stage>=4){finishMix();return;}
+      if(stage>=3){finishMix();return;}
       mixer.dataset.stage=stage;
       mixer.style.setProperty("--drop",Math.min(1,(time%ingredientBeat)/700));
-      const label=["Adding flour","Adding butter","Adding sugar","Mixing the dough"][stage];
+      const label=["Adding flour","Adding butter","Adding sugar"][stage];
       if(byId("mix-label").textContent!==label)byId("mix-label").textContent=label;
       requestAnimationFrame(paintMix);
     }
     paintMix();return;
   }
+  if(p.whiskStrokes!=null){
+    npc("Whisk the dough","Mixing table","Tap the bowl or press Space to stir.",
+      '<button class="whisk-board" data-mini="whisk" aria-label="Stir the dough"><img src="sprites/whisk-bowl-v1.png" alt=""><progress id="whisk-progress" max="'+whiskGoal+'" value="'+p.whiskStrokes+'"></progress></button><strong class="bake-status" role="status" id="whisk-count">'+p.whiskStrokes+' of '+whiskGoal+' stirs</strong>');
+    return;
+  }
   if(p.doughHits==null){
-    npc("Mix the cookie dough","Mixing table","Tap the mixer to add the flour, butter and sugar. When the dough comes together, roll it flat and cut out cookies.",
-      '<button class="station-view" data-mini="mixDough" aria-label="Add ingredients and mix" style="--station-scene:url('+stationScene("cookies")+')"><img src="sprites/homemixer-v1.png" alt=""></button>' );
+    npc("Mix the cookie dough","Mixing table","Tap the bowl to add flour, butter and sugar. Then whisk the dough.",
+      '<button class="station-view" data-mini="mixDough" aria-label="Add ingredients" style="--station-scene:url('+stationScene("cookies")+')"><img src="sprites/whisk-bowl-v1.png" alt=""></button>' );
     return;
   }
   const session=doughSession={plan:p,start:Date.now(),lastBeat:-1};
   p.rolledSections??=p.doughHits>=2?7:p.doughHits===1?1:0;
   const portions=doughSections.map((name,i)=>'<button class="dough-portion" data-roll-section="'+i+'" aria-label="Roll the '+name+' portion"><i></i></button>').join("");
-  npc("Roll and cut the dough","Mixing table",p.cookieShape==="star"?"Watch the star fill up. Tap it when it turns green.":"Tap each raised part of the dough when the marker enters the green stripes. Then tap the cutter when its ring turns green.",
+  npc("Roll and cut the dough","Mixing table","Roll each mound in the green zone. To stamp, let the cookie fill to the top, then tap it when it turns green.",
     '<div class="dough-board" id="dough-board" data-shape="'+(p.cookieShape??"round")+'"><i class="dough-sheet"></i><div class="dough-portions">'+portions+'</div><i class="dough-tool"></i><span class="cut-cookies"></span><button class="dough-action" data-mini="workDough" aria-label="Stamp cookie" hidden></button></div><div class="bake-track beat-track"><i style="left:'+doughBeatWindow.start*100+'%;width:'+Math.round((doughBeatWindow.end-doughBeatWindow.start)*100)+'%"></i><b id="beat-marker"></b></div><span class="bake-status" id="dough-feedback" role="status"></span>');
   const board=byId("dough-board"),marker=byId("beat-marker");
   function paint(){
     if(!board.isConnected || !byId("modal").open || session!==doughSession || p.doughHits===5)return;
-    const beatMs=p.doughHits<2?rollingBeatMs:doughBeatMs;
-    const phase=((Date.now()-session.start)%beatMs)/beatMs;
+    const elapsed=Date.now()-session.start;
     if(p.doughHits<2){
+      const phase=(elapsed%rollingBeatMs)/rollingBeatMs;
       marker.style.left=phase*100+"%";
       board.style.setProperty("--swing",Math.sin(phase*Math.PI*2).toFixed(3));
     }else{
-      const onBeat=phase>=doughBeatWindow.start && phase<=doughBeatWindow.end;
-      board.dataset.stampCue=onBeat?"tap":"wait";
-      if(p.cookieShape==="star"){
-        const fill=phase<doughBeatWindow.start?phase/doughBeatWindow.start:onBeat?1:0;
-        board.style.setProperty("--star-fill",(fill*100).toFixed(1)+"%");
-      }else{
-        const gap=Math.max(0,doughBeatWindow.start-phase,phase-doughBeatWindow.end);
-        board.style.setProperty("--ring-scale",(1+gap).toFixed(3));
-      }
+      board.dataset.stampCue=elapsed>=stampFillMs?"tap":"wait";
+      board.style.setProperty("--cookie-fill",Math.min(100,elapsed/stampFillMs*100)+"%");
     }
     requestAnimationFrame(paint);
   }
@@ -114,7 +113,14 @@ function workDough(p,section){
   const rolling=p.doughHits<2;
   if(rolling && (!Number.isInteger(section) || section<0 || section>=3 || (p.rolledSections & (1<<section))))return;
   if(!rolling && section!=null)return;
-  const beatMs=rolling?rollingBeatMs:doughBeatMs;
+  if(!rolling){
+    if(Date.now()-doughSession.start<stampFillMs){
+      byId("dough-feedback").textContent="Let the cookie fill to the top.";return;
+    }
+    p.doughHits++;doughSession.start=Date.now();
+    save();updateDoughBoard(p);return;
+  }
+  const beatMs=rollingBeatMs;
   const elapsed=Date.now()-doughSession.start,beat=Math.floor(elapsed/beatMs);
   if(beat===doughSession.lastBeat)return;
   doughSession.lastBeat=beat;
@@ -137,7 +143,7 @@ function workDough(p,section){
       }
     }
     if(p.doughHits===2){doughSession.start=Date.now();doughSession.lastBeat=-1;}
-  }else p.doughHits++;
+  }
   save();
   if(p.doughHits===2 && p.birthdayOrder && !p.cookieShape){birthdayCutters(p);return;}
   updateDoughBoard(p);
@@ -156,8 +162,8 @@ const ovenWarmupMs=ovenSweepMs*ovenGoldStart;
 const ovenGoldenMs=Math.round(ovenSweepMs*ovenGoldWidth);
 function ovenGame(p){
   const ready=employeeSite?p.oven:state.ovenReady;
-  npc("Watch the cookie edges","Oven window","Tap the oven window to pull the tray when the edges turn golden and the marker reaches the striped section.",
-    '<button id="oven-glass" class="oven-glass" data-shape="'+(p.cookieShape??"round")+'" data-mini="pull" aria-label="Pull the tray">'+('<i></i>'.repeat(6))+'</button><div class="bake-track oven-track"><i style="left:'+ovenGoldStart*100+'%;width:'+ovenGoldWidth*100+'%"></i><b id="oven-marker"></b></div><div class="oven-labels"><span>Pale</span><span style="left:'+(ovenGoldStart+ovenGoldWidth/2)*100+'%">Pull tray</span><span>Dark</span></div><strong class="bake-status" role="status" id="bake-state"></strong>');
+  npc("Watch the cookie edges","Oven window","Tap the oven window to pull the tray when the edges turn golden and the marker reaches the green stripes.",
+    '<button id="oven-glass" class="oven-glass" data-shape="'+(p.cookieShape??"round")+'" data-mini="pull" aria-label="Pull the tray">'+('<i></i>'.repeat(6))+'<span class="bake-track oven-track" style="--zone-start:'+ovenGoldStart*100+'%;--zone-width:'+ovenGoldWidth*100+'%"><span class="oven-zone"></span><b id="oven-marker"></b></span></button><div class="oven-labels"><span>Pale</span><span style="left:'+(ovenGoldStart+ovenGoldWidth/2)*100+'%">Pull tray</span><span>Dark</span></div><strong class="bake-status" role="status" id="bake-state"></strong>');
   const glass=byId("oven-glass");
   function paint(){
     if(!glass?.isConnected || !byId("modal").open)return;
@@ -312,7 +318,18 @@ document.addEventListener("click",e=>{
   if(!p || (!employeeSite && p.staff!=="owner"))return;
   const step=employeeSite?p.step:(state.work[id]??0);
   if(id==="cookies" && step===0){
-    if(key==="mixDough" && p.doughHits==null && p.mixingSince==null){p.birthdayOrder=employeeSite || (!p.client && p.till?.target>0);p.mixingSince=Date.now();animateJob(id,0,"work");save();doughGame(p);return;}
+    if(key==="mixDough" && p.doughHits==null && p.mixingSince==null && p.whiskStrokes==null){p.birthdayOrder=employeeSite || (!p.client && p.till?.target>0);p.mixingSince=Date.now();animateJob(id,0,"work");save();doughGame(p);return;}
+    if(key==="whisk" && p.whiskStrokes!=null){
+      p.whiskStrokes++;gameSound("stir");
+      if(p.whiskStrokes===whiskGoal){
+        delete p.whiskStrokes;p.doughHits=0;save();doughGame(p);return;
+      }
+      save();byId("whisk-progress").value=p.whiskStrokes;
+      byId("whisk-count").textContent=p.whiskStrokes+" of "+whiskGoal+" stirs";
+      if(btn.isConnected && !window.matchMedia("(prefers-reduced-motion: reduce)").matches)
+        btn.querySelector("img").animate([{transform:"rotate(-8deg)"},{transform:"rotate(7deg)"},{transform:"rotate(0)"}],{duration:230});
+      return;
+    }
     if(p.doughHits===2 && p.birthdayOrder && !p.cookieShape){
       if(key==="roundCutter"){byId("cutter-hint").textContent="That one makes circles. Look for the five points on Maya’s order.";return;}
       if(key==="starCutter"){p.cookieShape="star";save();doughGame(p);return;}

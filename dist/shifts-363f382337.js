@@ -508,7 +508,7 @@ function siteWorkshop(p,step){
     }
     save();
   }
-  const art=client.scene==="apartment"?"sprites/apartment-v1.webp":"scenes/"+client.scene+".webp";
+  const art=client.scene==="apartment"?"sprites/apartment-v1.webp":venueScene(client.scene);
   const tiles=job.tiles.map((piece,slot)=>`<button type="button" data-tile="${slot}" aria-label="Slot ${slot+1}, picture piece ${piece+1}" aria-pressed="${job.selectedTile===slot}" style="background-position:${(piece%3)*50}% ${Math.floor(piece/3)*100}%"></button>`).join("");
   npc("Build the website banner",client.name,"Match the sample. Tap two pieces to swap them.",
     `<div class="site-puzzle" style="--puzzle-art:url(${art})"><figure><img src="${art}" alt="Completed banner for ${client.name}"><figcaption>Sample</figcaption></figure><div class="site-tiles">${tiles}</div></div>`);

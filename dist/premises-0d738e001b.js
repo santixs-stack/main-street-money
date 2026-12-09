@@ -33,7 +33,7 @@ const homeShopDetails={
   lemonade:{title:"My home lemonade business",unit:"cup",orders:"lemonade",prep:"Squeeze your batch here, get ice from the fridge, and set the pitcher on the table."},
   crafts:{title:"My home bracelet business",unit:"bracelet",orders:"bracelet",prep:"Answer the phone for a pickup order, choose your stock at the bead tray, then string your bracelets."}
 };
-const kitchenTools={cookies:"mixer",lemonade:"lemon squeezer"};
+const kitchenTools={cookies:"mixing bowl",lemonade:"lemon squeezer"};
 function ownsKitchenTool(id){return !!kitchenTools[id] && tier(id)===1 && !setupDue(id) && !!(state.opened[id] || state.plans[id]);}
 function counterTool(){
   if(state.counterTool!==undefined)return ownsKitchenTool(state.counterTool)?state.counterTool:null;
@@ -73,7 +73,7 @@ function homeBusiness(id,unitPrice=shopPrice(id)){
       return;
     }
   }else if(permitDue(id)){
-    line=id!=="cookies"?"Get your business license before you buy equipment.":"Register your home cookie business. Next you’ll learn baking and set up a mixer and trays.";
+    line=id!=="cookies"?"Get your business license before you buy equipment.":"Register your home cookie business. Next you’ll learn baking and set up a bowl, whisk and trays.";
     actions=btn("Buy business license · $15","license-"+id,spendable()<permitFee);
   }else if(needsKit(id) && !skilled(id)){
     line="You have your license. Learn Baking Basics by studying here for one shift or finishing a paid shift at Fern’s.";
@@ -83,9 +83,9 @@ function homeBusiness(id,unitPrice=shopPrice(id)){
     else if(ownerBusy())line+=" Your shifts are full today. Come back tomorrow.";
     else actions=btn("Study Baking Basics at the desk · 1 shift","desk-baking")+'<button class="secondary" data-job-visit="cookies">Visit Fern for paid training</button>';
   }else if(needsKit(id)){
-    line=id!=="cookies"?"Buy your "+kits[id]+" and unpack it at home.":"Your apartment stove has an oven for baking. Buy a mixer and trays, then unpack them at home.";
+    line=id!=="cookies"?"Buy your "+kits[id]+" and unpack it at home.":"Your apartment stove has an oven for baking. Buy a bowl, whisk and trays, then unpack them at home.";
     if(spendable()<b.setup)line+=" You still need "+money(b.setup-spendable())+".";
-    actions=btn("Buy "+(id==="cookies"?"mixer and trays":kits[id])+" · "+money(b.setup),"kit-"+id,spendable()<b.setup);
+    actions=btn("Buy "+(id==="cookies"?"bowl, whisk and trays":kits[id])+" · "+money(b.setup),"kit-"+id,spendable()<b.setup);
   }else if(setupDue(id)){
     line="Your equipment box has arrived. Unpack it to set up the "+premises[id].station.toLowerCase()+".";
     actions=btn("Walk to the equipment box","unpack-"+id);

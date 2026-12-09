@@ -427,8 +427,19 @@ img.speaker-portrait{object-fit:cover;object-position:center 12%}
 
 .dough-board[data-shape=star][data-tool=cut] .dough-tool{width:54px;height:52px;--star-outline:polygon(50% 0,62% 33%,99% 36%,70% 60%,80% 97%,50% 76%,20% 97%,30% 60%,1% 36%,38% 33%);filter:drop-shadow(0 2px 1px #62482d)}
 .dough-board[data-shape=star][data-tool=cut] .dough-tool:before,.dough-board[data-shape=star][data-tool=cut] .dough-tool:after{content:"";position:absolute;inset:0;clip-path:var(--star-outline);background:#533e2c}
-.dough-board[data-shape=star][data-tool=cut] .dough-tool:after{inset:4px;background:linear-gradient(to top,#f6b343 var(--star-fill,0%),#fff0cb var(--star-fill,0%))}
+.dough-board[data-shape=star][data-tool=cut] .dough-tool:after{inset:4px;background:linear-gradient(to top,#f6b343 var(--cookie-fill,0%),#fff0cb var(--cookie-fill,0%))}
 .dough-board[data-shape=star][data-tool=cut][data-stamp-cue=tap] .dough-tool:after{background:#80df91}
 #modal .dough-board[data-shape=star][data-tool=cut] .dough-action{border:0}
 #modal .dough-board[data-shape=star][data-tool=cut] .dough-action:before{display:none}
 #modal .dough-board[data-shape=star][data-tool=cut][data-stamp-cue=tap] .dough-action:after{top:50%;transform:translate(-50%,-50%);background:transparent;color:#173f25;font-size:10px;padding:0}
+
+.whisk-board{flex:0 0 100%;display:grid;justify-items:center;gap:5px;padding:8px;background:#efd7b1;touch-action:manipulation}
+.whisk-board img{height:86px}.whisk-board progress{width:min(200px,80%);accent-color:#467b52}
+#modal .oven-glass{position:relative;height:132px;padding-bottom:32px}
+#modal .oven-track{display:block;position:absolute;left:5%;right:5%;bottom:4px;height:21px;background:#efd2a0;overflow:visible}
+.oven-zone{position:absolute;inset-block:0;left:var(--zone-start);width:var(--zone-width);background:repeating-linear-gradient(120deg,#268446 0 6px,#a4ec88 6px 10px);border-inline:2px solid #19532d}
+.oven-labels{margin-inline:5%;flex-basis:90%}
+.dough-board[data-shape=round][data-tool=cut] .dough-tool{width:50px;height:50px;border:3px solid #533e2c;border-radius:50%;background:linear-gradient(to top,#f6b343 var(--cookie-fill,0%),#fff0cb var(--cookie-fill,0%))}
+.dough-board[data-shape=round][data-stamp-cue=tap] .dough-tool{background:#80df91}
+#modal .dough-board[data-shape=round][data-tool=cut] .dough-action{border:0}
+#modal .dough-board[data-shape=round][data-tool=cut] .dough-action:before{display:none}

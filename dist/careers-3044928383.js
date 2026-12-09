@@ -8,7 +8,7 @@ const lessons={
   devices:[["How do you check that a shop tablet uses the right printer?","Print a test label","Change its wallpaper","A test label checks the connection."]]
 };
 const courses={baking:"Baking basics",web:"Website building",tools:"Wash equipment",design:"Graphic design",devices:"Device setup"};
-const kits={lemonade:"countertop lemon squeezer and pitcher",crafts:"loom and bead tools",plants:"pots and potting tools",cookies:"mixer and baking trays",shoes:"brush and drying rack",yard:"rake and yard cart",bike:"bucket and bicycle stand",car:"wash machine with automatic controls",web:"refurbished laptop and web tools",design:"drawing tablet and pen",devices:"diagnostic toolkit"};
+const kits={lemonade:"countertop lemon squeezer and pitcher",crafts:"loom and bead tools",plants:"pots and potting tools",cookies:"bowl, whisk and baking trays",shoes:"brush and drying rack",yard:"rake and yard cart",bike:"bucket and bicycle stand",car:"wash machine with automatic controls",web:"refurbished laptop and web tools",design:"drawing tablet and pen",devices:"diagnostic toolkit"};
 const tradeSkills={cookies:"baking",web:"web",car:"tools",design:"design",devices:"devices"};
 const jobs={
   cookies:{title:"Bakery helper",employer:"Fern & Flour Bakery",boss:"Fern",skill:"baking",rate:1500,steps:["Mix Fern’s dough at the mixing table.","Load the tray into the oven.","Take the baked tray to the customer counter."]},

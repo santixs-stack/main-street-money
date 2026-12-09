@@ -881,7 +881,7 @@ function showModal(html) {
 function showHelp() {
   showModal(`<h2 id="dialog-title">How to play</h2><p>You start with ${money(START)}. Play as many days as you like. Your first money goal is ${money(FIRST_GOAL)} and the next target rises as you grow.</p>
     <ol><li><strong>Town.</strong> Tap a place to walk there, or use WASD or the arrows and press E to talk. Visit the grocer, garden, bakery, and bank.</li><li><strong>Home &amp; food.</strong> Walk to the fridge and stove for a home-cooked lunch and one shift. Order by phone and pick up a $7 delivery for two shifts. Your paycheck and regular household bills settle every seventh day.</li>
-    <li><strong>Business planner.</strong> Compare costs, schedule workers and buy shops. To work at home, tap your mixer, lemon squeezer or bead tray. Walk to each station in order. Finish three owner shifts and keep $100 cash to hire employees. They earn wages even if sales are slow.</li>
+    <li><strong>Business planner.</strong> Compare costs, schedule workers and buy shops. To work at home, tap your mixing bowl, lemon squeezer or bead tray. Walk to each station in order. Finish three owner shifts and keep $100 cash to hire employees. They earn wages even if sales are slow.</li>
     <li><strong>Clients.</strong> Quote tech projects for local shops. A quote within budget books the shift, and your client pays when you deliver the project.</li>
     <li><strong>Stock market.</strong> Buy a share, sell one you own, or hold cash. Your total value includes cash, savings and investments and subtracts unpaid bills.</li>
     <li><strong>Finish the day.</strong> Go home and sleep to see your results in the money log. Sales are what customers pay. Profit is what remains after costs.</li></ol>

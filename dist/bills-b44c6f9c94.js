@@ -38,7 +38,7 @@ deliverExpense();
 
 // Amounts are in game cents. Choose an owned business first so every shop can appear.
 const shopIncidents={
-  cookies:[["Mixer belt replacement",950,"Your mixer belt slipped. The repair shop fitted a new one."],["Cracked baking tray",700,"A tray warped in the oven. A replacement is ready."]],
+  cookies:[["Replacement whisk",950,"Your whisk handle broke. You bought a replacement."],["Cracked baking tray",700,"A tray warped in the oven. A replacement is ready."]],
   lemonade:[["Leaky drink dispenser",500,"The tap started dripping and needed a new seal."],["Cooler handle repair",650,"The cooler handle snapped while you carried ice."]],
   crafts:[["Loom peg replacement",550,"A peg broke on your bracelet loom."],["Display hook repair",450,"Two hooks bent on your bracelet display."]],
   dogs:[["Backup leash",800,"The clip on your walking leash stopped closing."],["Treat pouch replacement",450,"Your treat pouch tore along the seam."]],

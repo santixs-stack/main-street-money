@@ -61,7 +61,7 @@ function mountRadio(panel,{opening=false,volume=.125,track=""}={}){
     art.dataset.record=key;
     art.style.backgroundImage="";
     if(info){
-      const image=info.place==="home"?"sprites/apartment-v1.webp":"scenes/"+info.place+".webp";
+      const image=info.place==="home"?"sprites/apartment-v1.webp":venueScene(info.place);
       art.style.backgroundImage=(info.phase==="Night"?"linear-gradient(#22224460,#22224488),":"")+"url("+image+")";
     }
     if("mediaSession" in navigator && typeof MediaMetadata==="function")navigator.mediaSession.metadata=new MediaMetadata({title,artist:"Main Street Money",album:"Town Radio"});

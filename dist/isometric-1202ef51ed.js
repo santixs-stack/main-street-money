@@ -3,18 +3,19 @@
 const illustrations = new Map();
 const illustratedProps = {
   bed:['bed',126,89], fridge:['fridge',73,102], stove:['stove',76,81],
-  mix:['mix',116,92], oven:['oven',118,124], counter:['counter',124,89],
+  mix:['whisk-bowl',116,92], oven:['oven',118,124], counter:['counter',124,89],
   grocer:['grocer',131,125], bank:['bank',138,132], bakery:['bakery',134,132],
   devices:['tech',130,122], stand:['stand',113,96]
 };
 let artRevision=0;
 const requestedArt=new Set();
+function venueScene(id){return id==="cookies"?"scenes/cookies-whisk.jpg":"scenes/"+id+".webp";}
 function requestArt(name){
   if(typeof Image==='undefined' || requestedArt.has(name))return;
   requestedArt.add(name);
   const img=new Image();
   img.onload=()=>{illustrations.set(name,img);artRevision++;};
-  img.src=name==='loc-bike'?'scenes/bike-empty.jpg':name.startsWith('loc-')?'scenes/'+name.slice(4)+'.webp':name==='apartment'?'sprites/apartment-v1.webp':'sprites/'+name+'-v1.png?v=pixel2';
+  img.src=name==='loc-bike'?'scenes/bike-empty.jpg':name.startsWith('loc-')?venueScene(name.slice(4)):name==='apartment'?'sprites/apartment-v1.webp':'sprites/'+name+'-v1.png?v=pixel2';
 }
 for(let i=0;i<6;i++)requestArt('hero'+i);
 for(const name of Object.keys(residents))requestArt(name.toLowerCase());
@@ -23,7 +24,7 @@ const homeArt={computer:'code',paper:'paper',phone:'telephone',wish:'wish',exit:
 function illustrationFor(p){
   if(insideHome){
     const domestic={packing:['packtable',74,49],exit:['flatdoor',58,71],room:['flatdoor',53,64],'return-room':['flatdoor',53,64],counter:['packtable',74,49],
-      stove:['homestove',67,66],fridge:['homefridge',58,83],mix:['homemixer',67,62],phone:['handset',44,52],computer:['homedesk',74,61],
+      stove:['homestove',67,66],fridge:['homefridge',58,83],mix:['whisk-bowl',67,62],phone:['handset',44,52],computer:['homedesk',74,61],
       office:['homedesk',88,73],bed:['homebed',102,78],paper:['homepaper',42,45],wish:['wishboard',40,43]};
     const furniture=domestic[p.prop??p.id];
     if(furniture)return furniture;

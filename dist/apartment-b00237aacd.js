@@ -219,7 +219,7 @@ function apartmentScene(ctx){
       artPoly(target,[[x+5,y-2],[x+23,y-5],[x+25,y-4],[x+7,y]],"#564b49");
       for(let i=0;i<3;i++)target.fillRect(x+9+i*5,y+1-i,4,1);
     }});
-    if(counterTool()==="cookies")item("mixer-top",373,134,34,36,190);
+    if(counterTool()==="cookies")item("whisk-bowl",373,134,34,36,190);
     if(counterTool()==="lemonade")item("counter-juicer",404,132,29,36,190);
     if(jobsite==="lemonade" && jobAnimation?.id==="lemonade" && jobAnimation.step===1 && clock>0){
       const t=(Date.now()-jobAnimation.at)/650;

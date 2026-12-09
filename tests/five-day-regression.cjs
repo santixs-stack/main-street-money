@@ -13,8 +13,12 @@ function shapeCookies(){
  clickD({mini:"mixDough"});
  const p=employeeSite?state.jobsToday.cookies:state.plans.cookies;
  assert(screen.includes("ingredient-mixer"));clickD({mini:"workDough"});assert.equal(p.doughHits,undefined);
- advanceMs(3700);stationAction({id:"station0"});assert(screen.includes("ingredient-mixer"));
- advanceMs(100);stationAction({id:"station0"});assert(screen.includes("dough-board"));
+ advanceMs(2800);stationAction({id:"station0"});assert(screen.includes("ingredient-mixer"));
+ advanceMs(50);stationAction({id:"station0"});assert(screen.includes("whisk-board"));
+ advanceMs(10000);assert.equal(p.whiskStrokes,0);
+ for(let n=1;n<=7;n++){clickD({mini:"whisk"});assert.equal(p.whiskStrokes,n);}
+ openTown();stationAction({id:"station0"});assert(screen.includes("7 of 8"));
+ clickD({mini:"whisk"});assert(screen.includes("dough-board"));
  advanceMs(500);clickD({rollSection:"2"});assert.equal(p.doughHits,0);
  advanceMs(1800);clickD({rollSection:"2"});clickD({rollSection:"1"});assert.equal(p.rolledSections,4);assert.equal(p.doughHits,1);
  assert.equal((employeeSite?load().jobsToday.cookies:load().plans.cookies).doughHits,1);
@@ -24,7 +28,7 @@ function shapeCookies(){
    assert(screen.includes("Pick a cookie cutter"));clickD({mini:"roundCutter"});clickD({mini:"workDough"});assert.equal(p.doughHits,2);
    clickD({mini:"starCutter"});assert.equal(p.cookieShape,"star");advanceMs(700);
  }
- for(let i=2;i<5;i++){clickD({mini:"workDough"});advanceMs(1400);}
+ for(let i=2;i<5;i++){clickD({mini:"workDough"});assert.equal(p.doughHits,i);advanceMs(3100);clickD({mini:"workDough"});assert.equal(p.doughHits,i+1);}
  assert.equal(p.doughHits,5);clickD({mini:"workDough"});assert.equal(p.doughHits,5);
  clickD({mini:"takeDoughTray"});assert.equal(employeeSite?p.step:state.work.cookies,1);
 }
@@ -185,7 +189,7 @@ vm.runInContext(`
 for(const t of [1,2,3]){
  state=newRun();recordPrices();resetAvatar();state.opened.cookies=true;state.premises={cookies:t};
  const names=incidentOptions("cookies").map(e=>e[0]);
- assert(names.includes("Mixer belt replacement"));
+ assert(names.includes("Replacement whisk"));
  assert.equal(names.includes("Display case repair"),t>=2);assert.equal(names.includes("Roof leak repair"),t===3);
  state.nextShopBill=1;deliverShopBill();assert.equal(state.shopBill.id,"cookies");
  const cost=state.shopBill.cost,rent=t===2?1200:0;closeDay();const r=state.log[0].businesses[0];
@@ -244,7 +248,7 @@ log("Station mistakes, retries, clean spots, bead patterns and waste accounting 
 vm.runInContext(`
 state=newRun();resetAvatar();recordPrices();state.licenses={cookies:true};
 clickD({},"home-bakery");assert(screen.includes("Study Baking Basics"));assert(!screen.includes("Buy business license"));
-clickD({},"lesson-baking");clickD({studyAnswer:"yes"});assert(screen.includes("study-shift"));byId("skip-study").onclick();assert(screen.includes("Buy mixer and trays"));
+clickD({},"lesson-baking");clickD({studyAnswer:"yes"});assert(screen.includes("study-shift"));byId("skip-study").onclick();assert(screen.includes("Buy bowl, whisk and trays"));
 clickD({},"kit-cookies");assert(screen.includes("Walk to the equipment box"));visit(boxes()[0]);
 assert(screen.includes("shifts are full"));closeDay();clickD({},"wake-note");tab="town";state.foodToday="cooked";resetAvatar();
 const idle=installedGear().find(p=>p.id==="gear-cookies");
@@ -286,7 +290,7 @@ log("Licensed first-time owner reached home orders; table, oven, phone and wish 
 vm.runInContext(`
 state=newRun();resetAvatar();recordPrices();visit(computerDesk);assert(screen.includes("Study a skill"));
 homeVisit({id:"phone"});assert(!screen.includes("Work and study"));state.day=2;state.licenses={cookies:true};finishLunch("delivered");
-assert(screen.includes("My home bakery"));clickD({},"desk-baking");assert.equal(avatar.place.id,"computer");visit(avatar.place);assert(screen.includes("Study at home"));clickD({},"lesson-baking");clickD({studyAnswer:"yes"});assert(screen.includes("study-shift"));byId("skip-study").onclick();assert(screen.includes("Buy mixer and trays"));
+assert(screen.includes("My home bakery"));clickD({},"desk-baking");assert.equal(avatar.place.id,"computer");visit(avatar.place);assert(screen.includes("Study at home"));clickD({},"lesson-baking");clickD({studyAnswer:"yes"});assert(screen.includes("study-shift"));byId("skip-study").onclick();assert(screen.includes("Buy bowl, whisk and trays"));
 state.opened.design=true;state.licenses.design=true;selectBusiness("design");clickD({book:"design"});
 assert(deskShift());visit(computerDesk);assert(screen.includes("Take the brief"));clickD({review:"yes"});assert.equal(state.work.design,1);
 log("Day 2 bakery guidance, computer lessons, desk work and phone separation passed.");
