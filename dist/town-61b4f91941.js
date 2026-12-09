@@ -612,7 +612,7 @@ function playerCargo(progress,waiting,active){
 function drawHandItem(ctx,item,x,y){
   if(item==="cookie-tray" || item==="dough-tray"){
     artPoly(ctx,[[x-7,y-2],[x+5,y-4],[x+10,y-2],[x-2,y+1]],"#67666c");
-    for(let i=0;i<3;i++)stamp(ctx,item==="dough-tray"?"bake-pale":"bake-gold",x-3+i*4,y-1-i*.5,5,4);
+    for(let i=0;i<3;i++)stamp(ctx,cookieArt(bakeryPlan(),item==="dough-tray"?"pale":"gold"),x-3+i*4,y-1-i*.5,5,4);
   }else if(item.startsWith("lemon-pitcher")){
     ctx.save();ctx.translate(x,y);ctx.scale(-1,1);stamp(ctx,item,-5,6,15,17);ctx.restore();
   }else if(item==="lunch-ingredients"){

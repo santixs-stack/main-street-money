@@ -176,6 +176,17 @@ function quietForCue(oven=false){
   scoreBus.gain.setTargetAtTime(level*(oven?.05:.55),t,.035);
   scoreBus.gain.setTargetAtTime(level,t+(oven?.92:.55),.23);
 }
+function perfectRollNote(streak){
+  if(!mixer || mixer.state!=="running" || document.hidden || !soundPrefs.effects || radioStarted)return;
+  const pitches=[523.25,659.25,783.99],notes=streak===3?pitches:[pitches[Math.min(2,streak-1)]];
+  notes.forEach((frequency,i)=>{
+    const start=mixer.currentTime+i*.11,osc=mixer.createOscillator(),gain=mixer.createGain();
+    osc.frequency.value=frequency;gain.gain.setValueAtTime(.001,start);
+    gain.gain.exponentialRampToValueAtTime(.13,start+.012);gain.gain.exponentialRampToValueAtTime(.001,start+.21);
+    osc.connect(gain);gain.connect(fxBus);osc.start(start);osc.stop(start+.22);
+    osc.onended=()=>{osc.disconnect();gain.disconnect();};
+  });
+}
 function gameSound(kind){
   if(!Object.hasOwn(foleyLevels,kind))return null;
   if(["oven","bakery-door","grocer-door","knock","phone"].includes(kind))quietForCue(kind==="oven");

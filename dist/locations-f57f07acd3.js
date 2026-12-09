@@ -72,7 +72,7 @@ function locationScene(ctx){
         const [x,y]=bakerySurface;
         const left=Math.min(8,cookiesLeft(p));
         if(left>0){target.fillStyle="#514451";target.fillRect(x,y,53,15);target.fillStyle="#cfbea6";target.fillRect(x+2,y+2,49,11);
-          for(let i=0;i<left;i++)artOval(target,x+8+i%4*12,y+5+Math.floor(i/4)*5,4,2.4,"#ca8946");}
+          for(let i=0;i<left;i++)stamp(target,cookieArt(p,"gold"),x+8+i%4*12,y+8+Math.floor(i/4)*5,11,8);}
       }
     }
     if(key==="dogs" && state.plans.dogs && (state.work.dogs??0)>=2){

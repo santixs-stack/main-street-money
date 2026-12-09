@@ -19,6 +19,10 @@ function shapeCookies(){
  assert.equal((employeeSite?load().jobsToday.cookies:load().plans.cookies).doughHits,1);
  openTown();stationAction({id:"station0"});advanceMs(700);
  clickD({rollSection:"2"});assert.equal(p.rolledSections,4);clickD({rollSection:"0"});assert.equal(p.rolledSections,5);advanceMs(1400);clickD({rollSection:"1"});assert.equal(p.rolledSections,7);advanceMs(1400);
+ if(p.birthdayOrder){
+   assert(screen.includes("Pick a cookie cutter"));clickD({mini:"roundCutter"});clickD({mini:"workDough"});assert.equal(p.doughHits,2);
+   clickD({mini:"starCutter"});assert.equal(p.cookieShape,"star");advanceMs(700);
+ }
  for(let i=2;i<5;i++){clickD({mini:"workDough"});advanceMs(1400);}
  assert.equal(p.doughHits,5);clickD({mini:"workDough"});assert.equal(p.doughHits,5);
  clickD({mini:"takeDoughTray"});assert.equal(employeeSite?p.step:state.work.cookies,1);
@@ -498,4 +502,10 @@ vm.runInContext(`
   ovenGame({oven:Date.now()});assert(screen.includes('<button id="oven-glass"'));
   log("Bakery draws one shopper per frame across the handoff and uses the equipment as the tap target.");
 }
+`,env);
+
+vm.runInContext(`
+state=newRun();const birthdayBatch={cookieShape:"star",birthdayOrder:true,batch:9,bag:3,till:{orders:0,sold:0,target:9}};
+assert(settleCookieBag(birthdayBatch,3).reaction.includes("remembered the stars"));save();state=load();
+kitchenCupboard();assert(screen.includes("Birthday Stars"));assert(cupboardSpot().length);
 `,env);

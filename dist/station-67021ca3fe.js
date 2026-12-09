@@ -15,7 +15,16 @@ const doughBeatWindow={start:.40,end:.60};
 const doughSections=["left","middle","right"];
 let doughSession;
 const ingredientBeat=950;
+function cookieArt(p,stage){
+  return (p?.cookieShape==="star"?"star-":"bake-")+stage;
+}
+function birthdayCutters(p){
+  const qty=p.till?orderSize("cookies",p):3;
+  npc("Pick a cookie cutter","Maya · Birthday order","Could you bake "+qty+" star-shaped "+(qty===1?"cookie":"cookies")+" for my birthday?",
+    '<div class="birthday-slip" aria-label="'+qty+' birthday stars">'+('<img src="sprites/star-gold-v1.png" alt="">'.repeat(qty))+'</div><button class="secondary cutter-choice" data-mini="roundCutter"><span>○</span>Round cutter</button><button class="secondary cutter-choice" data-mini="starCutter"><span>☆</span>Star cutter</button><p class="bake-status" id="cutter-hint" role="status"></p>');
+}
 function doughGame(p){
+  if(p.doughHits===2 && p.birthdayOrder && !p.cookieShape){birthdayCutters(p);return;}
   if(p.mixingSince!=null){
     const elapsed=()=>Math.max(0,Date.now()-p.mixingSince);
     function finishMix(){
@@ -45,7 +54,7 @@ function doughGame(p){
   p.rolledSections??=p.doughHits>=2?7:p.doughHits===1?1:0;
   const portions=doughSections.map((name,i)=>'<button class="dough-portion" data-roll-section="'+i+'" aria-label="Roll the '+name+' portion"><i></i></button>').join("");
   npc("Roll and cut the dough","Mixing table","Tap each raised part of the dough when the marker enters the green stripes. Once all three are flat, stamp three cookies on the beat.",
-    '<div class="dough-board" id="dough-board"><i class="dough-sheet"></i><div class="dough-portions">'+portions+'</div><i class="dough-tool"></i><span class="cut-cookies"></span><button class="dough-action" data-mini="workDough" aria-label="Stamp cookie" hidden></button></div><div class="bake-track beat-track"><i style="left:'+doughBeatWindow.start*100+'%;width:'+Math.round((doughBeatWindow.end-doughBeatWindow.start)*100)+'%"></i><b id="beat-marker"></b></div><span class="bake-status" id="dough-feedback" role="status"></span>');
+    '<div class="dough-board" id="dough-board" data-shape="'+(p.cookieShape??"round")+'"><i class="dough-sheet"></i><div class="dough-portions">'+portions+'</div><i class="dough-tool"></i><span class="cut-cookies"></span><button class="dough-action" data-mini="workDough" aria-label="Stamp cookie" hidden></button></div><div class="bake-track beat-track"><i style="left:'+doughBeatWindow.start*100+'%;width:'+Math.round((doughBeatWindow.end-doughBeatWindow.start)*100)+'%"></i><b id="beat-marker"></b></div><span class="bake-status" id="dough-feedback" role="status"></span>');
   const board=byId("dough-board"),marker=byId("beat-marker");
   function paint(){
     if(!board.isConnected || !byId("modal").open || session!==doughSession || p.doughHits===5)return;
@@ -82,6 +91,7 @@ function updateDoughBoard(p){
 }
 function workDough(p,section){
   if(doughSession?.plan!==p || p.doughHits==null || p.doughHits>=5)return;
+  if(p.doughHits===2 && p.birthdayOrder && !p.cookieShape)return;
   const rolling=p.doughHits<2;
   if(rolling && (!Number.isInteger(section) || section<0 || section>=3 || (p.rolledSections & (1<<section))))return;
   if(!rolling && section!=null)return;
@@ -90,21 +100,29 @@ function workDough(p,section){
   doughSession.lastBeat=beat;
   const phase=(elapsed%doughBeatMs)/doughBeatMs;
   if(phase<doughBeatWindow.start || phase>doughBeatWindow.end){
+    doughSession.perfects=0;
     byId("dough-feedback").textContent=(phase<doughBeatWindow.start?"A little early.":"A little late.")+" Try the next beat.";return;
   }
+  const perfect=rolling && Math.abs(phase-.5)<=.02;
   if(rolling){
+    doughSession.perfects=perfect?(doughSession.perfects??0)+1:0;
+    if(perfect){gameSound("cookie-drop");perfectRollNote(doughSession.perfects);}
     p.rolledSections|=1<<section;
     p.doughHits=p.rolledSections===7?2:1;
     const board=byId("dough-board");
     if(board.isConnected){
       board.style.setProperty("--roll-left",(26+section*24)+"%");
+      if(perfect)board.querySelectorAll(".dough-portion")[section].classList.add("perfect-roll");
       if(!window.matchMedia("(prefers-reduced-motion: reduce)").matches){
         board.querySelector(".dough-tool").animate([{translate:"-9px 0"},{translate:"9px 4px"},{translate:"0 0"}],{duration:260});
         board.querySelector(".dough-portion:nth-child("+(section+1)+") i").animate([{scale:"1.06 .84"},{scale:"1"}],{duration:290});
       }
     }
   }else p.doughHits++;
-  updateDoughBoard(p);save();
+  save();
+  if(p.doughHits===2 && p.birthdayOrder && !p.cookieShape){birthdayCutters(p);return;}
+  updateDoughBoard(p);
+  if(perfect)byId("dough-feedback").textContent="Perfect roll! "+byId("dough-feedback").textContent;
 }
 function takeDoughTray(p){
   if(p.doughHits!==5)return;
@@ -115,7 +133,7 @@ function takeDoughTray(p){
 function ovenGame(p){
   const ready=employeeSite?p.oven:state.ovenReady;
   npc("Watch the cookie edges","Oven window","Tap the oven window to pull the tray when the edges turn golden and the marker reaches the striped section.",
-    '<button id="oven-glass" class="oven-glass" data-mini="pull" aria-label="Pull the tray">'+('<i></i>'.repeat(6))+'</button><div class="bake-track oven-track"><i></i><b id="oven-marker"></b></div><div class="oven-labels"><span>Pale</span><span>Pull tray</span><span>Dark</span></div><strong class="bake-status" role="status" id="bake-state"></strong>');
+    '<button id="oven-glass" class="oven-glass" data-shape="'+(p.cookieShape??"round")+'" data-mini="pull" aria-label="Pull the tray">'+('<i></i>'.repeat(6))+'</button><div class="bake-track oven-track"><i></i><b id="oven-marker"></b></div><div class="oven-labels"><span>Pale</span><span>Pull tray</span><span>Dark</span></div><strong class="bake-status" role="status" id="bake-state"></strong>');
   const glass=byId("oven-glass");
   function paint(){
     if(!glass?.isConnected || !byId("modal").open)return;
@@ -270,7 +288,11 @@ document.addEventListener("click",e=>{
   if(!p || (!employeeSite && p.staff!=="owner"))return;
   const step=employeeSite?p.step:(state.work[id]??0);
   if(id==="cookies" && step===0){
-    if(key==="mixDough" && p.doughHits==null && p.mixingSince==null){p.mixingSince=Date.now();animateJob(id,0,"work");save();doughGame(p);return;}
+    if(key==="mixDough" && p.doughHits==null && p.mixingSince==null){p.birthdayOrder=employeeSite || (!p.client && p.till?.target>0);p.mixingSince=Date.now();animateJob(id,0,"work");save();doughGame(p);return;}
+    if(p.doughHits===2 && p.birthdayOrder && !p.cookieShape){
+      if(key==="roundCutter"){byId("cutter-hint").textContent="That one makes circles. Look for the five points on Maya’s order.";return;}
+      if(key==="starCutter"){p.cookieShape="star";save();doughGame(p);return;}
+    }
     if(key==="takeDoughTray"){takeDoughTray(p);return;}
     if(btn.dataset.rollSection!==undefined){workDough(p,Number(btn.dataset.rollSection));return;}
     if(key==="workDough"){workDough(p);return;}
@@ -279,6 +301,7 @@ document.addEventListener("click",e=>{
     const ready=employeeSite?p.oven:state.ovenReady;if(!ready)return;
     if(Date.now()<ready){announce("Still pale. Leave the tray in a little longer.");return;}
     if(Date.now()-ready>=3300){
+      delete p.cookieShape;
       let message="The tray burned. Go back to the mixing table at Station 1. ";
       if(employeeSite){
         delete p.oven;p.step=0;

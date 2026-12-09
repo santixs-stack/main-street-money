@@ -172,7 +172,7 @@ function apartmentScene(ctx){
         artPoly(target,[[414,228],[464,219],[476,228],[425,239]],"#514452");
         artPoly(target,[[417,228],[463,221],[472,228],[426,236]],"#d3c7ad");
         for(let i=0;i<left;i++){const x=424+(i%4)*10+Math.floor(i/4)*5,y=227-i%4*1.6+Math.floor(i/4)*3.8;
-          stamp(target,"bake-gold",x,y+2,9,7);}
+          stamp(target,cookieArt(p,"gold"),x,y+2,9,7);}
       }
     }
   }

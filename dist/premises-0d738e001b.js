@@ -44,7 +44,7 @@ function kitchenCupboard(){
   const current=counterTool(),plan=state.plans[current];
   const busy=plan?.staff==="owner" && (state.work[current]!==3 || waitingAfterSellout(current));
   const actions=current?actionButton("Put away the "+kitchenTools[current],"stow-tool",busy):Object.keys(kitchenTools).filter(ownsKitchenTool).map(id=>actionButton("Take out the "+kitchenTools[id],"equip-"+id)).join("");
-  npc("Kitchen cupboard","Apartment",busy?"Finish serving customers before putting the "+kitchenTools[current]+" away.":current?"Put the "+kitchenTools[current]+" away to clear the counter.":"Choose what to set on the counter.",actions);
+  npc("Kitchen cupboard","Apartment",busy?"Finish serving customers before putting the "+kitchenTools[current]+" away.":current?"Put the "+kitchenTools[current]+" away to clear the counter.":"Choose what to set on the counter.",actions+(state.birthdayRecipe?'<figure class="birthday-card"><img src="sprites/star-gold-v1.png" alt="A golden star cookie"><figcaption><strong>Birthday Stars</strong><br>Maya’s recipe card · Earned on day '+state.birthdayRecipe.day+'</figcaption></figure>':""));
 }
 function kitchenConflict(id){
   const current=counterTool();
@@ -116,7 +116,7 @@ function workRoom(){
   return [...stations,...cupboardSpot(),...installedGear().filter(p=>p.id!=="gear-"+jobsite),...homeSpots.filter(p=>p.id!=="packing" && (jobsite!=="cookies" || p.id!=="stove") && (jobsite!=="lemonade" || p.id!=="fridge")).map(p=>p.id==="phone"?{...p,name:"Order phone"}:p)];
 }
 function cupboardSpot(){
-  return Object.keys(kitchenTools).some(ownsKitchenTool)?[{id:"cupboard",name:"Kitchen cupboard",x:374,y:213}]:[];
+  return (state.birthdayRecipe || Object.keys(kitchenTools).some(ownsKitchenTool))?[{id:"cupboard",name:"Kitchen cupboard",x:374,y:213}]:[];
 }
 function installedGear(){
   return Object.keys(premises).filter(id=>state.opened[id] && !setupDue(id) && tier(id)===1 && (!kitchenTools[id] || counterTool()===id)).map(id=>{

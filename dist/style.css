@@ -400,3 +400,17 @@ img.speaker-portrait{object-fit:cover;object-position:center 12%}
 #modal .dough-action[hidden]{display:none}
 @media(prefers-reduced-motion:reduce){.dough-portion i,.dough-board[data-tool=roll] .dough-tool{transition:none}}
 .dough-board :is(.cut-cookies,.dough-tool,.dough-sheet){pointer-events:none}
+
+.birthday-slip,.birthday-card{flex:0 0 100%;box-sizing:border-box;background:#fff2d3;border:2px dashed #b98d5a;border-radius:8px;display:flex;align-items:center;justify-content:center;padding:10px;margin:0;gap:4px}
+.birthday-slip img,.birthday-card img{width:56px;image-rendering:pixelated}.birthday-card{gap:14px}.cutter-choice span{display:block;font-size:36px;line-height:1.2}
+[data-shape=star] .cut-cookies i,.oven-glass[data-shape=star] i{background-image:url(sprites/star-pale-v1.png)}
+.oven-glass[data-shape=star] i:before,[data-shape=star] .cookie-tray .sample-cookie{background-image:url(sprites/star-gold-v1.png)}
+.oven-glass[data-shape=star] i:after{background-image:url(sprites/star-dark-v1.png)}
+.dough-board[data-shape=star][data-tool=cut] .dough-tool{border:0;box-shadow:none;background:none;color:#f9f4dc;text-shadow:1px 2px 1px #463b39;font:bold 46px/1 sans-serif}
+.dough-board[data-shape=star][data-tool=cut] .dough-tool:after{content:"☆"}
+.paper-bag{position:relative}.bag-star{position:absolute;top:4%;width:33px;image-rendering:pixelated}
+
+.dough-board[data-tool=roll]+.beat-track i:after{content:"";position:absolute;left:40%;width:20%;height:100%;background:#ffcb57;box-shadow:inset 0 0 0 1px #936726}
+.dough-portion.perfect-roll:after{content:"";position:absolute;pointer-events:none;top:18%;left:18%;width:4px;height:4px;background:#fff2d2;box-shadow:8px 6px #fff4da,17px -1px #fff5e0,31px 9px #fff4de,45px 1px #fff6e4;animation:flour-puff .45s ease-out forwards}
+@keyframes flour-puff{to{opacity:0;transform:translateY(-13px) scale(1.35)}}
+@media(prefers-reduced-motion:reduce){.dough-portion.perfect-roll:after{display:none}}

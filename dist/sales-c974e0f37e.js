@@ -30,7 +30,11 @@ function settleCookieBag(p,requested){
   t.short=(t.short??0)+missing;
   t.target=Math.min(t.requestedTarget-t.short,t.sold+cookiesLeft(p));
   delete p.bag;
-  const reaction=extra?"“A free cookie! Thanks for the treat!”":missing && !paid?"“My bag is empty! Please take the whole order off my bill.”":missing?"“Oh, I ordered "+requested+" and only got "+paid+". Could you take the missing cookies off my bill?”":"";
+  let reaction=extra?"“A free cookie! Thanks for the treat!”":missing && !paid?"“My bag is empty! Please take the whole order off my bill.”":missing?"“Oh, I ordered "+requested+" and only got "+paid+". Could you take the missing cookies off my bill?”":"";
+  if(!t.orders && p.birthdayOrder && p.cookieShape==="star" && paid===requested && !extra){
+    reaction="Maya: “You remembered the stars! These are perfect for my birthday.”";
+    if(!state.birthdayRecipe){state.birthdayRecipe={day:state.day};reaction+=" Birthday Stars recipe card added to your kitchen cupboard.";}
+  }
   return {paid,reaction};
 }
 function cookieFeedback(result){

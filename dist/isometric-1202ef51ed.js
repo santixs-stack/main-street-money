@@ -110,10 +110,10 @@ function bakeryTransfer(ctx) {
   if(action==='handoff'){
     const fromX=px-16,toX=bakeryCustomerSpot.x+18;
     const fromY=py-standingHeight(avatar.y)*.43,toY=bakeryCustomerSpot.y-standingHeight(bakeryCustomerSpot.y)*.45;
-    artOval(ctx,fromX+(toX-fromX)*t,fromY+(toY-fromY)*t-Math.sin(t*Math.PI)*5,5,3,'#dd9c57');return;
+    stamp(ctx,cookieArt(bakeryPlan(),"gold"),fromX+(toX-fromX)*t,fromY+(toY-fromY)*t-Math.sin(t*Math.PI)*5,14,11);return;
   }
   ctx.fillStyle='#66716b';ctx.fillRect(u-9,v,19,4);
-  for(let i=0;i<3;i++)artOval(ctx,u-6+6*i,v-1,3,2,action==='load'?'#efd3a2':'#d79c60');
+  for(let i=0;i<3;i++)stamp(ctx,cookieArt(bakeryPlan(),action==="load"?"pale":"gold"),u-6+6*i,v,6,5);
 }
 function spotAnchor(p){
   if(inApartment()){const [x,y,w,h]=apartmentBounds(p);return [x+w/2,y+h/2+12];}
