@@ -638,7 +638,7 @@ function showDailyReceipt(entry, waking=false){
     (entry.townActions??[]).map(a=>receiptRow(a.label,a.amount)).join("")+
     (h.desk?receiptRow("Secondhand desk",-h.desk):"")+
     (h.surprise?receiptRow(h.surprise.name+(h.surprise.paid?" · paid from "+h.surprise.paid:""),-h.surprise.cost):"");
-  showModal(`<article class="daily-receipt"><header><strong>Main Street Money</strong><h2 id="dialog-title">Day ${entry.day} receipt</h2></header>
+  showModal(`<article class="daily-receipt"><header><strong>Main Street Money</strong><h2 id="dialog-title" tabindex="-1" autofocus>Day ${entry.day} receipt</h2></header>
     <h3>Business profit &amp; loss</h3><dl>${receiptRow("Sales",sales)}${receiptRow("Startup costs (one time)",-totals.startup)}
     ${receiptRow("Daily running costs",-totals.daily)}
     ${totals.unspecified?receiptRow("Costs without a saved breakdown",-totals.unspecified):""}
@@ -654,6 +654,8 @@ function showDailyReceipt(entry, waking=false){
       const made=r.sold+(r.gifts??0)+r.leftover+(r.waste??0);
       return `<details><summary>Plan tomorrow’s ${r.id==="cookies"?"cookies":"lemonade"}</summary><p>You made ${made} and sold ${r.sold}. How many would you like to make on day ${state.day}?</p>${[...new Set([Math.max(1,r.sold),made])].map(q=>`<button class="secondary" data-batch-plan="${r.id}" data-qty="${q}">Plan ${q} ${businesses[r.id].unit}</button>`).join("")}<p role="status" data-plan-note="${r.id}">${state.batchPlan?.[r.id]?.day===state.day?"Planned: "+state.batchPlan[r.id].qty:""}</p></details>`;
     }).join(""):""}</article><button class="primary receipt-next" id="${waking?"wake-note":"dismiss"}">${waking?"Start day "+state.day:"Back to money log"}</button>`);
+  byId("dialog-title").focus({preventScroll:true});
+  byId("modal").scrollTop=0;
 }
 
 function trade(symbol, direction, quantity=1) {
