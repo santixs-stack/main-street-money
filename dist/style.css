@@ -437,12 +437,6 @@ img.speaker-portrait{object-fit:cover;object-position:center 12%}
 #modal .dough-board[data-shape=star][data-tool=cut][data-stamp-cue=tap] .dough-action:after{top:50%;transform:translate(-50%,-50%);background:transparent;color:#173f25;font-size:10px;padding:0}
 
 .whisk-board{flex:0 0 100%;display:grid;justify-items:center;gap:5px;padding:8px;background:#efd7b1;touch-action:manipulation}
-.whisk-scene{width:160px;height:128px}
-.moving-whisk{transform-origin:80px 72px;transform:translate(11px,-2px) rotate(12deg);transition:transform .29s ease-in-out}
-.whisk-board[data-side=left] .moving-whisk{transform:translate(-16px,2px) rotate(-27deg)}
-.dough-swirl{stroke-dasharray:64 14;transition:stroke-dashoffset .29s ease-in-out}
-.whisk-board[data-side=left] .dough-swirl{stroke-dashoffset:44}
-@media(prefers-reduced-motion:reduce){.moving-whisk,.dough-swirl{transition:none}}
 .whisk-meter{position:relative;display:block;width:min(260px,90%);height:20px;overflow:hidden;border:2px solid #514634;border-radius:5px;background:#eedec1}
 .whisk-meter:before{content:"";position:absolute;inset:0 0 0 var(--green);background:repeating-linear-gradient(120deg,#68a65d 0 5px,#a6d993 5px 10px);border-left:2px solid #27572e}
 .whisk-meter i{position:absolute;inset:4px auto 4px 0;width:var(--level,0%);background:#314e45;border-radius:2px}
@@ -478,3 +472,28 @@ img.speaker-portrait{object-fit:cover;object-position:center 12%}
 .dough-board:before{content:"";pointer-events:none;position:absolute;left:-18px;top:-12px;width:95px;height:35px;transform:rotate(-24deg);background-color:#f1e4c9;background-image:repeating-linear-gradient(0deg,transparent 0 6px,#ad5f575e 6px 12px),repeating-linear-gradient(90deg,transparent 0 6px,#ad5f575e 6px 12px);box-shadow:1px 2px 3px #50352766}
 #modal .oven-glass{background:radial-gradient(ellipse at 50% 100%,#d9874560,transparent 72%),repeating-linear-gradient(0deg,#563f37 0 17px,#b09a85 18px,#3e312e 21px);box-shadow:inset 0 0 0 5px #3d3432,inset 0 7px 12px #21171588}
 .oven-glass i{filter:drop-shadow(1px 2px 1px #38231da8)}
+
+/* Painted work surfaces and separate tool layers share the bakery room's palette. */
+#modal .whisk-board,#modal .ingredient-mixer,#modal [data-mini=mixDough],
+#modal .dough-board:not([data-tool=ready]){background:#ab7348 url(sprites/pastry-board.jpg) center/100% 100% no-repeat;border:2px solid #594031;border-radius:8px;box-shadow:0 2px 0 #44312b}
+#modal .ingredient-mixer,#modal [data-mini=mixDough]{height:clamp(110px,23vh,175px)}
+#modal :is(.ingredient-mixer,[data-mini=mixDough]) img{height:65%;align-self:end;margin-bottom:4%;image-rendering:auto;filter:drop-shadow(1px 3px 2px #52362370)}
+#modal .whisk-board{justify-items:center;padding:4px 8px 10px}
+.pastry-mixing{display:block;position:relative;width:142px;height:128px}
+.pastry-bowl{position:absolute;width:88%;left:6%;bottom:0;filter:drop-shadow(1px 3px 2px #51332580)}
+.pastry-whisk{position:absolute;height:64%;width:auto;left:43%;bottom:33%;transform-origin:50% 89%;transform:translateX(8px) rotate(26deg);clip-path:inset(0 0 7%);transition:transform .24s ease-in-out}
+.whisk-board[data-side=left] .pastry-whisk{transform:translateX(-9px) rotate(-16deg)}
+#modal .dough-board{height:clamp(125px,25vh,185px)}
+#modal .dough-board:before{display:none}
+.dough-board .dough-sheet,.dough-board .dough-portion i,.dough-board .dough-portion:disabled i{background:transparent url(sprites/pastry-dough.png) center/100% 100% no-repeat;box-shadow:none;border:0;border-radius:0;filter:drop-shadow(1px 2px 1px #63452d66)}
+.dough-board[data-tool=roll] .dough-portion:not(:disabled) i{height:61%;max-height:66px}
+.dough-board[data-tool=roll] .dough-portion:disabled i{height:36%;max-height:40px}
+.dough-board[data-tool=roll] .dough-tool{width:24%;height:34%;left:var(--roll-left,26%);top:25%;transform:translate(-50%,calc(var(--swing,0)*4px)) rotate(-12deg);border:0;border-radius:0;box-shadow:none;background:transparent url(sprites/pastry-pin.png) center/contain no-repeat;filter:drop-shadow(1px 3px 1px #57362666)}
+.dough-board[data-tool=roll] .dough-tool:before,.dough-board[data-tool=roll] .dough-tool:after{display:none}
+#modal .oven-glass{height:clamp(134px,28vh,205px);padding:0 19% 0 13%;grid-template-rows:repeat(2,1fr);align-content:center;row-gap:0;border:2px solid #45372f;background:#342920 url(sprites/pastry-oven.jpg) center/100% 100% no-repeat;box-shadow:none}
+#modal .oven-glass i{width:clamp(30px,7vw,55px);height:100%;max-height:35px;align-self:end;transform:translateY(53%) scale(.86)}
+#modal .oven-glass i:nth-child(n+4){align-self:start;transform:translateY(57%)}
+#modal .oven-track{left:10%;right:10%;bottom:3%;height:16px}
+#modal .packing-board{background:#b67f51 url(sprites/pastry-counter.jpg) center/100% 100% no-repeat}
+@media(prefers-reduced-motion:reduce){.pastry-whisk{transition:none}.dough-board[data-tool=roll] .dough-tool{transform:translateX(-50%) rotate(-12deg)}}
+@media(max-height:480px){.pastry-mixing{width:106px;height:92px}#modal .dough-board{height:110px}}
