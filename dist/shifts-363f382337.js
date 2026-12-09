@@ -313,6 +313,7 @@ function handleWorkStation(id,step){
   if(step===0 && id==="lemonade" && homeShift(id))p.pitcherPlaced=false;
   if(!t.target && !(["cookies","lemonade"].includes(id) && homeShift(id))){render();shiftSummary(id);return;}
   if(id==="web" || serviceWork[id] || workOrders[id]){render();taskWindow(id,step);return;}
+  if(step===0 && id==="cookies"){doughGame(p);return;}
   if(step===1 && id==="cookies"){
     if(!p.helper){if(!state.ovenReady){animateJob(id,step,"load");state.ovenReady=Date.now()+3500;save();}ovenGame(p);return;}
     delete state.ovenReady;

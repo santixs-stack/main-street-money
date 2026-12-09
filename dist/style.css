@@ -345,3 +345,22 @@ body:has(.toast:not(:empty)) .scene-tip{visibility:hidden}
 .site-tiles{display:grid;width:min(68%,360px);grid-template:repeat(2,1fr)/repeat(3,1fr);gap:2px;background:#332c28;border:3px solid #534335}
 .site-tiles button{min-width:0;min-height:0;padding:0;border:0;border-radius:0;background-image:var(--puzzle-art);background-size:300% 200%;box-shadow:none}
 .site-tiles button[aria-pressed="true"],.site-tiles button:focus-visible{outline:3px solid #ffce56;outline-offset:-4px}
+
+.dough-board,.oven-glass{box-sizing:border-box;flex:0 0 100%;height:114px;position:relative;overflow:hidden;border:5px solid #583c2d;border-radius:12px;background:repeating-linear-gradient(0deg,#b98556 0 26px,#ab754b 27px 29px)}
+.dough-sheet{position:absolute;left:12%;top:36%;width:var(--width);height:49%;border-radius:48%;background:#edca92;box-shadow:inset 0 -5px #d6a66d;transition:width .25s}
+.dough-tool{position:absolute;z-index:1;top:27%;left:calc(35% + var(--swing,0)*13%);width:18px;height:56px;border-radius:7px;background:#92582e;border:3px solid #644429;box-shadow:inset 5px 0 #cb965c;transform:rotate(10deg)}
+.dough-board[data-tool=cut] .dough-tool{left:53%;top:calc(28% + var(--swing,0)*7%);width:32px;height:24px;border:5px ridge #b9c5be;background:transparent;border-radius:50%;box-shadow:none}
+.cut-cookies{position:absolute;bottom:16%;left:17%;display:flex;gap:4px}.cut-cookies i,.oven-glass i,.oven-glass i:before,.oven-glass i:after{background:center/contain no-repeat url(sprites/bake-pale-v1.png);image-rendering:pixelated}
+.cut-cookies i{width:36px;height:29px}
+.bake-track{position:relative;box-sizing:border-box;flex:0 0 100%;height:22px;border:2px solid #413830;border-radius:4px;background:#ecd2a6}
+.bake-track i{position:absolute;height:100%;background:repeating-linear-gradient(120deg,#54855d 0 5px,#b0ce96 5px 9px)}
+.beat-track i{left:33%;width:34%}.oven-track i{left:43.75%;width:41.25%}
+.bake-track b{position:absolute;top:-3px;bottom:-3px;width:5px;background:#282321;border:1px solid white;transform:translateX(-50%)}
+.bake-status,.oven-labels{flex:0 0 100%;text-align:center}.oven-labels{display:flex;justify-content:space-between;font-size:.85em}
+.oven-glass{display:grid;grid-template-columns:repeat(3,1fr);place-items:center;background:radial-gradient(ellipse at bottom,#aa5f38,#352d30);border-color:#4c4847}
+.oven-glass i{position:relative;width:60px;height:42px}.oven-glass i:before,.oven-glass i:after{content:"";position:absolute;inset:0;background-image:url(sprites/bake-gold-v1.png);opacity:var(--gold,0)}.oven-glass i:after{background-image:url(sprites/bake-dark-v1.png);opacity:var(--dark,0)}
+@media(prefers-reduced-motion:reduce){.dough-board .dough-tool{left:45%;top:30%}.dough-sheet{transition:none}}
+
+.fresh-mix:after{content:"";position:absolute;inset:0;background:#bd916b url(sprites/homemixer-v1.png) center/auto 92% no-repeat;image-rendering:pixelated;pointer-events:none;animation:bakery-mix .55s forwards}
+@keyframes bakery-mix{0%,30%,60%{background-position:49% center}15%,45%{background-position:51% center}65%{opacity:1}100%{opacity:0}}
+@media(prefers-reduced-motion:reduce){.fresh-mix:after{display:none}}

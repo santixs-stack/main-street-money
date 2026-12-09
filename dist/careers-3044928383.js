@@ -105,6 +105,7 @@ function jobStation(id,place){
   if(!s || s.done){jobOffer(id);return;}
   if(place.id!=="station"+s.step){announce(j.steps[s.step]);return;}
   if(id==="bike"){bikeWindow(s,s.step);return;}
+  if(id==="cookies" && s.step===0){doughGame(s);return;}
   if(id==="cookies" && s.step===1){
     if(!s.oven){s.oven=Date.now()+3500;animateJob(id,1,"load");save();}ovenGame(s);return;
   }

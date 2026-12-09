@@ -10,16 +10,71 @@ function loseStock(p,count){
   p.waste=(p.waste??0)+count;
   p.till.target=Math.max(p.till.sold,Math.min(p.till.target,p.batch-p.waste));
 }
+const doughBeatMs=1400;
+let doughSession;
+function doughGame(p,justMixed=false){
+  if(p.doughHits==null){
+    npc("Mix the cookie dough","Mixing table","Tip the flour, butter and sugar into the mixer. When the dough comes together, roll it flat and cut out cookies.",
+      stationView("cookies","homemixer")+stationButton("mixDough","Add ingredients and mix"));
+    return;
+  }
+  const session=doughSession={plan:p,start:Date.now(),lastBeat:-1};
+  npc("Roll and cut the dough","Mixing table","Tap when the marker reaches the striped band. Roll twice, then stamp three cookies. A missed beat gives you another try.",
+    '<div class="dough-board" id="dough-board" aria-hidden="true"><i class="dough-sheet"></i><i class="dough-tool"></i><div class="cut-cookies"></div></div><div class="bake-track beat-track"><i></i><b id="beat-marker"></b></div><span class="bake-status" id="dough-feedback" role="status"></span>'+stationButton("workDough","Roll dough"));
+  const board=byId("dough-board"),marker=byId("beat-marker");
+  function paint(){
+    if(!board.isConnected || !byId("modal").open || session!==doughSession)return;
+    const phase=((Date.now()-session.start)%doughBeatMs)/doughBeatMs;
+    marker.style.left=phase*100+"%";
+    board.style.setProperty("--swing",Math.sin(phase*Math.PI*2).toFixed(3));
+    requestAnimationFrame(paint);
+  }
+  if(justMixed && board.isConnected)board.classList.add("fresh-mix");
+  updateDoughBoard(p);paint();
+}
+function updateDoughBoard(p){
+  const hits=p.doughHits,board=byId("dough-board");
+  if(!board.isConnected)return;
+  board.dataset.tool=hits<2?"roll":"cut";
+  board.style.setProperty("--width",(32+Math.min(hits,2)*18)+"%");
+  board.querySelector(".cut-cookies").innerHTML='<i></i>'.repeat(Math.max(0,hits-2));
+  byId("modal").querySelector('[data-mini="workDough"]').textContent=hits<2?"Roll dough":"Stamp cookie";
+  byId("dough-feedback").textContent=hits<2?"Roll "+(hits+1)+" of 2":"Stamp "+(hits-1)+" of 3";
+}
+function workDough(p){
+  if(doughSession?.plan!==p || p.doughHits==null)return;
+  const elapsed=Date.now()-doughSession.start,beat=Math.floor(elapsed/doughBeatMs);
+  if(beat===doughSession.lastBeat)return;
+  doughSession.lastBeat=beat;
+  const phase=(elapsed%doughBeatMs)/doughBeatMs;
+  if(phase<.33 || phase>.67){
+    byId("dough-feedback").textContent=(phase<.33?"A little early.":"A little late.")+" Try the next beat.";return;
+  }
+  if(++p.doughHits<5){
+    const tool=byId("dough-board").querySelector?.(".dough-tool");
+    if(tool && !window.matchMedia("(prefers-reduced-motion: reduce)").matches){
+      tool.animate([{scale:"1"},{scale:".8",offset:.35},{scale:"1"}],{duration:230});
+    }
+    updateDoughBoard(p);save();return;
+  }
+  doughSession=null;delete p.doughHits;
+  if(employeeSite){p.step=1;animateJob("cookies",0,"work");save();openTown();announce("Tray shaped! Carry it to Fern’s oven.");}
+  else advanceTask("cookies",0);
+}
 function ovenGame(p){
   const ready=employeeSite?p.oven:state.ovenReady;
-  npc("Watch the cookie edges","Oven window","Pull the tray when the edges match the golden sample. If they’re pale, keep baking.",
-    '<div class="oven-samples station-oven"><span><i class="sample-cookie"></i>Golden sample</span><span><i class="sample-cookie" id="live-cookie"></i><b id="bake-state"></b></span></div>'+stationButton("pull","Pull the tray"));
-  const live=byId("live-cookie");
+  npc("Watch the cookie edges","Oven window","Watch the cookies turn golden. Pull the tray when the marker reaches the striped section.",
+    '<div id="oven-glass" class="oven-glass" aria-hidden="true">'+('<i></i>'.repeat(6))+'</div><div class="bake-track oven-track"><i></i><b id="oven-marker"></b></div><div class="oven-labels"><span>Pale</span><span>Pull tray</span><span>Dark</span></div><strong class="bake-status" role="status" id="bake-state"></strong>'+stationButton("pull","Pull the tray"));
+  const glass=byId("oven-glass");
   function paint(){
-    if(!live?.isConnected||!byId("modal").open)return;
-    const age=Date.now()-ready,stage=age<0?0:age<3300?1:2;
-    live.style.backgroundImage="url(sprites/bake-"+["pale","gold","dark"][stage]+"-v1.png)";
-    byId("bake-state").textContent=["Pale edges","Golden edges","Dark edges"][stage];requestAnimationFrame(paint);
+    if(!glass?.isConnected || !byId("modal").open)return;
+    const age=Date.now()-ready,clamp=n=>Math.max(0,Math.min(1,n));
+    glass.style.setProperty("--gold",clamp(1+age/3500));
+    glass.style.setProperty("--dark",clamp((age-1800)/1900));
+    byId("oven-marker").style.left=clamp((age+3500)/8000)*100+"%";
+    const label=age<0?"Golden in "+Math.ceil(-age/1000)+" s":age<3300?"Golden edges! Pull now.":"Dark edges. Pull the tray.";
+    if(byId("bake-state").textContent!==label)byId("bake-state").textContent=label;
+    if(age<4500)requestAnimationFrame(paint);
   }
   paint();
 }
@@ -163,6 +218,10 @@ document.addEventListener("click",e=>{
   const key=btn.dataset.mini,id=jobsite,p=employeeSite?state.jobsToday?.[id]:state.plans[id];
   if(!p || (!employeeSite && p.staff!=="owner"))return;
   const step=employeeSite?p.step:(state.work[id]??0);
+  if(id==="cookies" && step===0){
+    if(key==="mixDough" && p.doughHits==null){p.doughHits=0;animateJob(id,0,"work");save();doughGame(p,true);return;}
+    if(key==="workDough"){workDough(p);return;}
+  }
   if(key==="pull" && id==="cookies" && step===1){
     const ready=employeeSite?p.oven:state.ovenReady;if(!ready)return;
     if(Date.now()<ready){announce("Still pale. Leave the tray in a little longer.");return;}
