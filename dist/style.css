@@ -427,7 +427,10 @@ img.speaker-portrait{object-fit:cover;object-position:center 12%}
 
 .dough-board[data-shape=star][data-tool=cut] .dough-tool{width:54px;height:52px;--star-outline:polygon(50% 0,62% 33%,99% 36%,70% 60%,80% 97%,50% 76%,20% 97%,30% 60%,1% 36%,38% 33%);filter:drop-shadow(0 2px 1px #62482d)}
 .dough-board[data-shape=star][data-tool=cut] .dough-tool:before,.dough-board[data-shape=star][data-tool=cut] .dough-tool:after{content:"";position:absolute;inset:0;clip-path:var(--star-outline);background:#533e2c}
-.dough-board[data-shape=star][data-tool=cut] .dough-tool:after{inset:4px;background:linear-gradient(to top,#f6b343 var(--cookie-fill,0%),#fff0cb var(--cookie-fill,0%))}
+/* Start the crescent's ripple inside the dough, on its curved spine. */
+.dough-board[data-tool=cut] .dough-tool{--stamp-interior:radial-gradient(ellipse var(--stamp-radius,54% 56%) at var(--stamp-origin,50% 50%),#f6b343 var(--cookie-fill,0%),#fff0cb var(--cookie-fill,0%))}
+.dough-board[data-shape=moon] .dough-tool{--stamp-origin:25% 55%;--stamp-radius:77% 68%}
+.dough-board[data-shape=star][data-tool=cut] .dough-tool:after{inset:4px;background:var(--stamp-interior)}
 .dough-board[data-shape=star][data-tool=cut][data-stamp-cue=tap] .dough-tool:after{background:#80df91}
 #modal .dough-board[data-shape=star][data-tool=cut] .dough-action{border:0}
 #modal .dough-board[data-shape=star][data-tool=cut] .dough-action:before{display:none}
@@ -448,7 +451,7 @@ img.speaker-portrait{object-fit:cover;object-position:center 12%}
 #modal .oven-track{display:block;position:absolute;left:5%;right:5%;bottom:4px;height:21px;background:#efd2a0;overflow:visible}
 .oven-zone{position:absolute;inset-block:0;left:var(--zone-start);width:var(--zone-width);background:repeating-linear-gradient(120deg,#268446 0 6px,#a4ec88 6px 10px);border-inline:2px solid #19532d}
 .oven-labels{margin-inline:5%;flex-basis:90%}
-.dough-board[data-shape=round][data-tool=cut] .dough-tool{width:50px;height:50px;border:3px solid #533e2c;border-radius:50%;background:linear-gradient(to top,#f6b343 var(--cookie-fill,0%),#fff0cb var(--cookie-fill,0%))}
+.dough-board[data-shape=round][data-tool=cut] .dough-tool{width:50px;height:50px;border:3px solid #533e2c;border-radius:50%;background:var(--stamp-interior)}
 .dough-board[data-shape=round][data-stamp-cue=tap] .dough-tool{background:#80df91}
 #modal .dough-board[data-shape=round][data-tool=cut] .dough-action{border:0}
 #modal .dough-board[data-shape=round][data-tool=cut] .dough-action:before{display:none}
@@ -463,7 +466,7 @@ img.speaker-portrait{object-fit:cover;object-position:center 12%}
 .packing-board .cookie-tray .sample-cookie{background-image:var(--cookie-gold,url(sprites/bake-gold-v1.png))}
 .packing-board[data-shape=star]{--cookie-gold:url(sprites/star-gold-v1.png)}
 .dough-board[data-tool=cut]:is([data-shape=heart],[data-shape=flower],[data-shape=moon]) .dough-tool{width:62px;height:56px;border:0;box-shadow:none;border-radius:0;background:#6f4a32;mask:var(--cookie-pale) center/contain no-repeat}
-.dough-board[data-tool=cut]:is([data-shape=heart],[data-shape=flower],[data-shape=moon]) .dough-tool:after{content:"";position:absolute;inset:3px;mask:var(--cookie-pale) center/contain no-repeat;background:linear-gradient(to top,#efae45 var(--cookie-fill,0%),#ffedd0 var(--cookie-fill,0%))}
+.dough-board[data-tool=cut]:is([data-shape=heart],[data-shape=flower],[data-shape=moon]) .dough-tool:after{content:"";position:absolute;inset:3px;mask:var(--cookie-pale) center/contain no-repeat;background:var(--stamp-interior)}
 .dough-board[data-tool=cut][data-stamp-cue=tap]:is([data-shape=heart],[data-shape=flower],[data-shape=moon]) .dough-tool:after{background:#80df91}
 #modal .dough-board[data-tool=cut] .dough-action{border:0}
 #modal .dough-board[data-tool=cut] .dough-action:before{display:none}
