@@ -414,3 +414,13 @@ img.speaker-portrait{object-fit:cover;object-position:center 12%}
 .dough-portion.perfect-roll:after{content:"";position:absolute;pointer-events:none;top:18%;left:18%;width:4px;height:4px;background:#fff2d2;box-shadow:8px 6px #fff4da,17px -1px #fff5e0,31px 9px #fff4de,45px 1px #fff6e4;animation:flour-puff .45s ease-out forwards}
 @keyframes flour-puff{to{opacity:0;transform:translateY(-13px) scale(1.35)}}
 @media(prefers-reduced-motion:reduce){.dough-portion.perfect-roll:after{display:none}}
+
+/* The visible cutter and its touch target share the center of the next cookie. */
+#modal .dough-board[data-tool=cut] .dough-action,.dough-board[data-tool=cut] .dough-tool{left:calc(26% + var(--slot)*24%);top:62.5%;transform:translate(-50%,-50%);transition:none}
+#modal .dough-board[data-tool=cut] .dough-action{inset-inline-end:auto;bottom:auto;width:56px;height:56px;border:2px dashed #56442f;border-radius:50%;background:transparent}
+#modal .dough-board[data-tool=cut] .dough-action:before{content:"";position:absolute;inset:-2px;border-radius:50%;border:3px solid #fff1c8;box-shadow:0 0 0 1px #5e4936;transform:scale(var(--ring-scale,1.4))}
+#modal .dough-board[data-tool=cut][data-stamp-cue=tap] .dough-action:before{border-color:#77e59a;box-shadow:0 0 0 2px #285939,inset 0 0 0 1px #285939}
+#modal .dough-board[data-tool=cut][data-stamp-cue=tap] .dough-action:after{content:"TAP";position:absolute;top:-7px;left:50%;transform:translateX(-50%);padding:0 4px;background:#23583a;color:white;font:bold 11px/14px system-ui;border-radius:3px}
+.dough-board[data-shape=star][data-tool=cut] .dough-tool{height:46px;text-align:center}
+@media(max-height:480px){#modal .dough-board[data-tool=cut] .dough-action{width:48px;height:48px}}
+@media(prefers-reduced-motion:reduce){#modal .dough-board[data-tool=cut] .dough-action:before{transform:none}}
