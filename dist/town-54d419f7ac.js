@@ -516,7 +516,7 @@ function mountTown() {
           const age=Date.now()-departure.at,walk=Math.min(1,Math.max(0,(age-1850)/(riderExitTime-1850)));
           const x=770+walk*180,y=285+walk*12;
           actors.push({depth:y,draw:()=>{
-            drawResident(ctx,x,y,departure.who,walk>0?Date.now():0,1,standingHeight(y));
+            drawResident(ctx,x,y,departure.who,walkTime(180,12)*walk,1,standingHeight(y));
             drawWashCycle(ctx,x-34,y+5,departure.who);
             if(walk===0)speechCallout(ctx,departure.line,x,y-standingHeight(y)-10,camera);
           }});
@@ -579,7 +579,7 @@ function stepAvatar(elapsed) {
   const distance = Math.hypot(dx, dy);
   if (!distance) { avatar.step = 0; return; }
   const speed=state.rewards?.bike && !insideHome && !jobsite?1.7:1;
-  const move = avatar.target ? Math.min(distance, elapsed * .30*speed) : elapsed * .22*speed;
+  const move = avatar.target ? Math.min(distance, elapsed * tapWalkSpeed*speed) : elapsed * .22*speed;
   const oldX=avatar.x,oldY=avatar.y;
   const nx=avatar.x+dx/distance*move,ny=avatar.y+dy/distance*move;
   if(inApartment()){

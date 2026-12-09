@@ -460,12 +460,12 @@ function drawShiftScene(ctx,id,step){
       const arrival=step===0 ? Math.max(0,1-(Date.now()-(t?.arrival??jobEnteredAt))/850):0;
       ctx.translate(arrival*(830-x),0);
       drawServiceItem(ctx,id,order,step,p.spots??0,y);
-      drawResident(ctx,62,0,customerLook(id,p,order),arrival?Date.now():0,-1,standingHeight(y)*1.04);
+      drawResident(ctx,62,0,customerLook(id,p,order),arrival?walkTime(830-x,0)*(1-arrival):0,-1,standingHeight(y)*1.04);
     }
     ctx.restore();
     if(t?.last && Date.now()-t.last.time<850){
       const [,tx,ty]=stations[2];ctx.save();ctx.translate(tx+(Date.now()-t.last.time)*.19,ty);
-      drawServiceItem(ctx,id,order-1,2,7,ty);drawResident(ctx,52,0,customerLook(id,p,order-1),Date.now(),1,standingHeight(ty)*1.04);ctx.restore();
+      drawServiceItem(ctx,id,order-1,2,7,ty);drawResident(ctx,52,0,customerLook(id,p,order-1),walkTime((Date.now()-t.last.time)*.19,0),1,standingHeight(ty)*1.04);ctx.restore();
     }
   }
   if(b.model==="service" || id==="cookies" || id==="lemonade")return;

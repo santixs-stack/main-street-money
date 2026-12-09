@@ -172,7 +172,7 @@ function drawBakeryCustomer(ctx,plan,step){
   if(!leaving && (elapsed<0 || !((step===2 && cookieTrayOnCounter(plan) && t.sold<t.target) || (!employeeSite && waitingAfterSellout("cookies")))))return;
   const distance=leaving?(now-t.last.time)/bakeryWalkMs:1-Math.min(1,elapsed/bakeryWalkMs);
   const px=x+(exit[4]-x)*distance,py=y+(exit[5]-y)*distance;
-  drawResident(ctx,px,py,customerLook("cookies",plan,t.orders-(leaving?1:0)),distance>0?now:0,leaving?-1:1);
+  drawResident(ctx,px,py,customerLook("cookies",plan,t.orders-(leaving?1:0)),(leaving || distance>0)?walkTime(exit[4]-x,exit[5]-y)*(leaving?distance:1-distance):0,leaving?-1:1);
   if(leaving){
     const handY=py-standingHeight(py)*.36;
     stamp(ctx,"lunchbag",px-14,handY+14,18,21);
@@ -190,7 +190,7 @@ function drawCustomers(ctx,id,step){
   const lastShopper=!employeeSite && waitingAfterSellout(id);
   if((step===2 && (id!=="cookies" || cookieTrayOnCounter(plan))) || lastShopper){
     const px=x+(1-arrival)*(homeShift(id)?-52:820-x),py=y+(1-arrival)*(homeShift(id)?16:336-y);
-    drawResident(ctx,px,py,customerLook(id,plan,t.orders),arrival<1?now:0,-1);
+    drawResident(ctx,px,py,customerLook(id,plan,t.orders),arrival<1?walkTime(820-x,336-y)*arrival:0,-1);
     if(id==="car"){
       ctx.fillStyle=shirts[t.orders%shirts.length];ctx.fillRect(px-45,py+2,54,12);ctx.fillRect(px-35,py-6,28,10);
       ctx.fillStyle="#b8dfdf";ctx.fillRect(px-32,py-4,20,6);ctx.fillStyle="#334542";ctx.fillRect(px-38,py+12,8,6);ctx.fillRect(px-6,py+12,8,6);
@@ -199,7 +199,7 @@ function drawCustomers(ctx,id,step){
   }
   if(t.last && now-t.last.time<850){
     const leaving=(now-t.last.time)/850;
-    drawResident(ctx,x+leaving*116,y+leaving*85,customerLook(id,plan,t.orders-1),now,1);
+    drawResident(ctx,x+leaving*116,y+leaving*85,customerLook(id,plan,t.orders-1),walkTime(116,85)*leaving,1);
   }
   ctx.restore();
 }

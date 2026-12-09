@@ -18,7 +18,7 @@ function requestArt(name){
   img.src=name==='loc-bike'?'scenes/bike-empty.jpg':name.startsWith('loc-')?venueScene(name.slice(4)):name==='apartment'?'sprites/apartment-v1.webp':'sprites/'+name+'-v1.png?v=pixel2';
 }
 for(let i=0;i<6;i++)requestArt('hero'+i);
-requestArt('resident-strides');
+requestArt('resident-walk');
 for(const name of Object.keys(residents))requestArt(name.toLowerCase());
 const shopArt={house:'house',workshop:'workshop',plants:'greenhouse',crafts:'craftshop',car:'carshop',bike:'cycleshop',shoes:'shoeshop',web:'webstudio',design:'printshop',yard:'yardgate',dogs:'doggate',garden:'gardenmarket'};
 const homeArt={computer:'code',paper:'paper',phone:'telephone',wish:'wish',exit:'exit',room:'exit','return-room':'exit',delivery:'delivery',office:'office'};

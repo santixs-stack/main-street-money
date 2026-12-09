@@ -100,6 +100,8 @@ const residents = {
   Theo:  ["#6955a4","#443434","#794b38","curls","jacket","he"],
   Fern:  ["#a65145","#775440","#bc8a63","bun","apron","she"]
 };
+const tapWalkSpeed=.30;
+function walkTime(dx,dy){return Math.hypot(dx,dy)/tapWalkSpeed;}
 function walkFrame(step){
   return step?[1,0,2,0][Math.floor(step/115)%4]:0;
 }
@@ -111,7 +113,8 @@ function drawResident(ctx,x,y,name,step,facing,height=insideHome && !extraRoom?7
   const person=residents[name]??residents[keys[index]];
   const identity=(residents[name]?name:keys[index]).toLowerCase();
   ctx.save();ctx.translate(x,y);ctx.scale(facing<0?-1:1,1);
-  const frame=walkFrame(step),atlas=frame && illustrations.get("resident-strides");
+  artOval(ctx,1,1,height*.115,height*.032,"#29362f55");
+  const frame=walkFrame(step),atlas=frame && illustrations.get("resident-walk");
   const row=residentWalkRows.indexOf(identity);
   const walking=atlas && row>=0;
   if(walking){
