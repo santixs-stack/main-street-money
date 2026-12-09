@@ -226,11 +226,11 @@
   },
   {
     "cue": "rain",
-    "file": "rain-patter.wav",
+    "file": "rain-soft.wav",
     "source": "Steady_soft_rain_pat_#1-1796694193328.wav",
     "provider": "ElevenLabs Sound Effects v3",
-    "seconds": 16,
-    "peakDb": -7.1,
+    "seconds": 7.6,
+    "peakDb": -20.46,
     "loop": true
   },
   {

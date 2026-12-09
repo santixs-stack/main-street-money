@@ -17,7 +17,7 @@ const foleyCache=new Map(),foleyVoices=new Set(),foleyLast=new Map(),foleyCounts
 let foleyEpoch=0,foleyScene="",foleyWarmed=false;
 function foleyBuffer(file){
   if(!foleyCache.has(file)){
-    const request=fetch("audio/sfx/"+(file==="rain"?"rain-patter":file)+".wav").then(r=>{if(!r.ok)throw Error("Missing sound");return r.arrayBuffer();}).then(b=>mixer.decodeAudioData(b)).catch(()=>{foleyCache.delete(file);return null;});
+    const request=fetch("audio/sfx/"+(file==="rain"?"rain-soft":file)+".wav").then(r=>{if(!r.ok)throw Error("Missing sound");return r.arrayBuffer();}).then(b=>mixer.decodeAudioData(b)).catch(()=>{foleyCache.delete(file);return null;});
     foleyCache.set(file,request);
   }
   return foleyCache.get(file);
