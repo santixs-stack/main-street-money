@@ -361,10 +361,6 @@ body:has(.toast:not(:empty)) .scene-tip{visibility:hidden}
 .oven-glass i{position:relative;width:60px;height:42px}.oven-glass i:before,.oven-glass i:after{content:"";position:absolute;inset:0;background-image:url(sprites/bake-gold-v1.png);opacity:var(--gold,0)}.oven-glass i:after{background-image:url(sprites/bake-dark-v1.png);opacity:var(--dark,0)}
 @media(prefers-reduced-motion:reduce){.dough-board .dough-tool{left:45%;top:30%}.dough-sheet{transition:none}}
 
-.fresh-mix:after{content:"";position:absolute;inset:0;background:#bd916b url(sprites/homemixer-v1.png) center/auto 92% no-repeat;image-rendering:pixelated;pointer-events:none;animation:bakery-mix .55s forwards}
-@keyframes bakery-mix{0%,30%,60%{background-position:49% center}15%,45%{background-position:51% center}65%{opacity:1}100%{opacity:0}}
-@media(prefers-reduced-motion:reduce){.fresh-mix:after{display:none}}
-
 #modal .actions:has(.dough-board,.oven-glass){position:static}
 .dough-board{background:radial-gradient(ellipse at 16% 76%,#f1d9ae80 0 1%,transparent 13%),radial-gradient(ellipse at 78% 32%,#efd8b357 0 1%,transparent 13%),repeating-linear-gradient(2deg,transparent 0 11px,#91633840 12px,transparent 13px 19px),repeating-linear-gradient(0deg,#c19667 0 25px,#a77950 26px 29px);box-shadow:inset 0 3px #d1a77f,inset 0 -4px #8c623f}
 .dough-sheet{border-radius:46% 56% 41% 50% / 55% 44% 53% 45%;background:radial-gradient(ellipse at 32% 44%,#f6dcad 1px,transparent 2px) 0 0/17px 13px,radial-gradient(ellipse at 70% 70%,#c79e64 1px,transparent 2px) 3px 4px/31px 17px,linear-gradient(165deg,#f2d6a3,#e8bf81);box-shadow:inset 0 -4px #cda16b,1px 3px #70503460}
@@ -376,3 +372,18 @@ body:has(.toast:not(:empty)) .scene-tip{visibility:hidden}
 #modal .actions :is(.dough-board,.oven-glass,[data-mini=mixDough]){cursor:pointer;touch-action:manipulation}
 img.speaker-portrait{object-fit:cover;object-position:center 12%}
 @media(max-height:480px){.dough-board,.oven-glass{height:85px}.oven-glass i{height:29px}.dough-board[data-tool=roll] .dough-tool{height:32px}}
+
+.ingredient-mixer{position:relative;overflow:hidden}
+.ingredient-mixer i{position:absolute;left:calc(49% - 22px + var(--drop)*20px);top:calc(4% + var(--drop)*47%);background:#fff3ce;width:15px;height:12px;border-radius:40%;box-shadow:-7px -6px #ede0c2,6px -3px #f6ead2;opacity:calc(1.4 - var(--drop))}
+.ingredient-mixer[data-stage="1"] i{border-radius:2px;background:#ffda71;box-shadow:inset -3px -3px #d1a449}
+.ingredient-mixer[data-stage="2"] i{border-radius:1px;width:7px;height:7px;background:white;box-shadow:-6px -10px white,8px -5px #eee}
+.ingredient-mixer[data-stage="3"] i{display:none}
+.ingredient-mixer[data-stage="3"] img{animation:whisk .14s alternate infinite}
+@keyframes whisk{to{transform:translateX(2px) rotate(1deg)}}
+.dough-board .cut-cookies{inset:35% 14% 10%;display:grid;grid-template-columns:repeat(3,1fr);place-items:center;gap:0}
+.cut-cookies i{width:clamp(48px,10vw,76px);height:100%;filter:drop-shadow(0 3px 2px #593a27);animation:cookie-imprint .36s ease-out}
+@keyframes cookie-imprint{from{transform:scale(.65)}60%{transform:scale(1.14)}}
+.dough-board[data-tool=cut] .dough-tool{left:calc(26% + var(--slot)*24%);top:35%;transform:translateX(-50%);transition:left .28s ease-out;width:48px;height:34px}
+.dough-board[data-tool=ready]{background:linear-gradient(155deg,#91867c,#645950);box-shadow:inset 0 0 0 5px #c1b4a3,inset 0 0 0 8px #584e46}
+.dough-board[data-tool=ready] :is(.dough-sheet,.dough-tool){display:none}
+@media(prefers-reduced-motion:reduce){.ingredient-mixer img,.cut-cookies i{animation:none!important}.dough-board[data-tool=cut] .dough-tool{transition:none}}

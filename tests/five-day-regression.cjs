@@ -11,12 +11,16 @@ let screen;render=()=>{};openTown=()=>byId("modal").close();showModal=s=>{screen
 function shapeCookies(){
  clickD({mini:"mixDough"});
  const p=employeeSite?state.jobsToday.cookies:state.plans.cookies;
+ assert(screen.includes("ingredient-mixer"));clickD({mini:"workDough"});assert.equal(p.doughHits,undefined);
+ advanceMs(3700);stationAction({id:"station0"});assert(screen.includes("ingredient-mixer"));
+ advanceMs(100);stationAction({id:"station0"});assert(screen.includes("dough-board"));
  clickD({mini:"workDough"});assert.equal(p.doughHits,0);
  advanceMs(2100);clickD({mini:"workDough"});clickD({mini:"workDough"});assert.equal(p.doughHits,1);
  assert.equal((employeeSite?load().jobsToday.cookies:load().plans.cookies).doughHits,1);
  openTown();stationAction({id:"station0"});advanceMs(700);
  for(let i=1;i<5;i++){clickD({mini:"workDough"});advanceMs(1400);}
- assert.equal(employeeSite?p.step:state.work.cookies,1);
+ assert.equal(p.doughHits,5);clickD({mini:"workDough"});assert.equal(p.doughHits,5);
+ clickD({mini:"takeDoughTray"});assert.equal(employeeSite?p.step:state.work.cookies,1);
 }
 function playShift(id,client=false){
  selectBusiness(id,client);clickD({book:id});assert(state.plans[id],"book "+id);const p=state.plans[id];

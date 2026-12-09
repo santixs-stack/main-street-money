@@ -12,7 +12,28 @@ function loseStock(p,count){
 }
 const doughBeatMs=1400;
 let doughSession;
-function doughGame(p,justMixed=false){
+const ingredientBeat=950;
+function doughGame(p){
+  if(p.mixingSince!=null){
+    const elapsed=()=>Math.max(0,Date.now()-p.mixingSince);
+    function finishMix(){
+      delete p.mixingSince;p.doughHits=0;save();doughGame(p);
+    }
+    if(elapsed()>=4*ingredientBeat){finishMix();return;}
+    npc("Mix the cookie dough","Mixing table","",'<div class="station-view ingredient-mixer" id="ingredient-mixer" style="--station-scene:url('+stationScene("cookies")+')"><img src="sprites/homemixer-v1.png" alt="Mixer"><i></i></div><strong class="bake-status" id="mix-label" role="status"></strong>');
+    const mixer=byId("ingredient-mixer");
+    function paintMix(){
+      if(!mixer.isConnected || !byId("modal").open)return;
+      const time=elapsed(),stage=Math.floor(time/ingredientBeat);
+      if(stage>=4){finishMix();return;}
+      mixer.dataset.stage=stage;
+      mixer.style.setProperty("--drop",Math.min(1,(time%ingredientBeat)/700));
+      const label=["Adding flour","Adding butter","Adding sugar","Mixing the dough"][stage];
+      if(byId("mix-label").textContent!==label)byId("mix-label").textContent=label;
+      requestAnimationFrame(paintMix);
+    }
+    paintMix();return;
+  }
   if(p.doughHits==null){
     npc("Mix the cookie dough","Mixing table","Tap the mixer to add the flour, butter and sugar. When the dough comes together, roll it flat and cut out cookies.",
       '<button class="station-view" data-mini="mixDough" aria-label="Add ingredients and mix" style="--station-scene:url('+stationScene("cookies")+')"><img src="sprites/homemixer-v1.png" alt=""></button>' );
@@ -23,26 +44,33 @@ function doughGame(p,justMixed=false){
     '<button class="dough-board" id="dough-board" data-mini="workDough" aria-label="Roll dough"><i class="dough-sheet"></i><i class="dough-tool"></i><span class="cut-cookies"></span></button><div class="bake-track beat-track"><i></i><b id="beat-marker"></b></div><span class="bake-status" id="dough-feedback" role="status"></span>');
   const board=byId("dough-board"),marker=byId("beat-marker");
   function paint(){
-    if(!board.isConnected || !byId("modal").open || session!==doughSession)return;
+    if(!board.isConnected || !byId("modal").open || session!==doughSession || p.doughHits===5)return;
     const phase=((Date.now()-session.start)%doughBeatMs)/doughBeatMs;
     marker.style.left=phase*100+"%";
     board.style.setProperty("--swing",Math.sin(phase*Math.PI*2).toFixed(3));
     requestAnimationFrame(paint);
   }
-  if(justMixed && board.isConnected)board.classList.add("fresh-mix");
   updateDoughBoard(p);paint();
 }
 function updateDoughBoard(p){
   const hits=p.doughHits,board=byId("dough-board");
   if(!board.isConnected)return;
-  board.dataset.tool=hits<2?"roll":"cut";
+  const count=Math.max(0,hits-2);
+  board.dataset.tool=hits===5?"ready":hits<2?"roll":"cut";
+  board.style.setProperty("--slot",Math.min(2,count));
+  const cookies=board.querySelector(".cut-cookies");
+  while(cookies.childElementCount<count)cookies.appendChild(document.createElement("i"));
   board.style.setProperty("--width",(32+Math.min(hits,2)*18)+"%");
-  board.querySelector(".cut-cookies").innerHTML='<i></i>'.repeat(Math.max(0,hits-2));
+  if(hits===5){
+    board.dataset.mini="takeDoughTray";board.setAttribute("aria-label","Pick up the finished cookie tray");
+    byId("beat-marker").parentElement.hidden=true;
+    byId("dough-feedback").textContent="Three cookies stamped! Tap the tray to carry it to the oven.";return;
+  }
   board.setAttribute("aria-label",hits<2?"Roll dough":"Stamp cookie");
-  byId("dough-feedback").textContent=hits<2?"Roll "+(hits+1)+" of 2":"Stamp "+(hits-1)+" of 3";
+  byId("dough-feedback").textContent=hits<2?"Roll "+(hits+1)+" of 2":count+" of 3 cookies stamped";
 }
 function workDough(p){
-  if(doughSession?.plan!==p || p.doughHits==null)return;
+  if(doughSession?.plan!==p || p.doughHits==null || p.doughHits>=5)return;
   const elapsed=Date.now()-doughSession.start,beat=Math.floor(elapsed/doughBeatMs);
   if(beat===doughSession.lastBeat)return;
   doughSession.lastBeat=beat;
@@ -50,13 +78,11 @@ function workDough(p){
   if(phase<.33 || phase>.67){
     byId("dough-feedback").textContent=(phase<.33?"A little early.":"A little late.")+" Try the next beat.";return;
   }
-  if(++p.doughHits<5){
-    const tool=byId("dough-board").querySelector?.(".dough-tool");
-    if(tool && !window.matchMedia("(prefers-reduced-motion: reduce)").matches){
-      tool.animate([{scale:"1"},{scale:".8",offset:.35},{scale:"1"}],{duration:230});
-    }
-    updateDoughBoard(p);save();return;
-  }
+  p.doughHits++;
+  updateDoughBoard(p);save();
+}
+function takeDoughTray(p){
+  if(p.doughHits!==5)return;
   doughSession=null;delete p.doughHits;
   if(employeeSite){p.step=1;animateJob("cookies",0,"work");save();openTown();announce("Tray shaped! Carry it to Fern’s oven.");}
   else advanceTask("cookies",0);
@@ -219,7 +245,8 @@ document.addEventListener("click",e=>{
   if(!p || (!employeeSite && p.staff!=="owner"))return;
   const step=employeeSite?p.step:(state.work[id]??0);
   if(id==="cookies" && step===0){
-    if(key==="mixDough" && p.doughHits==null){p.doughHits=0;animateJob(id,0,"work");save();doughGame(p,true);return;}
+    if(key==="mixDough" && p.doughHits==null && p.mixingSince==null){p.mixingSince=Date.now();animateJob(id,0,"work");save();doughGame(p);return;}
+    if(key==="takeDoughTray"){takeDoughTray(p);return;}
     if(key==="workDough"){workDough(p);return;}
   }
   if(key==="pull" && id==="cookies" && step===1){
