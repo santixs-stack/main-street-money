@@ -364,3 +364,14 @@ body:has(.toast:not(:empty)) .scene-tip{visibility:hidden}
 .fresh-mix:after{content:"";position:absolute;inset:0;background:#bd916b url(sprites/homemixer-v1.png) center/auto 92% no-repeat;image-rendering:pixelated;pointer-events:none;animation:bakery-mix .55s forwards}
 @keyframes bakery-mix{0%,30%,60%{background-position:49% center}15%,45%{background-position:51% center}65%{opacity:1}100%{opacity:0}}
 @media(prefers-reduced-motion:reduce){.fresh-mix:after{display:none}}
+
+#modal .actions:has(.dough-board,.oven-glass){position:static}
+.dough-board{background:radial-gradient(ellipse at 16% 76%,#f1d9ae80 0 1%,transparent 13%),radial-gradient(ellipse at 78% 32%,#efd8b357 0 1%,transparent 13%),repeating-linear-gradient(2deg,transparent 0 11px,#91633840 12px,transparent 13px 19px),repeating-linear-gradient(0deg,#c19667 0 25px,#a77950 26px 29px);box-shadow:inset 0 3px #d1a77f,inset 0 -4px #8c623f}
+.dough-sheet{border-radius:46% 56% 41% 50% / 55% 44% 53% 45%;background:radial-gradient(ellipse at 32% 44%,#f6dcad 1px,transparent 2px) 0 0/17px 13px,radial-gradient(ellipse at 70% 70%,#c79e64 1px,transparent 2px) 3px 4px/31px 17px,linear-gradient(165deg,#f2d6a3,#e8bf81);box-shadow:inset 0 -4px #cda16b,1px 3px #70503460}
+.dough-board[data-tool=roll] .dough-tool{z-index:2;width:24px;height:47px;top:29%;border-radius:5px;box-shadow:inset 3px 0 #d0a477,inset -3px 0 #86603c,2px 2px #67493255;background:linear-gradient(90deg,#a97647,#dfb585 42%,#bb8958 65%,#a07248)}
+.dough-board[data-tool=roll] .dough-tool:before,.dough-board[data-tool=roll] .dough-tool:after{content:"";position:absolute;left:5px;width:8px;height:11px;border:2px solid #61432f;background:#b98353;border-radius:3px}
+.dough-board[data-tool=roll] .dough-tool:before{bottom:100%}.dough-board[data-tool=roll] .dough-tool:after{top:100%}
+.oven-glass{padding:7px 7%;border:6px ridge #645b53;background:linear-gradient(16deg,transparent 72%,#fff1 73%,transparent 81%),linear-gradient(#514746,#786760 48%,#5f5149);box-shadow:inset 0 0 0 6px #342d2c,inset 0 -10px #94857b}
+.oven-labels{position:relative}.oven-labels span:nth-child(2){position:absolute;left:64%;transform:translateX(-50%)}
+#modal [data-mini=workDough],#modal [data-mini=pull]{background:#46695b;color:white}
+@media(max-height:480px){.dough-board,.oven-glass{height:85px}.oven-glass i{height:29px}.dough-board[data-tool=roll] .dough-tool{height:32px}}
