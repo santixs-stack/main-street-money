@@ -288,7 +288,7 @@ document.addEventListener("click",e=>{
     state.plans[jobsite].till.answered=true;save();openTown();shiftSummary(jobsite);return;
   }
   if(b.id==="next-dog" && jobsite==="dogs" && state.plans.dogs?.till?.betweenWalks){
-    state.plans.dogs.till.betweenWalks=false;save();openTown();announce(dogName()+" is waiting at the leash gate.");return;
+    state.plans.dogs.till.betweenWalks=false;dogGreetingAt=Date.now();save();openTown();gameSound("happy-bark");announce(dogName()+" is waiting at the leash gate.");return;
   }
   const id=b.dataset.accept;
   if(id && !blockedStartup(id) && !employeeSite && id===jobsite && !state.plans[id] && !ownerBusy(id) && spendable()>=estimate(id,shopPrice(id),"owner").total){

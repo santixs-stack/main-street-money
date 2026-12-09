@@ -94,6 +94,7 @@ function enterJob(id, employment=false, atDesk=false) {
   insideHome=atDesk||homeShift(id);extraRoom=false;
   jobsite = id;
   jobEnteredAt=Date.now();
+  if(id==="dogs")dogGreetingAt=jobEnteredAt;
   Object.assign(avatar,{x:atDesk?computerDesk.x:insideHome?221:82,y:atDesk?computerDesk.y:343,target:null,place:null});
   heldKeys.clear();
   openTown();
@@ -141,8 +142,9 @@ function stationAction(place) {
   const till=beginCustomers(id);
   if(!till.target){render();shiftSummary(id);return;}
   if(step===2){finishOrder(id);return;}
-  if(id==="dogs" && step===1 && !state.plans.dogs.parkStop){
-    leashGame(state.plans.dogs);return;
+  if(step===1){
+    if(state.plans.dogs.parkStop)dogBowlGame();else leashGame(state.plans.dogs);
+    return;
   }
   if(step===0)gameSound("leash");
   state.work[id]=step+1;

@@ -541,3 +541,9 @@ img.speaker-portrait{object-fit:cover;object-position:center 12%}
   #modal.station-dialog .dog-trail{max-width:calc((100dvh - 90px) * 2.1667)}
   #modal.station-dialog .site-tiles{max-width:calc((100dvh - 60px) * 1.5)}
 }
+#modal .pace-trail{padding:0;position:relative;border:2px solid var(--frame);width:100%;touch-action:manipulation}
+.pace-cue{position:absolute;right:3%;top:5%;width:54px;height:54px;display:grid;place-items:center;background:radial-gradient(circle,#fff1d8 54%,transparent 56%),conic-gradient(#d9a24f var(--pace),#665e55 0);border-radius:50%;color:#44352e;font:bold 13px system-ui}
+.pace-cue[data-ready=true]{background:radial-gradient(circle,#dff9d4 54%,transparent 56%),conic-gradient(#53ab73 var(--pace),#51664d 0)}
+.water-game{position:relative;display:grid;justify-items:center;gap:6px;width:100%;padding:10px;background:#c4d9bd;border:2px solid var(--frame);border-radius:8px;color:var(--ink)}
+.water-game img{width:82px;height:46px;object-fit:contain}.bowl-gauge{position:relative;display:block;width:56px;height:76px;background:#f4edda;border:3px solid #665e55;border-radius:5px;overflow:hidden}
+.bowl-gauge i,.bowl-gauge b{position:absolute;left:0;width:100%}.bowl-gauge i{bottom:0;background:#6aafd1}.bowl-gauge b{bottom:58%;height:29%;background:#80c76f66;border-block:2px dashed #337447}

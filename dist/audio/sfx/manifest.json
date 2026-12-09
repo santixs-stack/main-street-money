@@ -438,5 +438,14 @@
     "seconds": 2,
     "peakDb": -11.2,
     "loop": false
+  },
+  {
+    "cue": "happy-bark",
+    "file": "happy-bark.wav",
+    "source": "Two short greetings edited from bark.wav",
+    "provider": "ElevenLabs Sound Effects v3 (edited)",
+    "seconds": 0.68,
+    "peakDb": -8.95,
+    "loop": false
   }
 ]

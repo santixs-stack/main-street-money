@@ -43,13 +43,14 @@ function playShift(id,client=false){
  selectBusiness(id,client);clickD({book:id});assert(state.plans[id],"book "+id);const p=state.plans[id];
  for(let guard=0;state.work[id]!==3 && guard<160;guard++){
   stepTime();const step=state.work[id]??0;if(pendingPickup(id)){visit({id:"phone"});clickD({takeOrder:id});}if(doorPickup(id)){visit({id:"exit"});stepTime();}stationAction({id:"station"+step});
-  if(id==="dogs" && step===1 && !p.parkStop){clickD({mini:"trail"});clickD({mini:"trail"});
-    clickD({mini:"trail"});assert.equal(p.dogWalk.point,2);
-    clickD({mini:"finishTrail"});assert(!p.parkStop);
-    clickD({mini:"pauseTrail"});assert.equal(load().plans.dogs.dogWalk.point,2);
-    stationAction({id:"station1"});
-    for(let scent=0;scent<3;scent++)clickD({mini:"sniff"+scent});
-    clickD({mini:"trail"});clickD({mini:"scoop"});clickD({mini:"trail"});assert.equal(p.parkStop,1);assert.equal(load().plans.dogs.parkStop,1);assert(!byId("modal").open);assert.equal(state.work.dogs,1);assert.equal(venueStations("dogs")[1].prop,"bowl");}
+  if(id==="dogs" && step===1 && !p.parkStop){
+    clickD({mini:"matchPace"});assert.equal(p.dogWalk.point,0);
+    clickD({mini:"pauseTrail"});stationAction({id:"station1"});
+    for(let n=0;n<4;n++){advanceMs(dogPaceMs[p.till.orders%4]*.65);clickD({mini:"matchPace"});}
+    assert.equal(load().plans.dogs.parkStop,1);assert.equal(state.work.dogs,1);
+    assert(screen.includes("Water break"));clickD({mini:"waterDog"});advanceMs(1650);clickD({mini:"waterDog"});
+    assert.equal(state.work.dogs,2);
+  }
   if(id==="cookies" && step===1 && state.ovenReady)clickD({mini:"pull"});
   if(id==="lemonade" && step===2 && p.till && (!homeShift(id) || (waitingAtDoor()===id && p.parcelOrder!==p.till.orders)) && (p.cups??0)<orderSize(id,p)){
     const cups=orderSize(id,p);for(let i=p.cups??0;i<cups;i++)finishPour(p,100);

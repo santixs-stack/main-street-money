@@ -133,6 +133,7 @@ function paintVenue(ctx,id,propOnly){
   for(const [name,x,y,type] of stations.sort((a,b)=>a[2]-b[2])){prop(type,x,y);plaque(name,x,y-9);}
   plaque(outdoor?"Town path":"Town door",415,378);
 }
+let dogGreetingAt=-Infinity;
 function paintPip(ctx,progress,clock){
   const till=state.plans.dogs?.till;
   const home=progress>=3 || till?.betweenWalks;
@@ -144,6 +145,11 @@ function paintPip(ctx,progress,clock){
   const x=withPlayer ? avatar.x-dir*25*scale : stand[4]+16;
   const y=withPlayer ? avatar.y+7 : stand[5]+3;
   ctx.save();ctx.translate(Math.round(x),Math.round(y));ctx.scale(dir*scale,scale);
+  const age=Date.now()-dogGreetingAt;
+  if(clock && progress===0 && !home && age>=0 && age<1250){
+    const hop=Math.max(0,Math.sin(age/625*Math.PI*2));
+    ctx.translate(-7,2-hop*3);ctx.rotate(-hop*.27);ctx.translate(7,-2);
+  }
   const rect=(a,b,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(a,b,w,h);};
   const gait=withPlayer && avatar.step?Math.floor(avatar.step/100)%2*2:0;
   if(withPlayer){
