@@ -12,12 +12,12 @@ function mixGain(key){
   return soundPrefs[key]/100*(key==="music"?.5:1.5);
 }
 // Generated ElevenLabs foley. Files are local, normalized, and require no account at play time.
-const foleyLevels={"bakery-door":.8,"grocer-door":.65,oven:.9,bark:.58,sale:.6,trade:.4,bag:.62,ice:.65,spray:.65,pour:.65,bird:.25,cricket:.18,stir:.65,bead:.5,keys:.4,paper:.55,tray:.65,"bike-clean":.65,"cycle-bell":.45,"customer-voice":.75,phone:.85,knock:.8,soap:.65,bucket:.65,squeeze:.65,door:.6,fridge:.55,leash:.6,sniff:.5,rain:.27,creek:.3,soil:.6,rake:.6,cook:.6,"lunch-call":.6,"computer-start":.5,"fridge-close":.5,cupboard:.55,"cookie-drop":.5,bedtime:.5,"traffic-car":.24,"traffic-truck":.28,"traffic-bike":.2,"traffic-wet":.2};
+const foleyLevels={"bakery-door":.8,"grocer-door":.65,oven:.9,bark:.58,sale:.6,trade:.4,bag:.62,ice:.65,spray:.65,pour:.65,bird:.25,cricket:.18,stir:.65,bead:.5,keys:.4,paper:.55,tray:.65,"bike-clean":.65,"cycle-bell":.45,"customer-voice":.75,phone:.85,knock:.8,soap:.65,bucket:.65,squeeze:.65,door:.6,fridge:.55,leash:.6,sniff:.5,rain:.25,creek:.3,soil:.6,rake:.6,cook:.6,"lunch-call":.6,"computer-start":.5,"fridge-close":.5,cupboard:.55,"cookie-drop":.5,bedtime:.5,"traffic-car":.24,"traffic-truck":.28,"traffic-bike":.2,"traffic-wet":.2};
 const foleyCache=new Map(),foleyVoices=new Set(),foleyLast=new Map(),foleyCounts=new Map();
 let foleyEpoch=0,foleyScene="",foleyWarmed=false;
 function foleyBuffer(file){
   if(!foleyCache.has(file)){
-    const request=fetch("audio/sfx/"+file+".wav").then(r=>{if(!r.ok)throw Error("Missing sound");return r.arrayBuffer();}).then(b=>mixer.decodeAudioData(b)).catch(()=>{foleyCache.delete(file);return null;});
+    const request=fetch("audio/sfx/"+(file==="rain"?"rain-patter":file)+".wav").then(r=>{if(!r.ok)throw Error("Missing sound");return r.arrayBuffer();}).then(b=>mixer.decodeAudioData(b)).catch(()=>{foleyCache.delete(file);return null;});
     foleyCache.set(file,request);
   }
   return foleyCache.get(file);
