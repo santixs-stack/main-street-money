@@ -533,7 +533,7 @@ function mountTown() {
         const waiting=sceneFixtures.dogs[progress>=3||p?.till?.betweenWalks?"porch":"gate"];
         const dx=withPlayer?avatar.x:waiting[4]+16;
         const dy=withPlayer?avatar.y:waiting[5]+3;
-        actors.push({depth:scenePoint(dx,dy)[1]+1,draw:()=>anchored(ctx,dx,dy,()=>paintPip(ctx,progress))});
+        actors.push({depth:scenePoint(dx,dy)[1]+1,draw:()=>anchored(ctx,dx,dy,()=>paintPip(ctx,progress,clock))});
       }else{
         const [,sx,sy]=stations[2];
         const customerDepth=jobsite==="cookies" && !inApartment()?bakeryCustomerSpot.y:scenePoint(sx,sy)[1];

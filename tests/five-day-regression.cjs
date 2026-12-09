@@ -49,7 +49,7 @@ function playShift(id,client=false){
     clickD({mini:"pauseTrail"});assert.equal(load().plans.dogs.dogWalk.point,2);
     stationAction({id:"station1"});
     for(let scent=0;scent<3;scent++)clickD({mini:"sniff"+scent});
-    clickD({mini:"trail"});clickD({mini:"scoop"});clickD({mini:"trail"});clickD({mini:"finishTrail"});}
+    clickD({mini:"trail"});clickD({mini:"scoop"});clickD({mini:"trail"});assert.equal(p.parkStop,1);assert.equal(load().plans.dogs.parkStop,1);assert(!byId("modal").open);assert.equal(state.work.dogs,1);assert.equal(venueStations("dogs")[1].prop,"bowl");}
   if(id==="cookies" && step===1 && state.ovenReady)clickD({mini:"pull"});
   if(id==="lemonade" && step===2 && p.till && (!homeShift(id) || (waitingAtDoor()===id && p.parcelOrder!==p.till.orders)) && (p.cups??0)<orderSize(id,p)){
     const cups=orderSize(id,p);for(let i=p.cups??0;i<cups;i++)finishPour(p,100);

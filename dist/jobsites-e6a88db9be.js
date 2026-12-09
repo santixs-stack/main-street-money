@@ -133,7 +133,7 @@ function paintVenue(ctx,id,propOnly){
   for(const [name,x,y,type] of stations.sort((a,b)=>a[2]-b[2])){prop(type,x,y);plaque(name,x,y-9);}
   plaque(outdoor?"Town path":"Town door",415,378);
 }
-function paintPip(ctx,progress){
+function paintPip(ctx,progress,clock){
   const till=state.plans.dogs?.till;
   const home=progress>=3 || till?.betweenWalks;
   const dogIndex=Math.max(0,(till?.orders??0)-(home?1:0));
@@ -155,6 +155,13 @@ function paintPip(ctx,progress){
     const collarX=(cx-w/2)*dogScale,collarY=2+(cy-h)*dogScale;
     ctx.strokeStyle="#6c493d";ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(hx,hy);
     ctx.quadraticCurveTo((hx+collarX)/2,Math.max(hy,collarY)+5,collarX,collarY);ctx.stroke();
+  }
+  if(progress===1 && state.plans.dogs?.parkStop===1){
+    const breath=clock?(1+Math.sin(clock*.014))/2:0;
+    // Keep the paws on the ground as the dog's chest rises.
+    ctx.translate(0,2);ctx.scale(1,1+.045*breath);ctx.translate(0,-2);
+    artPoly(ctx,[[2,-37],[5,-32],[5,-30],[3,-28],[0,-28],[-2,-30],[-2,-32]],"#76bdda");
+    rect(0,-32,1,2,"#e6f8ff");
   }
   if(stamp(ctx,'dog'+((dogIndex%4)*2+(gait?1:0)),0,2,36,26)){ctx.restore();return;}
   const coat=["#b57944","#72594c","#b99c75","#514640"][dogIndex%4];

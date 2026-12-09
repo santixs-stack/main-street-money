@@ -257,25 +257,33 @@ function trailPeople(dog,frame=0){
     '<svg x="-55" y="-68" width="44" height="45.33" viewBox="0 0 31 32" overflow="hidden"><image href="sprites/hero2-v1.png" width="31" height="48"/></svg>'+
     '<svg x="-55" y="-22.67" width="44" height="22.67" viewBox="0 32 31 16" overflow="hidden"><image href="sprites/hero'+frame+'-v1.png" width="31" height="48"/></svg>'+trailDogArt(dog,frame);
 }
+function finishDogTrail(p){
+  delete p.leashReady;
+  delete p.dogWalk;
+  p.parkStop=1;
+  save();openTown();
+  gameSound("pant");
+  announce(dogName()+" is panting. Take "+dogName()+" to the water bowl.");
+}
 function leashGame(p,from){
   const dog=p.till.orders%4,route=dogTrails[dog];
   const walk=p.dogWalk??={point:0,sniffs:0,cleaned:false};
+  if(walk.point>=route.length-1){finishDogTrail(p);return;}
   const sniffing=walk.point===2 && walk.sniffs!==7;
   const cleanup=walk.point===3 && !walk.cleaned;
-  const done=walk.point===4;
-  const hint=done?dogName()+" enjoyed the walk! Time for a drink.":sniffing?"Tap each sparkling bush to let "+dogName()+" sniff.":cleanup?"Pick up after "+dogName()+". Tap the bag beside the path.":"Tap the paw prints to walk with "+dogName()+".";
+  const hint=sniffing?"Tap each sparkling bush to let "+dogName()+" sniff.":cleanup?"Pick up after "+dogName()+". Tap the bag beside the path.":"Tap the paw prints to walk with "+dogName()+".";
   const [x,y]=walk.position??route[walk.point];
   let targets="";
   if(sniffing){
     targets=dogScentSpots.map(([a,b],i)=>'<button class="trail-target scent-target" style="left:'+a+'%;top:'+b+'%" data-mini="sniff'+i+'" aria-label="Sniff bush '+(i+1)+'" '+(walk.sniffs&(1<<i)?'disabled':'')+'><span class="scent-spark" aria-hidden="true"></span></button>').join("");
   }else if(cleanup){
     targets='<button class="trail-target cleanup-target" style="left:66%;top:83%" data-mini="scoop" aria-label="Pick up and bag the dog waste"><img src="sprites/i-bag.png" alt=""><span class="trail-waste" aria-hidden="true"></span></button>';
-  }else if(!done){
+  }else{
     const [a,b]=route[walk.point+1];
     targets='<button class="trail-target paw-target" style="left:'+a+'%;top:'+b+'%" data-mini="trail" aria-label="Walk to the next paw marker"><span class="pixel-paw" aria-hidden="true"></span></button>';
   }
   const board='<div class="dog-trail"><svg class="trail-scene" viewBox="0 0 832 384" aria-hidden="true"><image href="scenes/dogs.webp" width="832" height="384"/><g id="trail-walkers" transform="translate('+x*8.32+' '+y*3.84+')">'+trailPeople(dog)+'</g></svg>'+targets+'<span class="trail-progress">'+walk.point+' / 4 stops</span></div>';
-  npc("Walk with "+dogName(),"Park trail",hint,board+(done?stationButton("finishTrail","Continue to the water bowl"):"")+stationButton("pauseTrail","Pause walk"));
+  npc("Walk with "+dogName(),"Park trail",hint,board+stationButton("pauseTrail","Pause walk"));
   animateTrailWalk(dog,from,[x,y]);
 }
 function animateTrailWalk(dog,from,to){
@@ -301,9 +309,8 @@ function dogTrailAction(p,key){
     const spot=Number(key.slice(-1));walk.sniffs|=1<<spot;gameSound("sniff");
     const [x,y]=dogScentSpots[spot];walk.position=[x-2,y+8];
   }else if(key==="scoop" && walk.point===3){walk.cleaned=true;gameSound("bag");}
-  else if(key==="finishTrail" && walk.point===4){
-    delete p.leashReady;delete p.dogWalk;p.parkStop=1;save();openTown();announce("Walk to the water bowl for a drink.");return;
-  }else return;
+  else return;
+  if(walk.point===route.length-1){finishDogTrail(p);return;}
   save();leashGame(p,from);
 }
 const dirtTargets=[[28,54],[51,35],[74,57]];

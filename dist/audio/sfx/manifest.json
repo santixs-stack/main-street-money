@@ -429,5 +429,14 @@
     "seconds": 1.466,
     "peakDb": -7.2,
     "loop": false
+  },
+  {
+    "cue": "pant",
+    "file": "pant.wav",
+    "source": "Three short canine breathing cycles",
+    "provider": "Procedural foley",
+    "seconds": 2,
+    "peakDb": -11.2,
+    "loop": false
   }
 ]
