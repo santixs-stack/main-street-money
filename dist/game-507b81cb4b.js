@@ -284,7 +284,7 @@ function estimate(id, unitPrice, staffing, meal = state.meal, client = false) {
   if(id==="yard" && !(events[forecastEvent(state.day)].demand.yard>0))capacity=2;
   const newUnits = client ? clientFor(id).units : Math.max(0, capacity - existing);
   const reuse=id==="web" && client && (state.siteJob?.assetsPaid || state.siteJob?.stage>0);
-  const supplies=reuse?(state.plans.web?.materialSpend??0):newUnits*business.cost;
+  const supplies=reuse?(state.plans.web?.materialSpend??0):newUnits*business.cost+(state.plans[id]?.replacementSpend??0);
   const demand = Math.round((premises[id]?(tier(id)===1?Math.ceil(business.demand*.55):business.demand+8):business.demand) - (unitPrice - business.standard) / 100 * business.sensitivity);
   const autoFee=id==="car" && staffing==="machine"?800:0;
   const wages = staffing === "worker" || state.plans[id]?.helper ? WORKER_PAY : 0;
@@ -372,6 +372,7 @@ function closeDay() {
     if(id==="cookies" || id==="lemonade"){
       result.gifts=till?.gifts??0;result.short=till?.short??0;
       result.waste=state.plans[id].waste??0;result.leftover=Math.max(0,result.leftover-result.waste-result.gifts);
+      if(state.plans[id].burnedCookies){result.waste+=state.plans[id].burnedCookies;result.replacementSpend=state.plans[id].replacementSpend;}
       result.demand=requestedUnits(id,unitPrice,client);
       if(result.leftover===0)result.extraWanted=Math.max(0,result.demand-sold-result.short);
     }
@@ -608,8 +609,8 @@ function showDailyReceipt(entry, waking=false){
     if(r.equipment!=null){
       items=receiptRow("Startup · equipment",-r.equipment)+(r.license?receiptRow("Town business license",-r.license):"")+(r.rent?receiptRow("Daily building rent",-r.rent):"")+receiptRow("Daily running costs",-daily);
       if(r.operatingFee!=null){
-        items+=receiptRow(b.model==="inventory"?"Cost of items sold":"Supplies used",-(daily-r.operatingFee-r.wages-(r.rent??0)-(r.autoFee??0)-(r.incident?.cost??0)),"receipt-item")+
-          receiptRow(dailyFeeNames[r.id],-r.operatingFee,"receipt-item")+
+        items+=receiptRow(b.model==="inventory"?"Cost of items sold":"Supplies used",-(daily-r.operatingFee-r.wages-(r.rent??0)-(r.autoFee??0)-(r.incident?.cost??0)-(r.replacementSpend??0)),"receipt-item")+
+          (r.replacementSpend?receiptRow("Replacement baking ingredients",-r.replacementSpend,"receipt-item"):"")+receiptRow(dailyFeeNames[r.id],-r.operatingFee,"receipt-item")+
           (r.incident?receiptRow(r.incident.name,-r.incident.cost,"receipt-item"):"")+(r.autoFee?receiptRow("Automatic cycle · power and maintenance",-r.autoFee,"receipt-item"):"")+(r.wages?receiptRow("Worker pay",-r.wages,"receipt-item"):"");
       }
     }

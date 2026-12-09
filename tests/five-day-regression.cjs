@@ -122,6 +122,8 @@ assert(renderTown().includes('data-career="paper">Read the newspaper'));clickD({
 selectBusiness("cookies");clickD({book:"cookies"});assert(!state.plans.cookies);
 clickD({},"kit-cookies");assert(!state.opened.cookies);
 clickD({jobVisit:"cookies"});clickD({},"take-job");assert.equal(ownerCount(),1);
+stationAction({id:"station0"});shapeCookies();stationAction({id:"station1"});advanceMs(7000);clickD({mini:"pull"});
+assert.equal(state.jobsToday.cookies.step,0);assert.equal(state.cash,cash);assert(!state.jobsToday.cookies.oven);
 stationAction({id:"station0"});shapeCookies();stationAction({id:"station1"});stepTime();stationAction({id:"station1"});clickD({mini:"pull"});
 stationAction({id:"station2"});assert(state.jobsToday.cookies.trayPlaced);
 for(const qty of [4,1,4]){
@@ -209,8 +211,13 @@ for(const id of ["crafts","car","cookies","lemonade"]){
    clickD({mini:"tie"});assert.equal(state.work.crafts,2);
  }else if(id==="cookies"){
    clickD({mini:"pull"});assert.equal(state.work.cookies,1);stepTime();stepTime();
-   clickD({mini:"pull"});assert.equal(p.waste,2);assert(p.till.target<=4);
-   closeDay();assert.equal(state.log[0].businesses[0].waste,2);
+   const before=state.cash,target=p.till.target;
+   clickD({mini:"pull"});assert.equal(state.work.cookies,0);assert.equal(state.cash,before-384);
+   assert.equal(p.till.target,target);assert(!state.ovenReady);assert(!p.trayPlaced);
+   state=load();stationAction({id:"station0"});shapeCookies();assert.equal(state.cash,before-384);
+   stationAction({id:"station1"});stepTime();clickD({mini:"pull"});assert.equal(state.work.cookies,2);
+   closeDay();const receipt=state.log[0].businesses[0];assert.equal(receipt.waste,6);
+   assert.equal(receipt.replacementSpend,384);assert.equal(receipt.profit,-(receipt.operatingFee+768));
  }else{
    assert(!pendingPickup(id));assert(!doorPickup(id));assert(!pitcherOnTable(p));assert.equal(state.work[id],2);
    const brush=byId("town-map").getContext("2d"),drawRoom=apartmentScene(brush);let frames=0;

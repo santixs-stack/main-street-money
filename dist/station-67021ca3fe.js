@@ -98,7 +98,7 @@ function ovenGame(p){
     glass.style.setProperty("--gold",clamp(1+age/3500));
     glass.style.setProperty("--dark",clamp((age-1800)/1900));
     byId("oven-marker").style.left=clamp((age+3500)/8000)*100+"%";
-    const label=age<0?"Golden in "+Math.ceil(-age/1000)+" s":age<3300?"Golden edges! Pull now.":"Dark edges. Pull the tray.";
+    const label=age<0?"Golden in "+Math.ceil(-age/1000)+" s":age<3300?"Golden edges! Pull now.":"Burnt tray. Tap the oven to start over.";
     if(byId("bake-state").textContent!==label)byId("bake-state").textContent=label;
     if(age<4500)requestAnimationFrame(paint);
   }
@@ -252,10 +252,25 @@ document.addEventListener("click",e=>{
   if(key==="pull" && id==="cookies" && step===1){
     const ready=employeeSite?p.oven:state.ovenReady;if(!ready)return;
     if(Date.now()<ready){announce("Still pale. Leave the tray in a little longer.");return;}
-    const dark=Date.now()-ready>=3300;
-    if(employeeSite){p.batch=dark?7:9;p.step=2;animateJob(id,1,"collect");save();openTown();}
-    else{if(dark)loseStock(p,Math.min(2,Math.max(0,p.batch-1)));delete state.ovenReady;advanceTask(id,1);}
-    announce(dark?"Two cookies burned. Carry the rest to the counter.":"Golden edges! Carry the tray to the counter.");return;
+    if(Date.now()-ready>=3300){
+      let message="The tray burned. Go back to the mixing table at Station 1. ";
+      if(employeeSite){
+        delete p.oven;p.step=0;
+        message+="Fern supplies the new ingredients.";
+      }else{
+        delete state.ovenReady;state.work.cookies=0;
+        const cost=p.batch*businesses.cookies.cost;
+        payForWork(p,cost);
+        p.replacementSpend=(p.replacementSpend??0)+cost;
+        p.materialSpend=(p.materialSpend??0)+cost;
+        p.burnedCookies=(p.burnedCookies??0)+p.batch;
+        message+="Fresh ingredients for "+p.batch+" cookies cost "+money(cost)+".";
+      }
+      save();openTown();announce(message);return;
+    }
+    if(employeeSite){delete p.oven;p.batch=9;p.step=2;animateJob(id,1,"collect");save();openTown();}
+    else{delete state.ovenReady;advanceTask(id,1);}
+    announce("Golden edges! Carry the tray to the counter.");return;
   }
   if(employeeSite)return;
   if(id==="crafts" && step===1 && key){
