@@ -78,13 +78,16 @@ function finishLunch(food){
 }
 function mealMessage(){
   if(daylightProgress()>=1)return "Work is done. Walk to your bed to sleep and see today’s profit.";
-  return ({ingredients:"Tap the stove to cook the ingredients you’re holding.",ordered:"Lunch is here. Tap your front door to let the courier in.",cooked:"Lunch is ready. You can work one shift. Tap the front door to head into town.",delivered:"Lunch is ready. You can work two shifts. Tap the front door to head into town."})[state.foodToday] || "First, choose lunch. Tap the fridge to cook for free and work one shift. Or tap the phone to order for $7 and work two shifts.";
+  return ({ingredients:"Tap the stove to cook the ingredients you’re holding.",ordered:"Lunch is here. Tap your front door to meet the courier.",cooked:"Lunch is ready. You can work one shift. Tap the front door to head into town.",delivered:"Lunch is ready. You can work two shifts. Tap the front door to head into town."})[state.foodToday] || "First, choose lunch. Tap the fridge to cook for free and work one shift. Or tap the phone to order for $7 and work two shifts.";
 }
 function doorPickup(id){
   if(!homeShift(id))return false;
   const p=state.plans[id],t=p.till;
   if(p.staff!=="owner" || !t || p.admittedOrder===t.orders)return false;
   return waitingAfterSellout(id) || (state.work[id]===2 && t.sold<t.target && p.phoneOrder===t.orders && (id!=="cookies" || cookieTrayOnCounter(p)) && (id!=="lemonade" || pitcherOnTable(p)));
+}
+function lunchAtDoor(){
+  return inApartment() && state.foodToday==="ordered" && state.courierInside;
 }
 function doorVisitor(){
   if(!insideHome || extraRoom)return null;
@@ -107,8 +110,11 @@ function doorstepHint(id){
 }
 function answerFrontDoor(visitor){
   if(visitor==="lunch"){
-    gameSound("door");state.courierInside=true;save();openTown();
-    npc("Lunch delivery","Jo · courier","Thanks for letting me in! Here’s the lunch you ordered.",actionButton("Take my lunch","receive-lunch"));return;
+    if(!state.courierInside)gameSound("door");
+    state.courierInside=true;
+    Object.assign(avatar,{x:157,y:299,facing:-1,back:true,step:0,target:null,place:null,route:[]});
+    save();openTown();
+    npc("Lunch delivery","Jo · courier","Here’s the lunch you ordered. Enjoy!",actionButton("Take my lunch","receive-lunch"));return;
   }
   const p=state.plans[visitor];
   jobsite=visitor;const t=p.till;

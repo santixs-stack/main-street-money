@@ -17,7 +17,7 @@ function apartmentFixture(p){
   return p.id;
 }
 function apartmentBounds(p){
-  if(p.id==="exit" && waitingAtDoor())return [16,104,137,197];
+  if(p.id==="exit" && (waitingAtDoor() || lunchAtDoor()))return [16,104,137,197];
   return apartmentFixtures[apartmentFixture(p)]??[p.x-33,p.y-53,66,55];
 }
 function apartmentPick(u,v){
@@ -203,11 +203,14 @@ function apartmentScene(ctx){
     }
     if(rain && room)rainOnPanes(target,clock);
     const guest=waitingAtDoor();
-    if(guest){
-      const p=state.plans[guest],who=customerLook(guest,p,p.till.orders);
+    const courier=lunchAtDoor();
+    if(courier || guest){
+      const who=courier?"Jo":customerLook(guest,state.plans[guest],state.plans[guest].till.orders);
       stamp(target,"door-open",84,303,136,199);
       target.save();target.beginPath();target.moveTo(65,140);target.lineTo(142,116);target.lineTo(142,254);target.lineTo(65,278);target.closePath();target.clip();
-      drawResident(target,91,235,who,0,1);target.restore();
+      drawResident(target,courier?97:91,courier?263:235,who,0,1);
+      if(courier)stamp(target,"lunchbag",111,244,18,20);
+      target.restore();
     }
     const props=[{depth:291,draw:()=>tabletop(target)}];
     function item(name,x,y,w,h,depth=y){props.push({depth,draw:()=>stamp(target,name,x,y,w,h)});}
