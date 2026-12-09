@@ -11,13 +11,25 @@ function bakeryShuffle(items){
   }
   return result;
 }
+const cookieShapes=["round","star","heart","flower","moon"];
+function nextCookieShape(previous){
+  if(state.day===1)return "star";
+  if(state.day===2)return "round";
+  if(!state.cookieCuttersLeft?.length){
+    const firstSet=state.cookieCuttersLeft==null;
+    state.cookieCuttersLeft=bakeryShuffle(firstSet?cookieShapes.slice(2):cookieShapes);
+    const deck=state.cookieCuttersLeft;
+    if(deck.at(-1)===previous)[deck[0],deck[deck.length-1]]=[deck.at(-1),deck[0]];
+  }
+  return state.cookieCuttersLeft.pop();
+}
 function pickBakeryOrders(p){
   if(p.bakeryOrders || p.client)return;
   const people=bakeryShuffle(bakeryShoppers);
   const previous=state.lastBakeryOrder;
   if(people[0]===(previous?.who??"Maya"))[people[0],people[1]]=[people[1],people[0]];
   const occasion=bakeryShuffle(bakeryOccasions.filter(o=>o!==previous?.occasion))[0];
-  const shape=state.day===2?"round":previous?.shape==="star"?"round":"star";
+  const shape=nextCookieShape(previous?.shape);
   // The first three bags share the nine cookies in a paid shift.
   const sizes=bakeryShuffle([2,3,4]);
   for(let i=sizes.length;i<people.length;i++)sizes.push(1+Math.floor(Math.random()*4));

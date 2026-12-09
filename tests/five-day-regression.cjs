@@ -530,9 +530,10 @@ for(let day=1;day<=24;day++){
   assert.equal(new Set(o.people).size,12);assert.notEqual(o.people[0],previous?.who);
   assert.notEqual(o.shape,previous?.shape);assert.notEqual(o.occasion,previous?.occasion);assert.equal(o.sizes.slice(0,3).reduce((a,b)=>a+b),9);
   const snapshot=JSON.stringify(o);pickBakeryOrders(p);assert.equal(JSON.stringify(p.bakeryOrders),snapshot);
+  if(day>=3 && day<=5)assert(cookieShapes.slice(2).includes(o.shape));
   seenPeople.add(customerLook("cookies",p,0));seenShapes.add(requestedCookieShape(p));seenSizes.add(o.sizes[0]);
 }
-assert(seenPeople.size>=8);assert.equal(seenShapes.size,2);assert.equal(seenSizes.size,3);
+assert(seenPeople.size>=8);assert.equal(seenShapes.size,5);assert.equal(seenSizes.size,3);
 log("Verified 24 bakery shifts with varied shoppers, quantities, cutter orders and stable retries.");
 `,env);
 

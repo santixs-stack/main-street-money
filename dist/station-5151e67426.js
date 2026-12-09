@@ -23,14 +23,16 @@ const doughSections=["left","middle","right"];
 let doughSession;
 const ingredientBeat=950;
 function cookieArt(p,stage){
-  return (p?.cookieShape==="star"?"star-":"bake-")+stage;
+  const shape=p?.cookieShape;
+  return (cookieShapes.includes(shape) && shape!=="round"?shape:"bake")+"-"+stage;
 }
 function cookieCutters(p){
   const qty=p.till?orderSize("cookies",p):(p.bakeryOrders?.sizes[0]??3);
   const shape=requestedCookieShape(p),who=customerLook("cookies",p,0);
   const occasion=p.bakeryOrders?.occasion??"my birthday";
-  npc("Pick a cookie cutter",who+" · Bakery order","Could you bake "+qty+" "+(shape==="star"?"star-shaped":"round")+" "+(qty===1?"cookie":"cookies")+" for "+occasion+"?",
-    '<div class="birthday-slip" aria-hidden="true">'+('<img src="sprites/'+(shape==="star"?"star":"bake")+'-gold-v1.png" alt="">').repeat(qty)+'</div><button class="secondary cutter-choice" data-mini="roundCutter"><span>○</span>Round cutter</button><button class="secondary cutter-choice" data-mini="starCutter"><span>☆</span>Star cutter</button><p class="bake-status" id="cutter-hint" role="status"></p>');
+  const choices=cookieShapes.map(key=>'<button class="secondary cutter-choice" data-mini="'+key+'Cutter"><img src="sprites/'+cookieArt({cookieShape:key},"gold")+'-v1.png" alt="">'+key[0].toUpperCase()+key.slice(1)+' cutter</button>').join("");
+  npc("Pick a cookie cutter",who+" · Bakery order","Could you bake "+qty+" "+(shape==="round"?"round":shape+"-shaped")+" "+(qty===1?"cookie":"cookies")+" for "+occasion+"?",
+    '<div class="birthday-slip" aria-hidden="true">'+('<img src="sprites/'+cookieArt({cookieShape:shape},"gold")+'-v1.png" alt="">').repeat(qty)+'</div><div class="cutter-rack">'+choices+'</div><p class="bake-status" id="cutter-hint" role="status"></p>');
 }
 const whiskScene=`<svg xmlns="http://www.w3.org/2000/svg" class="whisk-scene" aria-hidden="true" viewBox="0 -20 160 150">
 <defs><linearGradient id="ceramic"><stop stop-color="#437c76"/><stop offset=".32" stop-color="#9dd8c0"/><stop offset=".7" stop-color="#60a69a"/><stop offset="1" stop-color="#316962"/></linearGradient></defs>
@@ -365,7 +367,7 @@ document.addEventListener("click",e=>{
       gameSound("stir");updateWhisk(whiskSession,true);return;
     }
     if(p.doughHits===2 && hasCutterOrder(p) && !p.cookieShape){
-      if(key==="roundCutter" || key==="starCutter"){
+      if(cookieShapes.some(name=>key===name+"Cutter")){
         const shape=requestedCookieShape(p);
         if(key!==shape+"Cutter"){byId("cutter-hint").textContent="Look for the "+shape+" shape on the order.";return;}
         p.cookieShape=shape;save();doughGame(p);return;

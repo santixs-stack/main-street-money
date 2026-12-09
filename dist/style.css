@@ -452,3 +452,26 @@ img.speaker-portrait{object-fit:cover;object-position:center 12%}
 .dough-board[data-shape=round][data-stamp-cue=tap] .dough-tool{background:#80df91}
 #modal .dough-board[data-shape=round][data-tool=cut] .dough-action{border:0}
 #modal .dough-board[data-shape=round][data-tool=cut] .dough-action:before{display:none}
+
+[data-shape=heart]{--cookie-pale:url(sprites/heart-pale-v1.png);--cookie-gold:url(sprites/heart-gold-v1.png);--cookie-dark:url(sprites/heart-dark-v1.png)}
+[data-shape=flower]{--cookie-pale:url(sprites/flower-pale-v1.png);--cookie-gold:url(sprites/flower-gold-v1.png);--cookie-dark:url(sprites/flower-dark-v1.png)}
+[data-shape=moon]{--cookie-pale:url(sprites/moon-pale-v1.png);--cookie-gold:url(sprites/moon-gold-v1.png);--cookie-dark:url(sprites/moon-dark-v1.png)}
+:is([data-shape=heart],[data-shape=flower],[data-shape=moon]) .cut-cookies i,
+.oven-glass:is([data-shape=heart],[data-shape=flower],[data-shape=moon]) i{background-image:var(--cookie-pale)}
+.oven-glass i:before{background-image:var(--cookie-gold,url(sprites/bake-gold-v1.png))}
+.oven-glass i:after{background-image:var(--cookie-dark,url(sprites/bake-dark-v1.png))}
+.packing-board .cookie-tray .sample-cookie{background-image:var(--cookie-gold,url(sprites/bake-gold-v1.png))}
+.packing-board[data-shape=star]{--cookie-gold:url(sprites/star-gold-v1.png)}
+.dough-board[data-tool=cut]:is([data-shape=heart],[data-shape=flower],[data-shape=moon]) .dough-tool{width:62px;height:56px;border:0;box-shadow:none;border-radius:0;background:#6f4a32;mask:var(--cookie-pale) center/contain no-repeat}
+.dough-board[data-tool=cut]:is([data-shape=heart],[data-shape=flower],[data-shape=moon]) .dough-tool:after{content:"";position:absolute;inset:3px;mask:var(--cookie-pale) center/contain no-repeat;background:linear-gradient(to top,#efae45 var(--cookie-fill,0%),#ffedd0 var(--cookie-fill,0%))}
+.dough-board[data-tool=cut][data-stamp-cue=tap]:is([data-shape=heart],[data-shape=flower],[data-shape=moon]) .dough-tool:after{background:#80df91}
+#modal .dough-board[data-tool=cut] .dough-action{border:0}
+#modal .dough-board[data-tool=cut] .dough-action:before{display:none}
+.cutter-rack{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));width:100%;gap:4px}
+#modal .cutter-rack button{min-width:0;padding:4px 2px;font-size:.77rem;line-height:1.1;background:linear-gradient(#fff9ea,#ead9b8);border-color:#a58361}
+.cutter-choice img{display:block;width:clamp(32px,7vw,54px);height:38px;object-fit:contain;margin:0 auto 2px;image-rendering:pixelated}
+#modal .whisk-board{border:4px ridge #b1875c;border-radius:12px;background:radial-gradient(ellipse at 50% 76%,#754d3138,transparent 30%),url(sprites/kitchen-worktop-v1.png) center/cover}
+.whisk-scene{filter:drop-shadow(1px 3px 2px #442c2655)}
+.dough-board:before{content:"";pointer-events:none;position:absolute;left:-18px;top:-12px;width:95px;height:35px;transform:rotate(-24deg);background-color:#f1e4c9;background-image:repeating-linear-gradient(0deg,transparent 0 6px,#ad5f575e 6px 12px),repeating-linear-gradient(90deg,transparent 0 6px,#ad5f575e 6px 12px);box-shadow:1px 2px 3px #50352766}
+#modal .oven-glass{background:radial-gradient(ellipse at 50% 100%,#d9874560,transparent 72%),repeating-linear-gradient(0deg,#563f37 0 17px,#b09a85 18px,#3e312e 21px);box-shadow:inset 0 0 0 5px #3d3432,inset 0 7px 12px #21171588}
+.oven-glass i{filter:drop-shadow(1px 2px 1px #38231da8)}
