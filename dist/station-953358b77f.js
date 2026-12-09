@@ -273,7 +273,7 @@ function leashGame(p,from){
   const [x,y]=route[walk.point];
   const period=dogPaceMs[dog];
   trailBeatAt=Date.now();
-  const board='<button class="dog-trail pace-trail" data-mini="matchPace" aria-label="Match '+dogName()+'’s pace"><svg class="trail-scene" viewBox="0 0 832 384" aria-hidden="true"><image href="scenes/dogs.webp" width="832" height="384"/><g id="trail-walkers" transform="translate('+x*8.32+' '+y*3.84+')">'+trailPeople(dog)+'</g></svg><span class="trail-progress">'+walk.point+' / 4 strides</span><span class="pace-cue" id="pace-cue"></span></button>';
+  const board='<button class="dog-trail pace-trail" data-mini="matchPace" aria-label="Match '+dogName()+'’s pace"><svg class="trail-scene" viewBox="60 104 608 281" aria-hidden="true"><image href="scenes/dogs.webp" width="832" height="384"/><g id="trail-walkers" transform="translate('+x*8.32+' '+y*3.84+')"><g id="trail-figures">'+trailPeople(dog)+'</g><foreignObject x="-11" y="-120" width="93" height="65"><span class="pace-cue" id="pace-cue"></span></foreignObject></g></svg><span class="trail-progress">'+walk.point+' / 4 strides</span></button>';
   npc("Match "+dogName()+"’s pace","Park trail","Watch the ring. Tap the trail when it turns green to walk together to the water bowl.",board+stationButton("pauseTrail","Pause walk"));
   animateTrailWalk(dog,from,[x,y]);
   const cue=byId("pace-cue");
@@ -290,7 +290,11 @@ function leashGame(p,from){
 function dogBowlGame(){
   bowlPourAt=null;
   npc("Water break","Water bowl",dogName()+" is panting. Tap the bowl to pour, then tap again when the water reaches the green band.",
-    '<button class="water-game" data-mini="waterDog" aria-label="Pour water for '+dogName()+'"><span class="bowl-gauge"><i id="bowl-level"></i><b></b></span><img src="sprites/bowl-v1.png" alt=""><span id="water-cue">Start pouring</span></button>');
+    '<button class="water-game" data-mini="waterDog" aria-label="Pour water for '+dogName()+'"><svg viewBox="403 155 258 119" aria-hidden="true"><image href="scenes/dogs.webp" width="832" height="384"/>'+
+    '<ellipse cx="458" cy="256" rx="22" ry="4" fill="#473e3d" opacity=".26"/><image class="thirsty-dog" href="sprites/dog'+(state.plans.dogs.till.orders%4*2)+'-v1.png" x="424" y="204" width="64" height="54"/>'+
+    '<ellipse cx="529" cy="233" rx="25" ry="5" fill="#526572"/><ellipse class="bowl-surface" cx="529" cy="234" rx="24" ry="4" fill="#8ecad6"/><path class="bowl-ripple" d="M516 233q10 3 21 0" fill="none" stroke="#e2f6ef" stroke-width="1.3"/>'+
+    '<ellipse cx="572" cy="244" rx="17" ry="3" fill="#473e3d" opacity=".22"/><g transform="translate(603 149) scale(-1.95 1.95)"><image href="sprites/hero0-v1.png" x="0" y="0" width="31" height="48" style="image-rendering:pixelated"/><svg width="31" height="33" viewBox="0 0 31 33" overflow="hidden"><image href="sprites/hero2-v1.png" width="31" height="48" style="image-rendering:pixelated"/></svg></g><path class="park-stream" d="M532 200q-5 7 -4 32" fill="none" stroke="#b5e6ed" stroke-width="2.7"/><image class="park-pitcher" href="sprites/lemon-pitcher-empty-v1.png" x="531" y="183" width="29" height="29"/></svg>'+
+    '<span class="bowl-gauge"><i id="bowl-level"></i><b></b></span><span id="water-cue">Start pouring</span></button>');
 }
 function waterDog(){
   const cue=byId("water-cue"),level=byId("bowl-level");
@@ -300,6 +304,9 @@ function waterDog(){
       if(bowlPourAt===null || !level?.isConnected || !byId("modal").open)return;
       const fill=Math.min(1,(Date.now()-bowlPourAt)/2400);
       level.style.height=fill*100+"%";
+      const board=level.closest(".water-game");
+      board.style.setProperty("--water",fill);
+      board.classList.toggle("is-pouring",fill<1);
       cue.textContent=fill<.58?"Pouring…":fill<=.87?"Stop here!":"Tap to try again";
       requestAnimationFrame(paint);
     }
@@ -309,6 +316,9 @@ function waterDog(){
   bowlPourAt=null;
   if(fill<.58 || fill>.87){
     level.style?.setProperty("height","0%");
+    const board=level.closest?.(".water-game");
+    board?.classList.remove("is-pouring");
+    board?.style.setProperty("--water",0);
     cue.textContent=fill<.58?"A little more. Tap to retry.":"Too full. Tap to retry.";return;
   }
   state.work.dogs=2;save();openTown();announce(dogName()+" had a drink. Return to the owner’s porch.");
@@ -321,7 +331,7 @@ function animateTrailWalk(dog,from,to){
     if(!walkers.isConnected || !byId("modal").open)return;
     const t=Math.min(1,(Date.now()-started)/duration),ease=t*t*(3-2*t);
     walkers.setAttribute("transform","translate("+((from[0]+(to[0]-from[0])*ease)*8.32)+" "+((from[1]+(to[1]-from[1])*ease)*3.84)+")");
-    walkers.innerHTML=trailPeople(dog,t===1?0:Math.floor(t*8)%2);
+    byId("trail-figures").innerHTML=trailPeople(dog,t===1?0:Math.floor(t*8)%2);
     if(t<1)requestAnimationFrame(frame);
   }
   frame();
