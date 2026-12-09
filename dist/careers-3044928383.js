@@ -80,7 +80,7 @@ function cookiesForBag(p){
 function packCookies(message=""){
   const p=bakeryPlan(),t=p?.till;
   if(!t || !cookieTrayOnCounter(p) || !orderSize("cookies",p))return;
-  if(Date.now()<t.arrival+850){announce("Your next customer is walking up.");return;}
+  if(Date.now()<bakeryCounterReady(t)){announce("Your next customer is walking up.");return;}
   const who=customerLook("cookies",p,t.orders),qty=orderSize("cookies",p);
   const home=homeShift("cookies");
   {
@@ -135,7 +135,7 @@ document.addEventListener("click",e=>{
   const b=e.target.closest("button");if(!b||b.disabled)return;
   if(jobsite==="cookies" && b.dataset.cookieBag){
     const p=bakeryPlan(),t=p?.till;
-    if(!t || (homeShift("cookies") && p.admittedOrder!==t.orders) || !cookieTrayOnCounter(p)||t.sold>=t.target||Date.now()<t.arrival+850)return;
+    if(!t || (homeShift("cookies") && p.admittedOrder!==t.orders) || !cookieTrayOnCounter(p)||t.sold>=t.target||Date.now()<bakeryCounterReady(t))return;
     if(homeShift("cookies") && p.parcelOrder===t.orders)return;
     const qty=orderSize("cookies",p);
     if(b.dataset.cookieBag==="add"){if((p.bag??0)<cookiesForBag(p))gameSound("cookie-drop");p.bag=Math.min(cookiesForBag(p),(p.bag??0)+1);save();packCookies();return;}

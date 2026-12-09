@@ -14,13 +14,13 @@ const doughBeatMs=1400;
 let doughSession;
 function doughGame(p,justMixed=false){
   if(p.doughHits==null){
-    npc("Mix the cookie dough","Mixing table","Tip the flour, butter and sugar into the mixer. When the dough comes together, roll it flat and cut out cookies.",
-      stationView("cookies","homemixer")+stationButton("mixDough","Add ingredients and mix"));
+    npc("Mix the cookie dough","Mixing table","Tap the mixer to add the flour, butter and sugar. When the dough comes together, roll it flat and cut out cookies.",
+      '<button class="station-view" data-mini="mixDough" aria-label="Add ingredients and mix" style="--station-scene:url('+stationScene("cookies")+')"><img src="sprites/homemixer-v1.png" alt=""></button>' );
     return;
   }
   const session=doughSession={plan:p,start:Date.now(),lastBeat:-1};
-  npc("Roll and cut the dough","Mixing table","Tap when the marker reaches the striped band. Roll twice, then stamp three cookies. A missed beat gives you another try.",
-    '<div class="dough-board" id="dough-board" aria-hidden="true"><i class="dough-sheet"></i><i class="dough-tool"></i><div class="cut-cookies"></div></div><div class="bake-track beat-track"><i></i><b id="beat-marker"></b></div><span class="bake-status" id="dough-feedback" role="status"></span>'+stationButton("workDough","Roll dough"));
+  npc("Roll and cut the dough","Mixing table","Tap the rolling pin on the striped beat. After two rolls, tap the cutter to stamp three cookies.",
+    '<button class="dough-board" id="dough-board" data-mini="workDough" aria-label="Roll dough"><i class="dough-sheet"></i><i class="dough-tool"></i><span class="cut-cookies"></span></button><div class="bake-track beat-track"><i></i><b id="beat-marker"></b></div><span class="bake-status" id="dough-feedback" role="status"></span>');
   const board=byId("dough-board"),marker=byId("beat-marker");
   function paint(){
     if(!board.isConnected || !byId("modal").open || session!==doughSession)return;
@@ -38,7 +38,7 @@ function updateDoughBoard(p){
   board.dataset.tool=hits<2?"roll":"cut";
   board.style.setProperty("--width",(32+Math.min(hits,2)*18)+"%");
   board.querySelector(".cut-cookies").innerHTML='<i></i>'.repeat(Math.max(0,hits-2));
-  byId("modal").querySelector('[data-mini="workDough"]').textContent=hits<2?"Roll dough":"Stamp cookie";
+  board.setAttribute("aria-label",hits<2?"Roll dough":"Stamp cookie");
   byId("dough-feedback").textContent=hits<2?"Roll "+(hits+1)+" of 2":"Stamp "+(hits-1)+" of 3";
 }
 function workDough(p){
@@ -63,8 +63,8 @@ function workDough(p){
 }
 function ovenGame(p){
   const ready=employeeSite?p.oven:state.ovenReady;
-  npc("Watch the cookie edges","Oven window","Watch the cookies turn golden. Pull the tray when the marker reaches the striped section.",
-    '<div id="oven-glass" class="oven-glass" aria-hidden="true">'+('<i></i>'.repeat(6))+'</div><div class="bake-track oven-track"><i></i><b id="oven-marker"></b></div><div class="oven-labels"><span>Pale</span><span>Pull tray</span><span>Dark</span></div><strong class="bake-status" role="status" id="bake-state"></strong>'+stationButton("pull","Pull the tray"));
+  npc("Watch the cookie edges","Oven window","Tap the oven window to pull the tray when the edges turn golden and the marker reaches the striped section.",
+    '<button id="oven-glass" class="oven-glass" data-mini="pull" aria-label="Pull the tray">'+('<i></i>'.repeat(6))+'</button><div class="bake-track oven-track"><i></i><b id="oven-marker"></b></div><div class="oven-labels"><span>Pale</span><span>Pull tray</span><span>Dark</span></div><strong class="bake-status" role="status" id="bake-state"></strong>');
   const glass=byId("oven-glass");
   function paint(){
     if(!glass?.isConnected || !byId("modal").open)return;

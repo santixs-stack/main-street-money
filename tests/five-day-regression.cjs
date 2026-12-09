@@ -464,3 +464,25 @@ const tableCash=state.cash;clickD({},"license-lemonade");visit({id:"packing"});
 assert(screen.includes("table-lemonade"));assert(screen.includes("license-cookies"));
 assert.equal(state.cash,tableCash-permitFee);clickD({},"license-lemonade");assert.equal(state.cash,tableCash-permitFee);
 `,env);
+
+vm.runInContext(`
+{
+  state=newRun();resetAvatar();employeeSite=true;jobsite="cookies";
+  const t={orders:0,sold:0,target:9,arrival:Date.now()},p={trayPlaced:true,till:t};
+  const drawn=[],originalDraw=drawResident;
+  drawResident=(_ctx,x,y,name)=>drawn.push(name);
+  function checkCustomer(expected){
+    drawn.length=0;drawBakeryCustomer({},p,2,760,342);
+    assert.deepEqual(drawn,[expected]);
+  }
+  checkCustomer("Maya");advanceMs(bakeryWalkMs);checkCustomer("Maya");
+  t.orders=1;t.sold=3;t.last={time:Date.now()};t.arrival=Date.now();
+  checkCustomer("Maya");advanceMs(bakeryWalkMs-1);checkCustomer("Maya");
+  advanceMs(1);checkCustomer("Sam");assert(Date.now()<bakeryCounterReady(t));
+  advanceMs(bakeryWalkMs);assert.equal(Date.now(),bakeryCounterReady(t));
+  drawResident=originalDraw;
+  doughGame({doughHits:0});assert(screen.includes('<button class="dough-board"'));
+  ovenGame({oven:Date.now()});assert(screen.includes('<button id="oven-glass"'));
+  log("Bakery draws one shopper per frame across the handoff and uses the equipment as the tap target.");
+}
+`,env);

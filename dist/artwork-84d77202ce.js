@@ -105,7 +105,7 @@ function drawResident(ctx,x,y,name,step,facing,height=insideHome && !extraRoom?7
   const bob=step?Math.abs(Math.sin(step/120))*1.6:0;
   const drawn=stamp(ctx,identity,0,-bob,height*1.2,height);
   ctx.restore();
-  if(drawn)return;
+  if(drawn || jobsite==="cookies")return;
   ctx.save();ctx.translate(x,y);ctx.scale(height/42,height/42);paintPerson(ctx,0,0,person[0],person[1],step,facing,person);ctx.restore();
 }
 function paintPerson(ctx,x,y,shirt,hair,step,facing,person){

@@ -373,5 +373,6 @@ body:has(.toast:not(:empty)) .scene-tip{visibility:hidden}
 .dough-board[data-tool=roll] .dough-tool:before{bottom:100%}.dough-board[data-tool=roll] .dough-tool:after{top:100%}
 .oven-glass{padding:7px 7%;border:6px ridge #645b53;background:linear-gradient(16deg,transparent 72%,#fff1 73%,transparent 81%),linear-gradient(#514746,#786760 48%,#5f5149);box-shadow:inset 0 0 0 6px #342d2c,inset 0 -10px #94857b}
 .oven-labels{position:relative}.oven-labels span:nth-child(2){position:absolute;left:64%;transform:translateX(-50%)}
-#modal [data-mini=workDough],#modal [data-mini=pull]{background:#46695b;color:white}
+#modal .actions :is(.dough-board,.oven-glass,[data-mini=mixDough]){cursor:pointer;touch-action:manipulation}
+img.speaker-portrait{object-fit:cover;object-position:center 12%}
 @media(max-height:480px){.dough-board,.oven-glass{height:85px}.oven-glass i{height:29px}.dough-board[data-tool=roll] .dough-tool{height:32px}}

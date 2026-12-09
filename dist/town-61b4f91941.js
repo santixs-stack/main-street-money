@@ -124,6 +124,7 @@ function stationAction(place) {
   if(place.id==="station2" && waitingAtDoor()===id && state.plans[id].parcelOrder===state.plans[id].till.orders){announce(doorstepHint(id));return;}
   if(place.id==="station2" && doorPickup(id)){announce("Someone is knocking. Walk to the front door to answer.");return;}
   if(place.id==="station2" && waitingAfterSellout(id)){
+    if(id==="cookies" && !homeShift(id) && Date.now()<bakeryCounterReady(state.plans[id].till)){announce("Your next customer is walking up.");return;}
     const shopper=shoppers[state.plans[id].till.orders%shoppers.length];
     npc(id==="cookies"?"Any cookies left?":"Any lemonade left?",shopper,"Do you have any left for me?",'<button class="primary" id="sold-out-reply">Sorry, we sold out!</button>');return;
   }
@@ -220,15 +221,10 @@ function npc(title, speaker, line, actions) {
     <div class="actions">${actions}</div><button class="secondary npc-close" id="dismiss" aria-label="Close window">Close ×</button>`);
   const name=Object.keys(residents).find(person=>speaker.includes(person));
   if(name && document.createElement){
-    const portrait=document.createElement("canvas");
-    portrait.className="speaker-portrait";portrait.width=108;portrait.height=108;
-    portrait.setAttribute("aria-hidden","true");
-    const brush=portrait.getContext("2d");
-    if(brush){
-      brush.scale(3,3);
-      drawResident(brush,18,43,name,0,1,63);
-      byId("modal-content").prepend(portrait);
-    }
+    const portrait=document.createElement("img");
+    portrait.className="speaker-portrait";portrait.alt="";
+    portrait.src="sprites/"+name.toLowerCase()+"-v1.png?v=pixel2";
+    byId("modal-content").prepend(portrait);
   }
   byId("modal").querySelector("button:not(:disabled)")?.focus();
 }
