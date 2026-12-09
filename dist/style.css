@@ -502,3 +502,9 @@ img.speaker-portrait{object-fit:cover;object-position:center 12%}
 
 .packing-board .cookie-tray{grid-template-columns:repeat(var(--tray-columns),minmax(0,1fr));grid-template-rows:repeat(var(--tray-rows),minmax(0,1fr));align-items:center;gap:2px}
 .packing-board .cookie-tray .sample-cookie{max-width:100%;max-height:100%}
+
+@media (orientation:landscape) and (max-height:500px){
+  #modal:has(.tutorial-options){overflow-y:auto;max-height:calc(100dvh - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+  #modal .tutorial-options{position:static;display:flex;flex-wrap:wrap;gap:10px;padding:4px 0;background:transparent}
+  .tutorial-options button{min-height:44px;touch-action:manipulation}
+}

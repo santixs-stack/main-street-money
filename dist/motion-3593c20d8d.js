@@ -17,8 +17,8 @@ function wakeUp(after=openingNote){
 }
 function morningReveal(){
   state.wokeDay=state.day;save();
+  if(state.tutorial==="pending"){tutorialChoice();return;}
   wakeUp(()=>{
-    if(state.tutorial==="pending"){tutorialChoice();return;}
     if(state.day===1 && !state.noteDay){
       state.noteDay=state.day;save();
       announce("Your morning paper is on the table. Pip is waiting at the park when you’re ready.");
@@ -37,7 +37,7 @@ function actionMotion(kind,label){
 }
 
 function tutorialChoice(){
-  showModal('<h2 id="dialog-title">How would you like to play?</h2><p>Learn the basics with Pip and your first business, or explore town on your own.</p><p>Both choices start on day 1 with the same money and packed lunch. Help is always available.</p><div class="actions"><button class="primary" data-tutorial="guided">Show me how</button><button class="secondary" data-tutorial="skipped">Skip tutorial</button></div>');
+  showModal('<h2 id="dialog-title">How would you like to play?</h2><p>Learn the basics with Pip and your first business, or explore town on your own.</p><p>Both choices start on day 1 with the same money and packed lunch. Help is always available.</p><div class="actions tutorial-options"><button class="primary" data-tutorial="guided">Show me how</button><button class="secondary" data-tutorial="skipped">Skip tutorial</button></div>');
 }
 document.addEventListener("click",event=>{
   const choice=event.target.closest("button")?.dataset.tutorial;
