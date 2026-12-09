@@ -84,10 +84,10 @@ function packCookies(message=""){
   const who=customerLook("cookies",p,t.orders),qty=orderSize("cookies",p);
   const home=homeShift("cookies");
   {
-    const packed=p.bag??0,available=Math.max(0,cookiesForBag(p)-packed);
-    const tray='<button class="cookie-tray" data-cookie-bag="add" aria-label="Take a cookie from the tray" '+(!available?'disabled':'')+'>'+('<i class="sample-cookie"></i>'.repeat(Math.min(8,available)))+'</button>';
+    const packed=p.bag??0,onTray=cookiesOnTray(p),available=Math.max(0,cookiesForBag(p)-packed);
+    const tray='<button class="cookie-tray" data-cookie-bag="add" style="--tray-columns:'+Math.max(4,Math.ceil(Math.sqrt(onTray*1.55)))+';--tray-rows:'+Math.max(2,Math.ceil(onTray/Math.max(4,Math.ceil(Math.sqrt(onTray*1.55)))))+'" aria-label="Take a cookie from the tray" '+(!available?'disabled':'')+'>'+('<i class="sample-cookie"></i>'.repeat(onTray))+'</button>';
     const bag='<button class="paper-bag" data-cookie-bag="remove" aria-label="Return one cookie to the tray" '+(!packed?'disabled':'')+'>'+(packed?'<img class="bag-star" src="sprites/'+cookieArt(p,"gold")+'-v1.png" alt="Cookie in the bag">':'')+'<strong>'+packed+'</strong></button>';
-    showModal('<h2 id="dialog-title">Pack the order</h2><p>'+(who+"’s order")+' · '+qty+' '+(p.cookieShape && p.cookieShape!=='round'?p.cookieShape+'-shaped ':'round ')+(qty===1?'cookie':'cookies')+'</p><div class="packing-board" data-shape="'+(p.cookieShape??"round")+'">'+tray+bag+'</div><p aria-live="polite">'+(message || 'Tap the tray to add a cookie. Tap the bag to take one out.')+'</p><div class="actions"><button class="primary" data-cookie-bag="give">'+(home?'Close bag and carry it':'Hand bag to '+who)+'</button><button class="secondary" id="dismiss">Close</button></div>');
+    showModal('<h2 id="dialog-title">Pack the order</h2><p>'+(who+"’s order")+' · '+qty+' '+(p.cookieShape && p.cookieShape!=='round'?p.cookieShape+'-shaped ':'round ')+(qty===1?'cookie':'cookies')+'</p><div class="packing-board" data-shape="'+(p.cookieShape??"round")+'">'+tray+bag+'</div><p aria-live="polite">'+'Tray: '+onTray+' · Bag: '+packed+'. '+(message || (!available && onTray?'These cookies are saved for the next customers.':'') || 'Tap the tray to add a cookie. Tap the bag to take one out.')+'</p><div class="actions"><button class="primary" data-cookie-bag="give">'+(home?'Close bag and carry it':'Hand bag to '+who)+'</button><button class="secondary" id="dismiss">Close</button></div>');
 
   }
 }

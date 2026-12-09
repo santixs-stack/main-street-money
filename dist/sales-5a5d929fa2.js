@@ -59,6 +59,9 @@ function waitingAfterSellout(id){
 function cookiesLeft(p){
   return Math.max(0,(p.batch??28)-(p.waste??0)-(p.till?.sold??0)-(p.till?.gifts??0));
 }
+function cookiesOnTray(p){
+  return Math.max(0,cookiesLeft(p)-(p.bag??0));
+}
 function settleCookieBag(p,requested){
   const t=p.till,packed=p.bag??requested,paid=Math.min(requested,packed);
   const extra=packed-paid,missing=requested-paid;
@@ -224,7 +227,7 @@ function shiftCaption(id,step){
   if(id==="dogs" && t.betweenWalks)return tally+" · Visit the leash gate when you want another walk.";
   if(waitingAfterSellout(id))return "Sold out · Talk to the last shopper at the counter.";
   if(step===3)return tally+" · Done for today";
-  if(step===2 && businesses[id].model!=="service")return tally+" · "+(id==="cookies" ? cookiesLeft(p)+" cookies on tray · " : "")+"Hand over "+orderSize(id,p)+" at the counter";
+  if(step===2 && businesses[id].model!=="service")return tally+" · "+(id==="cookies" ? cookiesOnTray(p)+" cookies on tray · " : "")+"Hand over "+orderSize(id,p)+" at the counter";
   return tally;
 }
 function quickOffer(id){

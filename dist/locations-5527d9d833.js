@@ -70,11 +70,12 @@ function locationScene(ctx,outdoors){
       const p=bakeryPlan();
       if(p && cookieTrayOnCounter(p)){
         const [x,y]=bakerySurface;
-        const left=Math.min(8,cookiesLeft(p));
+        const left=cookiesOnTray(p);
         if(left>0)actors.push({depth:bakeryCounterDepth+.5,draw:()=>{
           artPoly(target,[[x,y+2],[x+44,y-2],[x+54,y+7],[x+10,y+12]],"#64534a");
           artPoly(target,[[x+3,y+2],[x+44,y-1],[x+51,y+6],[x+11,y+10]],"#d4bc99");
-          for(let i=0;i<left;i++)stamp(target,cookieArt(p,"gold"),x+6+i%4*11+Math.floor(i/4)*5,y+5-i%4+Math.floor(i/4)*5,10,7);
+          for(let i=0;i<Math.min(8,left);i++)stamp(target,cookieArt(p,"gold"),x+6+i%4*11+Math.floor(i/4)*5,y+5-i%4+Math.floor(i/4)*5,10,7);
+          if(left>8)isoLabel(target,String(left),x+32,y-6);
         }});
       }
     }

@@ -510,6 +510,12 @@ vm.runInContext(`
   advanceMs(1);checkCustomer("Sam");assert(Date.now()<bakeryCounterReady(t));
   advanceMs(bakeryWalkMs);assert.equal(Date.now(),bakeryCounterReady(t));
   drawResident=originalDraw;
+  const batch={batch:9,bag:4,till:{sold:3,orders:1,target:9}};
+  assert.equal(cookiesOnTray(batch),2);
+  assert.equal(cookiesForBag(batch)-batch.bag,1);
+  const sale=settleCookieBag(batch,4);batch.till.sold+=sale.paid;batch.till.orders++;
+  assert.equal(cookiesOnTray(batch),2);
+  assert.equal(cookiesForBag(batch),2);
   doughGame({doughHits:0});assert(screen.includes('data-roll-section="2"'));
   ovenGame({oven:Date.now()});assert(screen.includes('<button id="oven-glass"'));
   log("Bakery draws one shopper per frame across the handoff and uses the equipment as the tap target.");
