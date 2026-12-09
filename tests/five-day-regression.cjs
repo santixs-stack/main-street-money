@@ -28,7 +28,8 @@ function shapeCookies(){
  advanceMs(250);clickD({rollSection:"2"});clickD({rollSection:"1"});assert.equal(p.rolledSections,4);assert.equal(p.doughHits,1);
  assert.equal((employeeSite?load().jobsToday.cookies:load().plans.cookies).doughHits,1);
  openTown();stationAction({id:"station0"});advanceMs(700);
- clickD({rollSection:"2"});assert.equal(p.rolledSections,4);clickD({rollSection:"0"});assert.equal(p.rolledSections,5);advanceMs(1556);clickD({rollSection:"1"});assert.equal(p.rolledSections,7);advanceMs(700);
+ clickD({rollSection:"2"});assert.equal(p.rolledSections,4);const pressRoll=repeat=>byId("dough-board").onkeydown({key:" ",repeat,preventDefault(){}});
+ pressRoll(true);assert.equal(p.rolledSections,4);pressRoll(false);assert.equal(p.rolledSections,5);advanceMs(1556);clickD({rollSection:"1"});assert.equal(p.rolledSections,7);advanceMs(700);
  if(hasCutterOrder(p)){
    const shape=requestedCookieShape(p);
    assert(screen.includes("Pick a cookie cutter"));clickD({mini:shape==="star"?"roundCutter":"starCutter"});clickD({mini:"workDough"});assert.equal(p.doughHits,2);

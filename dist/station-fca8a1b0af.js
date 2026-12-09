@@ -101,8 +101,8 @@ function doughGame(p){
   const session=doughSession={plan:p,start:Date.now(),lastBeat:-1};
   p.rolledSections??=p.doughHits>=2?7:p.doughHits===1?1:0;
   const portions=doughSections.map((name,i)=>'<button class="dough-portion" data-roll-section="'+i+'" aria-label="Roll the '+name+' portion"><i></i></button>').join("");
-  npc("Roll and cut the dough","Mixing table","Roll each mound in the green zone. To stamp, watch the color spread from the center. Tap the cookie when it turns green.",
-    '<div class="dough-board" id="dough-board" data-shape="'+(p.cookieShape??"round")+'"><i class="dough-sheet"></i><div class="dough-portions">'+portions+'</div><i class="dough-tool"></i><span class="cut-cookies"></span><button class="dough-action" data-mini="workDough" aria-label="Stamp cookie" hidden></button></div><div class="bake-track beat-track"><i style="left:'+doughBeatWindow.start*100+'%;width:'+Math.round((doughBeatWindow.end-doughBeatWindow.start)*100)+'%"></i><b id="beat-marker"></b></div><span class="bake-status" id="dough-feedback" role="status"></span>');
+  npc("Roll and cut the dough","Mixing table","When the marker reaches green, click a mound or press Space to roll the mound under the pin. To stamp, watch the color spread from the center. Tap the cookie when it turns green.",
+    '<div class="dough-board" id="dough-board" tabindex="-1" data-shape="'+(p.cookieShape??"round")+'"><i class="dough-sheet"></i><div class="dough-portions">'+portions+'</div><i class="dough-tool"></i><span class="cut-cookies"></span><button class="dough-action" data-mini="workDough" aria-label="Stamp cookie" hidden></button></div><div class="bake-track beat-track"><i style="left:'+doughBeatWindow.start*100+'%;width:'+Math.round((doughBeatWindow.end-doughBeatWindow.start)*100)+'%"></i><b id="beat-marker"></b></div><span class="bake-status" id="dough-feedback" role="status"></span>');
   const board=byId("dough-board"),marker=byId("beat-marker");
   function paint(){
     if(!board.isConnected || !byId("modal").open || session!==doughSession || p.doughHits===5)return;
@@ -117,7 +117,14 @@ function doughGame(p){
     }
     requestAnimationFrame(paint);
   }
-  updateDoughBoard(p);paint();
+  board.onkeydown=event=>{
+    if(event.key!==" " || p.doughHits>=2 || session!==doughSession)return;
+    event.preventDefault();
+    if(!event.repeat)workDough(p,nextDoughMound(p.rolledSections));
+  };
+  updateDoughBoard(p);
+  if(p.doughHits<2)board.focus({preventScroll:true});
+  paint();
 }
 function updateDoughBoard(p){
   const hits=p.doughHits,board=byId("dough-board");
@@ -180,6 +187,7 @@ function workDough(p,section){
         board.querySelector(".dough-portion:nth-child("+(section+1)+") i").animate([{scale:"1.06 .84"},{scale:"1"}],{duration:290});
       }
     }
+    if(p.doughHits<2 && board.isConnected)board.focus({preventScroll:true});
     if(p.doughHits===2){doughSession.start=Date.now();doughSession.lastBeat=-1;}
   }
   save();
