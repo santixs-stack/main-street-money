@@ -143,7 +143,7 @@ function paintNightWindow(ctx){
   ctx.restore();
 }
 function apartmentScene(ctx){
-  const room=illustrations.get("apartment");
+  const room=weatherBackdrop(illustrations.get("apartment"),false);
   if(!room)requestArt("apartment");
   ctx.fillStyle="#30484c";ctx.fillRect(0,0,832,480);
   if(room)ctx.drawImage(room,0,0,832,384);

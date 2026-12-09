@@ -120,7 +120,7 @@ function spotAnchor(p){
   const [x,y,w,h]=p.box;return [x+w/2,y+h/2+12];
 }
 function isoPick(u,v){return inApartment()?apartmentPick(u,v):locationPick(u,v);}
-function makeIsoScene(ctx){return inApartment()?apartmentScene(ctx):locationScene(ctx);}
+function makeIsoScene(ctx,outdoors){return inApartment()?apartmentScene(ctx):locationScene(ctx,outdoors);}
 function anchored(ctx,x,y,draw){
   const [u,v]=scenePoint(x,y);ctx.save();ctx.translate(u-x,v-y);draw();ctx.restore();
 }

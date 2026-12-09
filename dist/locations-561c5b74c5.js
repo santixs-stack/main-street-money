@@ -53,8 +53,8 @@ function visitCivic(p){
   if(p.id==="budget"){openTownTab("home");return;}
   civicAction(p.id);
 }
-function locationScene(ctx){
-  const key=locationKey(),artKey="loc-"+key,img=illustrations.get(artKey);
+function locationScene(ctx,outdoors){
+  const key=locationKey(),artKey="loc-"+key,img=weatherBackdrop(illustrations.get(artKey),outdoors);
   if(!img)requestArt(artKey);
   ctx.fillStyle="#30484c";ctx.fillRect(0,0,832,480);
   if(img)ctx.drawImage(img,0,0,832,384);

@@ -439,12 +439,13 @@ function mountTown() {
   scenery.height = Math.round(480*density);
   scenery.getContext("2d").setTransform(scenery.width/832,0,0,scenery.height/480,0,0);
   const outdoors=onStreet() || ["garden","workshop"].includes(civicRoom) || (!insideHome && jobsite && ["park","orchard","trail","lawn","bay"].includes(venues[jobsite].kind));
-  byId('scene').style.background=outdoors
+  const weather=weatherFor(state.day);
+  byId('scene').style.background=outdoors && weather.name==="Rainy"
+    ?'linear-gradient(150deg,#a6adb1,#939da1 58%,#849095)':outdoors
     ?'linear-gradient(150deg,#b8ccc0,#b8cbb9 58%,#9aafa0)'
     :'linear-gradient(150deg,#465557,#626e68 58%,#3e4d4e)';
   let renderedRevision=artRevision;
   let drawObjects=makeIsoScene(scenery.getContext("2d"),outdoors);
-  const weather=weatherFor(state.day);
   const reducedMotion=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   let previous;
   let hover;
