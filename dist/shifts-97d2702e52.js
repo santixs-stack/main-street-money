@@ -444,7 +444,7 @@ function drawShiftScene(ctx,id,step){
     const anchor=stations[serviceWork[id]?Math.min(2,step):2];
     const [a,b]=scenePoint(x,y),[c,d]=scenePoint(anchor[1],anchor[2]);
     ctx.save();ctx.translate(a-c-x+anchor[1],b-d-y+anchor[2]);
-    drawResident(ctx,x+49,y-7,"Lee",p.helperReady?Date.now():0,-1);
+    drawResident(ctx,x+49,y-7,"Lee",0,-1);
     ctx.font="bold 13px monospace";ctx.fillStyle="#233d35";ctx.fillText("Lee",x+37,y-standingHeight(y)-16);ctx.restore();
   }
   if(id==="car" && p?.staff==="machine"){

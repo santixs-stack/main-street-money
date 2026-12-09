@@ -100,36 +100,26 @@ const residents = {
   Theo:  ["#6955a4","#443434","#794b38","curls","jacket","he"],
   Fern:  ["#a65145","#775440","#bc8a63","bun","apron","she"]
 };
-// Keep the painted customer sprite intact above the hips. Swing each leg
-// from its own hip, shortening the lifted leg during the passing step.
-function drawBakeryStride(ctx,img,identity,height,step){
-  const w=img.naturalWidth,h=img.naturalHeight;
-  const hip=Math.round(h*.73), split=({maya:14,ada:14,jo:14,kai:14,riley:12,luz:12})[identity]??Math.floor(w/2);
-  const phase=Math.sin(step/105), lift=Math.abs(phase);
-  ctx.save();
-  ctx.scale(height/h,height/h);
-  ctx.translate(-w/2,-h-lift*.6);
-  ctx.imageSmoothingEnabled=false;
-  for(const [left,width,swing] of [[0,split,phase],[split,w-split,-phase]]){
-    ctx.save();
-    ctx.translate(left,hip);
-    ctx.transform(1,0,swing*.44,1-Math.max(0,swing)*.12,0,0);
-    ctx.drawImage(img,left,hip,width,h-hip,0,0,width,h-hip);
-    ctx.restore();
-  }
-  ctx.drawImage(img,0,0,w,hip,0,0,w,hip);
-  ctx.restore();
+function walkFrame(step){
+  return step?[1,0,2,0][Math.floor(step/115)%4]:0;
 }
+// Rows of the walking atlas in artwork order, with the two player stride poses per row.
+const residentWalkRows="maya sam jo ada eli riley noor lee luz inez kai theo fern".split(" ");
 function drawResident(ctx,x,y,name,step,facing,height=insideHome && !extraRoom?78:standingHeight(y)*1.04) {
   const keys=Object.keys(residents);
   const index=Array.from(name).reduce((sum,c)=>sum+c.charCodeAt(0),0)%keys.length;
   const person=residents[name]??residents[keys[index]];
   const identity=(residents[name]?name:keys[index]).toLowerCase();
   ctx.save();ctx.translate(x,y);ctx.scale(facing<0?-1:1,1);
-  const bob=step?Math.abs(Math.sin(step/120))*1.6:0;
-  const walkingSprite=step && jobsite==="cookies" && illustrations.get(identity);
-  if(walkingSprite)drawBakeryStride(ctx,walkingSprite,identity,height,step);
-  const drawn=walkingSprite || stamp(ctx,identity,0,-bob,height*1.2,height);
+  const frame=walkFrame(step),atlas=frame && illustrations.get("resident-strides");
+  const row=residentWalkRows.indexOf(identity);
+  const walking=atlas && row>=0;
+  if(walking){
+    const scale=height/(identity==="fern"?44:48);
+    ctx.imageSmoothingEnabled=false;
+    ctx.drawImage(atlas,(frame-1)*40,row*48,40,48,-20*scale,-48*scale,40*scale,48*scale);
+  }
+  const drawn=walking || stamp(ctx,identity,0,0,height*1.2,height);
   ctx.restore();
   if(drawn || jobsite==="cookies")return;
   ctx.save();ctx.translate(x,y);ctx.scale(height/42,height/42);paintPerson(ctx,0,0,person[0],person[1],step,facing,person);ctx.restore();

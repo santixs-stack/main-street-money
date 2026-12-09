@@ -624,7 +624,7 @@ function drawHandItem(ctx,item,x,y){
   }else stamp(ctx,item,x+1,y+5,12,14);
 }
 function sprite(ctx,x,y,shirt,hair,step,facing,carried){
-  const frame=step?[1,0,2,0][Math.floor(step/115)%4]:0;
+  const frame=walkFrame(step);
   const base=avatar.back?3:0,body=illustrations.get("hero"+(base+frame));
   const height=standingHeight(avatar.y);
   if(!body){ctx.save();ctx.translate(x,y);ctx.scale(height/42,height/42);paintPerson(ctx,0,0,shirt,hair,step,facing);ctx.restore();return;}
