@@ -16,7 +16,8 @@ const whiskGoal=8;
 function nextDoughMound(rolled){
   return doughSections.findIndex((_,index)=>!(rolled & (1<<index)));
 }
-const doughBeatWindow={start:.40,end:.60};
+const doughBeatWindow={start:.32,end:.68};
+const perfectRollWindow={start:.44,end:.56};
 const doughSections=["left","middle","right"];
 let doughSession;
 const ingredientBeat=950;
@@ -129,7 +130,7 @@ function workDough(p,section){
     doughSession.perfects=0;
     byId("dough-feedback").textContent=(phase<doughBeatWindow.start?"A little early.":"A little late.")+" Try the next beat.";return;
   }
-  const perfect=rolling && Math.abs(phase-.5)<=.02;
+  const perfect=rolling && phase>=perfectRollWindow.start && phase<=perfectRollWindow.end;
   if(rolling){
     doughSession.perfects=perfect?(doughSession.perfects??0)+1:0;
     if(perfect){gameSound("cookie-drop");perfectRollNote(doughSession.perfects);}

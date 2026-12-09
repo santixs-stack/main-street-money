@@ -19,8 +19,8 @@ function shapeCookies(){
  for(let n=1;n<=7;n++){clickD({mini:"whisk"});assert.equal(p.whiskStrokes,n);}
  openTown();stationAction({id:"station0"});assert(screen.includes("7 of 8"));
  clickD({mini:"whisk"});assert(screen.includes("dough-board"));
- advanceMs(500);clickD({rollSection:"2"});assert.equal(p.doughHits,0);
- advanceMs(1800);clickD({rollSection:"2"});clickD({rollSection:"1"});assert.equal(p.rolledSections,4);assert.equal(p.doughHits,1);
+ advanceMs(497);clickD({rollSection:"2"});assert.equal(p.doughHits,0);
+ advanceMs(1557);clickD({rollSection:"2"});clickD({rollSection:"1"});assert.equal(p.rolledSections,4);assert.equal(p.doughHits,1);
  assert.equal((employeeSite?load().jobsToday.cookies:load().plans.cookies).doughHits,1);
  openTown();stationAction({id:"station0"});advanceMs(700);
  clickD({rollSection:"2"});assert.equal(p.rolledSections,4);clickD({rollSection:"0"});assert.equal(p.rolledSections,5);advanceMs(1556);clickD({rollSection:"1"});assert.equal(p.rolledSections,7);advanceMs(700);
