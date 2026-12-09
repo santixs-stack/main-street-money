@@ -15,7 +15,7 @@ function requestArt(name){
   requestedArt.add(name);
   const img=new Image();
   img.onload=()=>{illustrations.set(name,img);artRevision++;};
-  img.src=name==='loc-bike'?'scenes/bike-empty.jpg':name.startsWith('loc-')?venueScene(name.slice(4)):name==='apartment'?'sprites/apartment-v1.webp':'sprites/'+name+'-v1.png?v=pixel2';
+  img.src=name==='loc-bike'?'scenes/bike-empty.jpg':name.startsWith('loc-')?venueScene(name.slice(4)):name==='apartment'?'sprites/apartment-v1.webp':'sprites/'+name+'-v1.png?v=palette3';
 }
 for(let i=0;i<6;i++)requestArt('hero'+i);
 requestArt('resident-walk');

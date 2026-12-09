@@ -226,7 +226,7 @@ function npc(title, speaker, line, actions) {
   if(name && document.createElement){
     const portrait=document.createElement("img");
     portrait.className="speaker-portrait";portrait.alt="";
-    portrait.src="sprites/"+name.toLowerCase()+"-v1.png?v=pixel2";
+    portrait.src="sprites/"+name.toLowerCase()+"-v1.png?v=palette3";
     byId("modal-content").prepend(portrait);
   }
   byId("modal").querySelector("button:not(:disabled)")?.focus();
