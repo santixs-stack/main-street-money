@@ -177,7 +177,7 @@ function answerOrder(id){
   if(id==="lemonade" && !pitcherOnTable(p)){announce(lemonadePrepHint());return;}
   const n=p.till?.orders??0,qty=p.till?orderSize(id,p):Math.min(3,dayDemand(id,p.price,false));
   if(!qty || state.work[id]===3){announce("No more calls today.");return;}
-  const who=shoppers[n%shoppers.length];
+  const who=customerLook(id,p,n);
   silencePhone();
   if(p.phoneOrder!==n && (lastCallerPlan!==p || lastCallerOrder!==n)){
     lastCallerPlan=p;lastCallerOrder=n;playFoley("customer-voice");

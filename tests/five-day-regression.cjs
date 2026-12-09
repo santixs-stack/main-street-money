@@ -28,9 +28,10 @@ function shapeCookies(){
  assert.equal((employeeSite?load().jobsToday.cookies:load().plans.cookies).doughHits,1);
  openTown();stationAction({id:"station0"});advanceMs(700);
  clickD({rollSection:"2"});assert.equal(p.rolledSections,4);clickD({rollSection:"0"});assert.equal(p.rolledSections,5);advanceMs(1556);clickD({rollSection:"1"});assert.equal(p.rolledSections,7);advanceMs(700);
- if(p.birthdayOrder){
-   assert(screen.includes("Pick a cookie cutter"));clickD({mini:"roundCutter"});clickD({mini:"workDough"});assert.equal(p.doughHits,2);
-   clickD({mini:"starCutter"});assert.equal(p.cookieShape,"star");advanceMs(700);
+ if(hasCutterOrder(p)){
+   const shape=requestedCookieShape(p);
+   assert(screen.includes("Pick a cookie cutter"));clickD({mini:shape==="star"?"roundCutter":"starCutter"});clickD({mini:"workDough"});assert.equal(p.doughHits,2);
+   clickD({mini:shape+"Cutter"});assert.equal(p.cookieShape,shape);advanceMs(700);
  }
  for(let i=2;i<5;i++){clickD({mini:"workDough"});assert.equal(p.doughHits,i);advanceMs(3100);clickD({mini:"workDough"});assert.equal(p.doughHits,i+1);}
  assert.equal(p.doughHits,5);clickD({mini:"workDough"});assert.equal(p.doughHits,5);
@@ -140,7 +141,8 @@ stationAction({id:"station0"});shapeCookies();stationAction({id:"station1"});adv
 assert.equal(state.jobsToday.cookies.step,0);assert.equal(state.cash,cash);assert(!state.jobsToday.cookies.oven);
 stationAction({id:"station0"});shapeCookies();stationAction({id:"station1"});stepTime();stationAction({id:"station1"});clickD({mini:"pull"});
 stationAction({id:"station2"});assert(state.jobsToday.cookies.trayPlaced);
-for(const qty of [4,1,4]){
+for(const adjustment of [1,-1,0]){
+ const qty=orderSize("cookies",state.jobsToday.cookies)+adjustment;
  stepTime();stationAction({id:"station2"});clickD({cookieBag:"give"});assert.equal(state.cash,cash);
  for(let i=0;i<qty;i++)clickD({cookieBag:"add"});
  state=load();clickD({cookieBag:"give"});
@@ -517,4 +519,19 @@ vm.runInContext(`
 state=newRun();const birthdayBatch={cookieShape:"star",birthdayOrder:true,batch:9,bag:3,till:{orders:0,sold:0,target:9}};
 assert(settleCookieBag(birthdayBatch,3).reaction.includes("remembered the stars"));save();state=load();
 kitchenCupboard();assert(screen.includes("Birthday Stars"));assert(cupboardSpot().length);
+`,env);
+
+vm.runInContext(`
+state=newRun();seedIt(27);
+const seenPeople=new Set(),seenShapes=new Set(),seenSizes=new Set();
+for(let day=1;day<=24;day++){
+  state.day=day;const previous=state.lastBakeryOrder,p={};
+  pickBakeryOrders(p);const o=p.bakeryOrders;
+  assert.equal(new Set(o.people).size,12);assert.notEqual(o.people[0],previous?.who);
+  assert.notEqual(o.occasion,previous?.occasion);assert.equal(o.sizes.slice(0,3).reduce((a,b)=>a+b),9);
+  const snapshot=JSON.stringify(o);pickBakeryOrders(p);assert.equal(JSON.stringify(p.bakeryOrders),snapshot);
+  seenPeople.add(customerLook("cookies",p,0));seenShapes.add(requestedCookieShape(p));seenSizes.add(o.sizes[0]);
+}
+assert(seenPeople.size>=8);assert.equal(seenShapes.size,2);assert.equal(seenSizes.size,3);
+log("Verified 24 bakery shifts with varied shoppers, quantities, cutter orders and stable retries.");
 `,env);

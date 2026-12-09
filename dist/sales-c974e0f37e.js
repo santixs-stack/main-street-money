@@ -1,6 +1,31 @@
 "use strict";
 
 const shoppers=["Maya","Sam","Jo","Ada","Eli","Riley","Noor","Lee"];
+const bakeryShoppers=[...shoppers,"Luz","Inez","Kai","Theo"];
+const bakeryOccasions=["my birthday","our class picnic","the book club","our soccer team","family game night","the garden club"];
+function bakeryShuffle(items){
+  const result=[...items];
+  for(let i=result.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [result[i],result[j]]=[result[j],result[i]];
+  }
+  return result;
+}
+function pickBakeryOrders(p){
+  if(p.bakeryOrders || p.client)return;
+  const people=bakeryShuffle(bakeryShoppers);
+  const previous=state.lastBakeryOrder;
+  if(people[0]===(previous?.who??"Maya"))[people[0],people[1]]=[people[1],people[0]];
+  const occasion=bakeryShuffle(bakeryOccasions.filter(o=>o!==previous?.occasion))[0];
+  const shape=Math.random()<.5?"star":"round";
+  // The first three bags share the nine cookies in a paid shift.
+  const sizes=bakeryShuffle([2,3,4]);
+  for(let i=sizes.length;i<people.length;i++)sizes.push(1+Math.floor(Math.random()*4));
+  p.bakeryOrders={people,occasion,shape,sizes};
+  state.lastBakeryOrder={who:people[0],occasion};
+}
+function requestedCookieShape(p){return p.bakeryOrders?.shape??"star";}
+function hasCutterOrder(p){return !!(p.bakeryOrders || p.birthdayOrder);}
 const dogNames=["Pip","Maple","Bean","Scout"];
 const shirts=["#527f99","#c66652","#748755","#967494","#bc9045","#50887d"];
 const wishes={bike:{name:"Town bike",price:32000},tank:{name:"Bedroom fish tank",price:28000}};
@@ -31,8 +56,9 @@ function settleCookieBag(p,requested){
   t.target=Math.min(t.requestedTarget-t.short,t.sold+cookiesLeft(p));
   delete p.bag;
   let reaction=extra?"“A free cookie! Thanks for the treat!”":missing && !paid?"“My bag is empty! Please take the whole order off my bill.”":missing?"“Oh, I ordered "+requested+" and only got "+paid+". Could you take the missing cookies off my bill?”":"";
-  if(!t.orders && p.birthdayOrder && p.cookieShape==="star" && paid===requested && !extra){
-    reaction="Maya: “You remembered the stars! These are perfect for my birthday.”";
+  const birthday=p.bakeryOrders?p.bakeryOrders.occasion==="my birthday":p.birthdayOrder;
+  if(!t.orders && birthday && p.cookieShape==="star" && paid===requested && !extra){
+    reaction=customerLook("cookies",p,0)+": “You remembered the stars! These are perfect for my birthday.”";
     if(!state.birthdayRecipe){state.birthdayRecipe={day:state.day};reaction+=" Birthday Stars recipe card added to your kitchen cupboard.";}
   }
   return {paid,reaction};
@@ -48,6 +74,7 @@ function beginCustomers(id){
   const plan=state.plans[id];
   if(!plan.till){
     plan.till={sold:0,orders:0,target:dayDemand(id,plan.price,plan.client),arrival:Date.now()};
+    if(id==="cookies" && plan.till.target)pickBakeryOrders(plan);
     if(!plan.till.target && !(id==="cookies" && homeShift(id)))state.work[id]=3;
     save();
   }
@@ -55,6 +82,9 @@ function beginCustomers(id){
 }
 function orderSize(id,plan){
   const t=plan.till;
+  if(id==="cookies" && plan.bakeryOrders){
+    const sizes=plan.bakeryOrders.sizes;return Math.min(sizes[t.orders%sizes.length],t.target-t.sold);
+  }
   const requested=plan.client?t.target:businesses[id].model==="service"?1:[3,2,4,1][t.orders%4];
   return Math.min(requested,t.target-t.sold);
 }
@@ -256,6 +286,7 @@ document.addEventListener("click",e=>{
 });
 
 function customerLook(id, plan, order) {
+  if(id==="cookies" && plan.bakeryOrders){const people=plan.bakeryOrders.people;return people[order%people.length];}
   if (!plan.client) return shoppers[order % shoppers.length];
   return clientFor(id).name;
 }

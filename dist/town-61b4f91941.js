@@ -128,7 +128,7 @@ function stationAction(place) {
   if(place.id==="station2" && doorPickup(id)){announce("Someone is knocking. Walk to the front door to answer.");return;}
   if(place.id==="station2" && waitingAfterSellout(id)){
     if(id==="cookies" && !homeShift(id) && Date.now()<bakeryCounterReady(state.plans[id].till)){announce("Your next customer is walking up.");return;}
-    const shopper=shoppers[state.plans[id].till.orders%shoppers.length];
+    const shopper=customerLook(id,state.plans[id],state.plans[id].till.orders);
     npc(id==="cookies"?"Any cookies left?":"Any lemonade left?",shopper,"Do you have any left for me?",'<button class="primary" id="sold-out-reply">Sorry, we sold out!</button>');return;
   }
   if(step>=3 && state.plans[id].till){shiftSummary(id);return;}

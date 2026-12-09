@@ -94,6 +94,10 @@ const residents = {
   Riley: ["#bc614d","#40312b","#b78463","cap","jacket","they"],
   Noor:  ["#33877d","#423647","#b98061","wrap","scarf","she"],
   Lee:   ["#506d97","#67616a","#cc9974","curls","stripes","he"],
+  Luz:   ["#378da0","#40312b","#b78463","cap","jacket","she"],
+  Inez:  ["#984e8b","#423647","#b98061","wrap","scarf","she"],
+  Kai:   ["#498559","#684835","#e2af86","crop","stripes","they"],
+  Theo:  ["#6955a4","#443434","#794b38","curls","jacket","he"],
   Fern:  ["#a65145","#775440","#bc8a63","bun","apron","she"]
 };
 function drawResident(ctx,x,y,name,step,facing,height=insideHome && !extraRoom?78:standingHeight(y)*1.04) {

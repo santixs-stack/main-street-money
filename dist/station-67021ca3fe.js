@@ -25,10 +25,12 @@ const ingredientBeat=950;
 function cookieArt(p,stage){
   return (p?.cookieShape==="star"?"star-":"bake-")+stage;
 }
-function birthdayCutters(p){
-  const qty=p.till?orderSize("cookies",p):3;
-  npc("Pick a cookie cutter","Maya · Birthday order","Could you bake "+qty+" star-shaped "+(qty===1?"cookie":"cookies")+" for my birthday?",
-    '<div class="birthday-slip" aria-label="'+qty+' birthday stars">'+('<img src="sprites/star-gold-v1.png" alt="">'.repeat(qty))+'</div><button class="secondary cutter-choice" data-mini="roundCutter"><span>○</span>Round cutter</button><button class="secondary cutter-choice" data-mini="starCutter"><span>☆</span>Star cutter</button><p class="bake-status" id="cutter-hint" role="status"></p>');
+function cookieCutters(p){
+  const qty=p.till?orderSize("cookies",p):(p.bakeryOrders?.sizes[0]??3);
+  const shape=requestedCookieShape(p),who=customerLook("cookies",p,0);
+  const occasion=p.bakeryOrders?.occasion??"my birthday";
+  npc("Pick a cookie cutter",who+" · Bakery order","Could you bake "+qty+" "+(shape==="star"?"star-shaped":"round")+" "+(qty===1?"cookie":"cookies")+" for "+occasion+"?",
+    '<div class="birthday-slip" aria-hidden="true">'+('<img src="sprites/'+(shape==="star"?"star":"bake")+'-gold-v1.png" alt="">').repeat(qty)+'</div><button class="secondary cutter-choice" data-mini="roundCutter"><span>○</span>Round cutter</button><button class="secondary cutter-choice" data-mini="starCutter"><span>☆</span>Star cutter</button><p class="bake-status" id="cutter-hint" role="status"></p>');
 }
 const whiskScene=`<svg xmlns="http://www.w3.org/2000/svg" class="whisk-scene" aria-hidden="true" viewBox="0 -20 160 150">
 <defs><linearGradient id="ceramic"><stop stop-color="#437c76"/><stop offset=".32" stop-color="#9dd8c0"/><stop offset=".7" stop-color="#60a69a"/><stop offset="1" stop-color="#316962"/></linearGradient></defs>
@@ -72,7 +74,7 @@ function whiskGame(p){
   paint();
 }
 function doughGame(p){
-  if(p.doughHits===2 && p.birthdayOrder && !p.cookieShape){birthdayCutters(p);return;}
+  if(p.doughHits===2 && hasCutterOrder(p) && !p.cookieShape){cookieCutters(p);return;}
   if(p.mixingSince!=null){
     const elapsed=()=>Math.max(0,Date.now()-p.mixingSince);
     function finishMix(){
@@ -148,7 +150,7 @@ function updateDoughBoard(p){
 }
 function workDough(p,section){
   if(doughSession?.plan!==p || p.doughHits==null || p.doughHits>=5)return;
-  if(p.doughHits===2 && p.birthdayOrder && !p.cookieShape)return;
+  if(p.doughHits===2 && hasCutterOrder(p) && !p.cookieShape)return;
   const rolling=p.doughHits<2;
   if(rolling && (!Number.isInteger(section) || section<0 || section>=3 || (p.rolledSections & (1<<section))))return;
   if(!rolling && section!=null)return;
@@ -184,7 +186,7 @@ function workDough(p,section){
     if(p.doughHits===2){doughSession.start=Date.now();doughSession.lastBeat=-1;}
   }
   save();
-  if(p.doughHits===2 && p.birthdayOrder && !p.cookieShape){birthdayCutters(p);return;}
+  if(p.doughHits===2 && hasCutterOrder(p) && !p.cookieShape){cookieCutters(p);return;}
   updateDoughBoard(p);
   if(perfect)byId("dough-feedback").textContent="Perfect roll! "+byId("dough-feedback").textContent;
 }
@@ -357,14 +359,17 @@ document.addEventListener("click",e=>{
   if(!p || (!employeeSite && p.staff!=="owner"))return;
   const step=employeeSite?p.step:(state.work[id]??0);
   if(id==="cookies" && step===0){
-    if(key==="mixDough" && p.doughHits==null && p.mixingSince==null && p.whiskStrokes==null){p.birthdayOrder=employeeSite || (!p.client && p.till?.target>0);p.mixingSince=Date.now();animateJob(id,0,"work");save();doughGame(p);return;}
+    if(key==="mixDough" && p.doughHits==null && p.mixingSince==null && p.whiskStrokes==null){if(!p.birthdayOrder && (employeeSite || p.till?.target))pickBakeryOrders(p);p.mixingSince=Date.now();animateJob(id,0,"work");save();doughGame(p);return;}
     if(key==="whisk" && whiskSession?.plan===p && p.whiskStrokes!=null){
       btn.dataset.side=btn.dataset.side==="left"?"right":"left";
       gameSound("stir");updateWhisk(whiskSession,true);return;
     }
-    if(p.doughHits===2 && p.birthdayOrder && !p.cookieShape){
-      if(key==="roundCutter"){byId("cutter-hint").textContent="That one makes circles. Look for the five points on Maya’s order.";return;}
-      if(key==="starCutter"){p.cookieShape="star";save();doughGame(p);return;}
+    if(p.doughHits===2 && hasCutterOrder(p) && !p.cookieShape){
+      if(key==="roundCutter" || key==="starCutter"){
+        const shape=requestedCookieShape(p);
+        if(key!==shape+"Cutter"){byId("cutter-hint").textContent="Look for the "+shape+" shape on the order.";return;}
+        p.cookieShape=shape;save();doughGame(p);return;
+      }
     }
     if(key==="takeDoughTray"){takeDoughTray(p);return;}
     if(btn.dataset.rollSection!==undefined){workDough(p,Number(btn.dataset.rollSection));return;}
