@@ -35,7 +35,11 @@ function shapeCookies(){
    assert(screen.includes("Pick a cookie cutter"));clickD({mini:shape==="star"?"roundCutter":"starCutter"});clickD({mini:"workDough"});assert.equal(p.doughHits,2);
    clickD({mini:shape+"Cutter"});assert.equal(p.cookieShape,shape);advanceMs(700);
  }
- for(let i=2;i<5;i++){clickD({mini:"workDough"});assert.equal(p.doughHits,i);advanceMs(3100);clickD({mini:"workDough"});assert.equal(p.doughHits,i+1);}
+ for(let i=2;i<5;i++){
+   advanceMs(stampFillMs+stampTapMs-stampBeatPosition(Date.now()-doughSession.start));clickD({mini:"workDough"});assert.equal(p.doughHits,i);
+   advanceMs(stampFillMs-1);clickD({mini:"workDough"});assert.equal(p.doughHits,i);
+   advanceMs(i===3?stampTapMs:1);clickD({mini:"workDough"});assert.equal(p.doughHits,i+1);
+ }
  assert.equal(p.doughHits,5);clickD({mini:"workDough"});assert.equal(p.doughHits,5);
  clickD({mini:"takeDoughTray"});assert.equal(employeeSite?p.step:state.work.cookies,1);
 }

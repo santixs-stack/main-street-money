@@ -15,7 +15,10 @@ function rollingMarkerPosition(elapsed){
   const sweep=(elapsed/rollingBeatMs)%2;
   return 1-Math.abs(1-sweep);
 }
-const stampFillMs=2100;
+const stampFillMs=2100,stampTapMs=550;
+function stampBeatPosition(elapsed){
+  return elapsed%(stampFillMs+stampTapMs);
+}
 const whiskGreen=76,whiskGain=6,whiskDrainPerMs=.014,whiskHoldMs=2000;
 let whiskSession;
 function nextDoughMound(rolled){
@@ -101,7 +104,7 @@ function doughGame(p){
   const session=doughSession={plan:p,start:Date.now(),lastBeat:-1};
   p.rolledSections??=p.doughHits>=2?7:p.doughHits===1?1:0;
   const portions=doughSections.map((name,i)=>'<button class="dough-portion" data-roll-section="'+i+'" aria-label="Roll the '+name+' portion"><i></i></button>').join("");
-  npc("Roll and cut the dough","Mixing table","Roll when the marker hits green. Tap a mound or press Space for the one under the pin. To stamp, tap the cookie when it fills green.",
+  npc("Roll and cut the dough","Mixing table","Roll when the marker hits green. Tap a mound or press Space for the one under the pin. Tap the full green shape before it empties and the next beat starts.",
     '<div class="dough-board" id="dough-board" tabindex="-1" data-shape="'+(p.cookieShape??"round")+'"><i class="dough-sheet"></i><div class="dough-portions">'+portions+'</div><i class="dough-tool"></i><span class="cut-cookies"></span><button class="dough-action" data-mini="workDough" aria-label="Stamp cookie" hidden></button></div><div class="bake-track beat-track"><i style="left:'+doughBeatWindow.start*100+'%;width:'+Math.round((doughBeatWindow.end-doughBeatWindow.start)*100)+'%"></i><b id="beat-marker"></b></div><span class="bake-status" id="dough-feedback" role="status"></span>');
   const board=byId("dough-board"),marker=byId("beat-marker");
   function paint(){
@@ -112,8 +115,9 @@ function doughGame(p){
       marker.style.left=phase*100+"%";
       board.style.setProperty("--swing",Math.sin(phase*Math.PI*2).toFixed(3));
     }else{
-      board.dataset.stampCue=elapsed>=stampFillMs?"tap":"wait";
-      board.style.setProperty("--cookie-fill",Math.min(100,elapsed/stampFillMs*100)+"%");
+      const phase=stampBeatPosition(elapsed);
+      board.dataset.stampCue=phase>=stampFillMs?"tap":"wait";
+      board.style.setProperty("--cookie-fill",Math.min(100,phase/stampFillMs*100)+"%");
     }
     requestAnimationFrame(paint);
   }
@@ -159,7 +163,7 @@ function workDough(p,section){
   if(rolling && (!Number.isInteger(section) || section<0 || section>=3 || (p.rolledSections & (1<<section))))return;
   if(!rolling && section!=null)return;
   if(!rolling){
-    if(Date.now()-doughSession.start<stampFillMs){
+    if(stampBeatPosition(Date.now()-doughSession.start)<stampFillMs){
       byId("dough-feedback").textContent="Let the color reach the edges.";return;
     }
     p.doughHits++;doughSession.start=Date.now();
