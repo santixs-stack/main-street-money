@@ -481,7 +481,7 @@ function lemonSqueezeTarget(p){
 function lemonSqueezeGame(p){
   const target=lemonSqueezeTarget(p),done=p.lemonPresses??0;
   const art='<span class="citrus-tools"><span class="citrus-press"><img src="sprites/counter-juicer-v1.png" alt=""><i class="lemon-half"></i><i class="citrus-drops"></i></span><span class="citrus-jug"><img src="sprites/lemon-pitcher-empty-v1.png" alt=""><img class="citrus-fill" src="sprites/lemon-pitcher-juice-v1.png" alt=""></span></span>';
-  npc("Juice the lemons","Kitchen counter","Tap the lemon or press Space to squeeze. Each squeeze adds juice to your pitcher.",
+  npc("Juice the lemons",employeeSite?jobs.lemonade.boss:homeShift("lemonade")?"Kitchen counter":"Citrus press","Tap the lemon or press Space to squeeze. Each squeeze adds juice to your pitcher.",
     '<button class="citrus-game" id="lemon-press" data-mini="squeezeLemon" aria-label="Squeeze the lemon" style="--juice:'+done/target*100+'%;--rind:'+(1-(done%4)*.15)+'">'+art+'<span class="citrus-count" id="lemon-count">Lemon half '+(1+Math.floor(done/4))+' of '+target/4+'</span></button>');
   const press=byId("lemon-press");
   press.focus({preventScroll:true});

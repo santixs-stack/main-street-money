@@ -685,3 +685,16 @@ for(const [i,size] of [3,2,4,1].entries()){
 assert(state.jobsToday.lemonade.done);assert.equal(state.cash,startingCash+jobs.lemonade.rate*2);
 log("Four sunny opening-day customers served across reloads and spills, with one wage payout.");
 `,env);
+
+vm.runInContext(`
+for(const id of Object.keys(jobs)){
+ state=newRun();resetAvatar();insideHome=false;
+ visit(venueDoor(id).door);
+ const wage=screen.indexOf('data-job-visit="'+id+'"'),owner=screen.indexOf('data-owner-visit="'+id+'"');
+ assert(wage>=0 && owner>wage,id+" door choices");assert(screen.includes("Start a business"));
+ if(id==="lemonade")assert(screen.includes("sunny day"));
+ clickD({jobVisit:id});assert(employeeSite && jobsite===id);
+ resetAvatar();insideHome=false;visit(venueDoor(id).door);clickD({ownerVisit:id});assert(!employeeSite && jobsite===id);
+}
+log("All twelve business entrances offer wages first and ownership second.");
+`,env);

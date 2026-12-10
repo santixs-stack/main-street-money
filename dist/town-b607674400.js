@@ -275,6 +275,15 @@ function workDialogue(id) {
   enterJob(id);
 }
 
+function businessEntrance(id){
+  const paid=state.jobsToday?.[id],owned=state.opened[id] || state.licenses?.[id] || state.plans[id];
+  const wages=paid && !paid.done?"Resume paid shift":"Work for wages · "+money(jobRate(id))+"/hour";
+  const ownerAction=state.plans[id]?"Return to your business":owned?"Manage your business":"Start a business";
+  const line=id==="lemonade"?(state.day===1?"It’s a sunny day! I could use a hand squeezing lemons and pouring drinks at the picnic table.":"Could you help me squeeze lemons and serve the folks at the picnic table?"):
+    id==="cookies"?"I could use a hand baking cookies for today’s customers.":"You can take a paid shift here or run your own business.";
+  npc(venues[id].name,jobs[id].boss,line,
+    '<button class="primary" data-job-visit="'+id+'">'+wages+'</button><button class="secondary" data-owner-visit="'+id+'">'+ownerAction+'</button>');
+}
 function visit(place) {
   if(inApartment() && place.id==="cupboard"){kitchenCupboard();return;}
   if(inApartment() && kitchenTools[jobsite] && place.id==="station0" && state.work[jobsite]===3 && !waitingAfterSellout(jobsite)){kitchenCupboard();return;}
@@ -304,14 +313,14 @@ function visit(place) {
   if(jobsite){stationAction(place);return;}
   if(civicRoom){visitCivic(place);return;}
   if(place.direction){crossStreet(place.direction);return;}
-  if(place.venue){enterJob(place.venue,!!state.jobsToday?.[place.venue] && !state.jobsToday[place.venue].done);return;}
+  if(place.venue){businessEntrance(place.venue);return;}
   if(civicNames[place.id]){openCivic(place.id);return;}
   if (place.id === "house") {
     resetAvatar();openTown();
   } else if (place.id === "bakery") {
-    enterJob("cookies",tier("cookies")===1);if(employeeSite)jobOffer("cookies");
+    businessEntrance("cookies");
   } else if (place.id === "stand") {
-    enterJob("lemonade");
+    businessEntrance("lemonade");
   }
 }
 function civicAction(id){
@@ -348,7 +357,13 @@ function recordTownAction(label, amount) {
 document.addEventListener("click", event => {
   const button = event.target.closest("button");
   if (!button || button.disabled) return;
-  if(button.dataset.venue){const id=button.dataset.venue;enterJob(id,id==="cookies" && tier(id)===1 && !state.plans.cookies);if(employeeSite)jobOffer(id);return;}
+  if(button.dataset.venue){businessEntrance(button.dataset.venue);return;}
+  if(button.dataset.ownerVisit){
+    const id=button.dataset.ownerVisit;
+    enterJob(id);
+    if(jobsite===id && !state.plans[id])quickOffer(id);
+    return;
+  }
   if(button.id==="get-food" && insideHome && !state.foodToday){gameSound("fridge-close");state.foodToday="ingredients";save();openTown();announce(mealMessage());return;}
   if(button.id==="receive-lunch" && insideHome && state.foodToday==="ordered" && state.courierInside){
     delete state.courierInside;finishLunch("delivered");return;

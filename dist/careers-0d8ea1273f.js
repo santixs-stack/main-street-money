@@ -13,7 +13,7 @@ const tradeSkills={cookies:"baking",web:"web",car:"tools",design:"design",device
 const jobs={
   cookies:{title:"Bakery helper",employer:"Fern & Flour Bakery",boss:"Fern",skill:"baking",rate:1500,steps:["Mix Fern’s dough at the mixing table.","Load the tray into the oven.","Take the baked tray to the customer counter."]},
   bike:{title:"Bike wash helper",employer:"Trailhead Cycle Wash",boss:"Trailhead crew",skill:"tools",rate:1400,steps:["Fill the bucket at the pump.","Soap and rinse the bike at the stand.","Return the clean bike at rider pickup."]},
-  lemonade:{title:"Lemonade cart helper",rate:1400,steps:["Squeeze lemons at the citrus press.","Add ice to the pitcher at the cart.","Carry the iced pitcher to the picnic table."]},
+  lemonade:{title:"Lemonade cart helper",boss:"Noor · Sunbeam Lemon Cart",rate:1400,steps:["Squeeze the lemons for Noor’s pitcher at the citrus press.","Add ice to the pitcher at the cart.","Carry the iced pitcher to the picnic table."]},
   dogs:{title:"Dog walker",rate:1500},
   crafts:{title:"Bracelet maker",rate:1400},
   plants:{title:"Greenhouse assistant",rate:1500},
@@ -227,11 +227,11 @@ document.addEventListener("click",e=>{
   const remote=b.dataset.deskWork;
   if(insideHome && ["web","design"].includes(remote) && state.plans[remote]?.staff==="owner" && (state.work[remote]??0)<3){enterJob(remote,false,true);stationAction({id:"station"+(state.work[remote]??0)});return;}
   if(b.id==="find-jobs"){byId("paper-jobs")?.focus();return;}
-  if(b.dataset.jobVisit && jobs[b.dataset.jobVisit] && tier(b.dataset.jobVisit)===1){enterJob(b.dataset.jobVisit,true);jobOffer(jobsite);return;}
+  if(b.dataset.jobVisit && jobs[b.dataset.jobVisit]){enterJob(b.dataset.jobVisit,true);jobOffer(jobsite);return;}
   if(b.id==="job-study" && employeeSite){resetAvatar();studyMenu();return;}
   if(b.id==="career-home" || b.dataset.career==="planner"){walkToComputer();return;}
   if(b.dataset.career==="paper"){newspaperWindow();return;}
-  if(!insideHome && b.id==="take-job" && employeeSite && jobs[jobsite] && tier(jobsite)===1 && qualifiedForJob(jobsite) && !state.jobsToday?.[jobsite] && !ownerBusy()){
+  if(!insideHome && b.id==="take-job" && employeeSite && jobs[jobsite] && qualifiedForJob(jobsite) && !state.jobsToday?.[jobsite] && !ownerBusy()){
     (state.jobsToday??={})[jobsite]={step:0,hourlyRate:jobRate(jobsite),...(!["cookies","bike"].includes(jobsite)?{batch:6,till:{orders:0,sold:0,target:3,arrival:0}}:{})};
     if(jobsite==="lemonade")prepareFirstLemonadeShift(state);
     save();openTown();announce(jobs[jobsite].steps[0]);return;

@@ -183,7 +183,10 @@ function picnicArrival(t){
   return t.last?Math.max(t.arrival,t.last.time+picnicWalkMs):t.arrival;
 }
 function picnicHint(p){
-  return Date.now()<picnicArrival(p.till)+picnicWalkMs?"A customer is walking to the picnic table.":"Tap the picnic table to pour the order.";
+  const who=customerLook("lemonade",p,p.till.orders),cups=orderSize("lemonade",p);
+  if(p.till.last && Date.now()<p.till.last.time+picnicWalkMs)return "Order served! "+who+" is next.";
+  if(Date.now()<picnicArrival(p.till)+picnicWalkMs)return who+" is walking to the picnic table.";
+  return "Pour "+cups+(cups===1?" cup":" cups")+" for "+who+" at the picnic table.";
 }
 function drawPicnicCustomer(ctx,p,step,view){
   if(!p?.till || !pitcherOnTable(p))return;
