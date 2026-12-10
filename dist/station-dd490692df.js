@@ -471,6 +471,33 @@ function phoneTest(p){
   ];
   npc("Test the booking button",clientFor("web").name,views[phase][0],stationView("web","phone")+views[phase][1]);
 }
+function lemonSqueezeTarget(p){
+  return 4*Math.min(5,Math.max(2,Math.ceil(p.batch/3)));
+}
+function lemonSqueezeGame(p){
+  const target=lemonSqueezeTarget(p),done=p.lemonPresses??0;
+  const art='<span class="citrus-tools"><span class="citrus-press"><img src="sprites/counter-juicer-v1.png" alt=""><i class="lemon-half"></i><i class="citrus-drops"></i></span><span class="citrus-jug"><img src="sprites/lemon-pitcher-empty-v1.png" alt=""><img class="citrus-fill" src="sprites/lemon-pitcher-juice-v1.png" alt=""></span></span>';
+  npc("Juice the lemons","Kitchen counter","Tap the lemon or press Space to squeeze. Each squeeze adds juice to your pitcher.",
+    '<button class="citrus-game" id="lemon-press" data-mini="squeezeLemon" aria-label="Squeeze the lemon" style="--juice:'+done/target*100+'%;--rind:'+(1-(done%4)*.15)+'">'+art+'<span class="citrus-count" id="lemon-count">Lemon half '+(1+Math.floor(done/4))+' of '+target/4+'</span></button>');
+  const press=byId("lemon-press");
+  press.focus({preventScroll:true});
+  press.onkeydown=e=>{if(e.repeat && (e.code==="Space" || e.key==="Enter"))e.preventDefault();};
+}
+function squeezeLemon(p){
+  const target=lemonSqueezeTarget(p);
+  p.lemonPresses=(p.lemonPresses??0)+1;
+  if(p.lemonPresses>=target){
+    delete p.lemonPresses;advanceTask("lemonade",0);
+    announce("Pitcher juiced! Take it to the fridge for ice.");return;
+  }
+  save();
+  const press=byId("lemon-press");
+  if(!press.isConnected)return;
+  press.style.setProperty("--juice",p.lemonPresses/target*100+"%");
+  press.style.setProperty("--rind",1-(p.lemonPresses%4)*.15);
+  byId("lemon-count").textContent="Lemon half "+(1+Math.floor(p.lemonPresses/4))+" of "+target/4;
+  press.dataset.pulse=p.lemonPresses%2;
+}
 function pourGame(p){
   const qty=orderSize("lemonade",p);
   npc("Pour the order",customerLook("lemonade",p,p.till.orders),"Hold to pour. Release at the line. You can top up a short pour. Cups filled: "+(p.cups??0)+" of "+qty+".",
@@ -504,6 +531,9 @@ document.addEventListener("click",e=>{
   const key=btn.dataset.mini,id=jobsite,p=employeeSite?state.jobsToday?.[id]:state.plans[id];
   if(!p || (!employeeSite && p.staff!=="owner"))return;
   const step=employeeSite?p.step:(state.work[id]??0);
+  if(key==="squeezeLemon" && id==="lemonade" && step===0 && homeShift(id) && p.batch && p.till){
+    squeezeLemon(p);return;
+  }
   if(id==="cookies" && step===0){
     if(key==="mixDough" && p.doughHits==null && p.mixingSince==null && p.whiskStrokes==null){if(!p.birthdayOrder && (employeeSite || p.till?.target))pickBakeryOrders(p);p.mixingSince=Date.now();animateJob(id,0,"work");save();doughGame(p);return;}
     if(key==="whisk" && whiskSession?.plan===p && p.whiskStrokes!=null){

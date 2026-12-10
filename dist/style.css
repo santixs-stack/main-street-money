@@ -591,3 +591,16 @@ img.speaker-portrait{object-fit:cover;object-position:center 12%}
   .squirrel-bound{animation:none}
 }
 @keyframes squirrel-appear{from{opacity:0}to{opacity:1}}
+#modal .citrus-game{display:grid;width:100%;justify-items:center;gap:5px;padding:8px;border:3px solid #71503c;background:linear-gradient(#eee1c1 0 61%,#c39970 61% 64%,#deb78c 64%);touch-action:manipulation;color:#44352b}
+.citrus-tools{height:clamp(70px,19vh,125px);display:flex;align-items:end;gap:20px;padding-top:10px}
+.citrus-tools img{display:block;height:100%;width:auto;image-rendering:pixelated}
+.citrus-press,.citrus-jug{display:block;position:relative;height:100%}
+.citrus-jug{height:90%}
+.citrus-jug .citrus-fill{position:absolute;inset:0;clip-path:inset(calc(100% - var(--juice)) 0 0);transition:clip-path .15s}
+.lemon-half{position:absolute;left:28%;top:-8%;width:48%;height:27%;border:2px solid #9b702e;border-radius:65% 65% 20% 20%;background:radial-gradient(at 30% 24%,#fff3aa,#f6d04e 60%,#dba135);box-shadow:inset 0 -3px #ffe998;transform:scaleY(var(--rind));transform-origin:bottom}
+.citrus-count{background:#fff1cf;border-radius:4px;padding:2px 7px;font-weight:bold}
+.citrus-drops{position:absolute;left:63%;top:17%;width:4px;height:5px;background:#ffe983;box-shadow:5px 3px #eac345,-19px 2px #ffe37e;opacity:0}
+.citrus-game[data-pulse="0"] .citrus-drops{animation:citrus-drop-a .3s ease-out}
+.citrus-game[data-pulse="1"] .citrus-drops{animation:citrus-drop-b .3s ease-out}
+@keyframes citrus-drop-a{from{opacity:1;transform:translateY(-4px)}to{opacity:0;transform:translateY(7px)}}
+@keyframes citrus-drop-b{from{opacity:1;transform:translateY(-4px)}to{opacity:0;transform:translateY(7px)}}

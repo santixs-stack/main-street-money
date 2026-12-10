@@ -133,7 +133,7 @@ function pitcherOnTable(p){
 }
 function lemonadePrepHint(){
   const step=state.work.lemonade??0;
-  if(step===0)return "Choose a batch at the lemon squeezer beside the stove.";
+  if(step===0)return state.plans.lemonade?.batch?"Finish juicing the lemons beside the stove.":"Choose a batch at the lemon squeezer beside the stove.";
   if(step===1)return "Take ice from the fridge for your pitcher.";
   return "Set the iced pitcher on the pickup table.";
 }
@@ -213,7 +213,7 @@ document.addEventListener("click",e=>{
     const tool=counterTool();if(!tool)return;
     const p=state.plans[tool];
     if(p?.staff==="owner" && (state.work[tool]!==3 || waitingAfterSellout(tool)))return;
-    gameSound("cupboard");state.counterTool=null;if(jobsite===tool)jobsite=null;save();openTown();kitchenCupboard();return;
+    gameSound("cupboard");state.counterTool=null;if(jobsite===tool)jobsite=null;save();openTown();return;
   }
   if(inApartment() && b.id.startsWith("equip-") && !counterTool() && ownsKitchenTool(id)){
     state.counterTool=id;save();openTown();homeBusiness(id);return;

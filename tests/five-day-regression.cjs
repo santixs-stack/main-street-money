@@ -70,6 +70,9 @@ function playShift(id,client=false){
   }
   if(id==="web" && p.siteStage===2 && step===2)for(const key of ["tryLink","fixLink","retest","confirmTest"])clickD({mini:key});
   if(!p.till){clickD({stockSize:id==="cookies"?"22":"30"});continue;}
+  if(id==="lemonade" && homeShift(id) && step===0){
+    for(let i=0;i<lemonSqueezeTarget(p);i++)clickD({mini:"squeezeLemon"});
+  }
   if(id==="cookies" && step===0 && (state.work.cookies??0)===0)shapeCookies();
   if(id==="cookies" && step===2 && p.trayPlaced && p.till.sold<p.till.target){
     for(let i=0;i<orderSize(id,p);i++)clickD({cookieBag:"add"});
@@ -111,9 +114,9 @@ for(const [i,path] of [["food",["dogs","cookies","lemonade","cookies","lemonade"
   if(d>1){clickD({},"get-food");homeVisit({id:"stove"});assert.equal(ownerLimit(),1);}
   if(name==="investor" && d===1){order("PIX",1,2);byId("bank-amount").value="100.00";clickD({bank:"deposit"});assert.equal(state.savings,10000);}
   if(name==="investor" && d===3)order("PIX",-1,1);
-  if(kitchenTools[id] && kitchenConflict(id)){visit({id:"cupboard"});clickD({},"stow-tool");clickD({},"equip-"+id);}
+  if(kitchenTools[id] && kitchenConflict(id)){visit({id:"cupboard"});clickD({},"stow-tool");assert(!byId("modal").open);visit({id:"cupboard"});clickD({},"equip-"+id);}
   playShift(id,id==="web");
-  if(kitchenTools[id]){visit({id:"cupboard"});clickD({},"stow-tool");assert.equal(counterTool(),null);state=load();assert.equal(counterTool(),null);}
+  if(kitchenTools[id]){visit({id:"cupboard"});clickD({},"stow-tool");assert.equal(counterTool(),null);assert(!byId("modal").open);state=load();assert.equal(counterTool(),null);}
   clickD({},"town-bed");assert.equal(state.day,d+1);const e=state.log[0];rows.push({day:d,shop:id,sales:e.businesses[0].sales,profit:e.businesses[0].profit,cash:e.cash,worth:e.worth,questions:(e.review?.length??0)+(receiptQuestion(e)?1:0),bill:e.home.surprise?.cost??0});
   const finance=dailyFinance(e);assert.equal(finance.sales-finance.costs,finance.profit);assert.equal(finance.startup+finance.daily+finance.unspecified,finance.costs);
   const learning=nightlyLearning(e),main=learning.split('<details class="extra-learning">')[0];
@@ -236,7 +239,10 @@ for(const id of ["crafts","car","cookies","lemonade"]){
  stationAction({id:"station0"});
  if(id==="car"){for(const i of [2,0,1])clickD({mud:String(i)});assert.equal(state.work.car,1);continue;}
  if(homeShift(id)){answerOrder(id);clickD({takeOrder:id});stationAction({id:"station0"});}
- clickD({stockSize:"6"});if(id==="cookies")shapeCookies();stationAction({id:"station1"});
+ clickD({stockSize:"6"});
+ if(id==="cookies")shapeCookies();
+ if(id==="lemonade")for(let n=0;n<8;n++)clickD({mini:"squeezeLemon"});
+ stationAction({id:"station1"});
  if(id==="crafts"){
    clickD({mini:"bead0"});clickD({mini:"tie"});assert.equal(state.work.crafts,1);
    clickD({mini:"undo"});for(const i of braceletPattern(p))clickD({mini:"bead"+i});
@@ -374,12 +380,18 @@ vm.runInContext(`
 for(const id of ["lemonade","crafts"]){
  state=newRun();resetAvatar();state.cash=100000;state.foodToday="cooked";
  state.opened={cookies:true,[id]:true};state.licenses={[id]:true,cookies:true};
- if(id==="lemonade"){visit({id:"cupboard"});clickD({},"stow-tool");clickD({},"equip-lemonade");}
+ if(id==="lemonade"){visit({id:"cupboard"});clickD({},"stow-tool");assert(!byId("modal").open);visit({id:"cupboard"});clickD({},"equip-lemonade");}
  visit(installedGear().find(p=>p.id==="gear-"+id));
  assert.equal(selected,id);assert(screen.includes('data-book="'+id+'"'));
  clickD({book:id,atEquipment:"true"});assert.equal(jobsite,id);
  assert.equal(insideHome,true);assert(state.plans[id]);assert(!state.plans.cookies);
- if(id==="lemonade"){assert(screen.includes("Squeeze a batch"));clickD({stockSize:"6"});}
+ if(id==="lemonade"){assert(screen.includes("Squeeze a batch"));clickD({stockSize:"6"});
+   assert(screen.includes("Juice the lemons"));clickD({mini:"squeezeLemon"});
+   assert.equal(load().plans.lemonade.lemonPresses,1);
+   const paid=state.cash;stationAction({id:"station0"});assert.equal(state.cash,paid);
+   for(let i=1;i<8;i++)clickD({mini:"squeezeLemon"});
+   assert.equal(state.work.lemonade,1);assert.equal(paid,state.cash);
+ }
  const cashBefore=state.cash;resetAvatar();visit(installedGear().find(p=>p.id==="gear-"+id));
  assert.equal(jobsite,id);assert.equal(state.cash,cashBefore);
  assert.equal(places().some(p=>p.id==="gear-cookies"),id==="crafts");

@@ -310,7 +310,9 @@ function handleWorkStation(id,step){
   const t=beginCustomers(id);
   if(step===0 && b.model!=="service")buySupplies(id,p);
   save();
-  if(step===0 && id==="lemonade" && homeShift(id))p.pitcherPlaced=false;
+  if(step===0 && id==="lemonade" && homeShift(id)){
+    p.pitcherPlaced=false;lemonSqueezeGame(p);return;
+  }
   if(!t.target && !(["cookies","lemonade"].includes(id) && homeShift(id))){render();shiftSummary(id);return;}
   if(id==="web" || serviceWork[id] || workOrders[id]){render();taskWindow(id,step);return;}
   if(step===0 && id==="cookies"){doughGame(p);return;}
