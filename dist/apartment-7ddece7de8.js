@@ -144,9 +144,9 @@ function paintNightWindow(ctx){
 }
 // Coordinates follow the edges of the furnishings in the apartment illustration.
 const apartmentTouches=[
-  {kind:"switch",corners:[[166,166],[188,165],[188,191],[166,198]]},
+  {kind:"switch",corners:[[150,165],[170,165],[170,195],[150,195]]},
   {kind:"painting",corners:[[728,98],[771,114],[771,161],[728,145]]},
-  {kind:"mat",corners:[[56,299],[123,276],[159,293],[91,318]]},
+  {kind:"mat",corners:[[50,297],[117,278],[177,325],[105,347]]},
   {kind:"plant",corners:[[505,85],[556,85],[558,169],[510,172]]},
   {kind:"window",corners:[[554,14],[690,63],[690,181],[554,147]]},
   {kind:"towel",corners:[[317,161],[339,157],[341,185],[318,191]]},
@@ -181,34 +181,48 @@ function touchApartment(x,y,place){
     curtainSlide={at:now,from,target:Number(state.curtainsClosed)};save();
   }
   if(item.kind==="switch"){state.roomLightsOff=!state.roomLightsOff;save();}
-  if(item.kind==="plant"){state.apartmentBloom=true;save();}
+  if(item.kind==="plant"){
+    const prior=Number.isInteger(state.flowerVariety)?state.flowerVariety:-1;
+    state.flowerVariety=(prior+1+Math.floor(Math.random()*(prior<0?3:2)))%3;
+    state.apartmentBloom=true;save();
+  }
   return !(item.kind==="cupboard" && place?.id==="cupboard" || item.kind==="painting" && place?.id==="wish");
+}
+function paintedPanel(ctx,room,corners){
+  ctx.save();ctx.beginPath();
+  corners.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));
+  ctx.closePath();ctx.clip();ctx.drawImage(room,0,0,832,384);ctx.restore();
 }
 function drawApartmentTouches(ctx,room,clock){
   const now=performance.now();
   const closed=clock?curtainAmount(now):Number(!!state.curtainsClosed);
-  // Extend painted folds along the sloping curtain rod, keeping their texture.
-  for(let i=0;i<Math.ceil(40*closed);i++){
-    for(const [x,source,offset] of [[583+i,572+i%10,i+11],[660-i,666+(9-i%10),-i-11]]){
-      const top=source<600?22:58;
-      const h=source<600?126:114;
-      ctx.drawImage(room,source*room.width/832,top*room.height/384,room.width/832,h*room.height/384,x,top+offset*.38,1,h);
+  // Unfold each existing curtain along its own rod. Keep its painted hem and shading.
+  if(closed>0){
+    for(const [edge,width,panel] of [[556,26,[[556,19],[583,25],[583,153],[555,144]]],[688,27,[[662,54],[688,64],[688,178],[660,170]]]]){
+      const stretch=closed*40/width;
+      ctx.save();ctx.translate(edge,0);ctx.transform(1+stretch,.38*stretch,0,1,0,0);ctx.translate(-edge,0);
+      paintedPanel(ctx,room,panel);ctx.restore();
     }
   }
-  ctx.save();ctx.transform(1,-.34,.82,.47,56,299);
-  ctx.fillStyle="#655045";ctx.fillRect(0,0,67,40);
-  ctx.fillStyle="#b99c76";ctx.fillRect(1,1,65,37);
-  for(let x=2;x<65;x+=3){ctx.fillStyle=x%2?"#cbae86":"#ac8b69";ctx.fillRect(x,2,1,34);}
-  ctx.strokeStyle="#735d50";ctx.lineWidth=1.5;ctx.strokeRect(4,4,59,29);
-  ctx.fillStyle="#655449";ctx.font="bold 9px Georgia";ctx.textAlign="center";ctx.fillText("WELCOME",33,23);
-  ctx.restore();
-  if(state.roomLightsOff){ctx.fillStyle="#796c62";ctx.fillRect(177,178,3,5);ctx.fillStyle="#eee1ca";ctx.fillRect(177,181,3,3);}
-  const plantAge=now-(touchTimes.get(apartmentTouches.find(item=>item.kind==="plant"))??-Infinity);
-  if(state.apartmentBloom && (!clock || plantAge>410)){
-    const scale=clock?Math.min(1,(plantAge-410)/320):1;
-    ctx.save();ctx.translate(539,98);ctx.scale(scale,scale);
-    for(const [x,y] of [[0,-3],[3,-1],[2,2],[-2,2],[-3,-1]])artOval(ctx,x,y,2.7,2.6,"#b94444");
-    artOval(ctx,-.6,-.6,1.7,1.5,"#ffd171");ctx.restore();
+  if(state.roomLightsOff){ctx.fillStyle="#a5907e";ctx.fillRect(159,178,2,5);ctx.fillStyle="#efddc6";ctx.fillRect(159,181,2,2);}
+  if(state.apartmentBloom){
+    const plant=apartmentTouches.find(item=>item.kind==="plant");
+    const growth=clock?Math.min(1,(now-(touchTimes.get(plant)??-Infinity))/710):1;
+    const variety=state.flowerVariety??0;
+    const [x,y,shadow,petal,light]=[
+      [535,100,"#743e42","#c66d61","#e99c87"],
+      [522,115,"#775763","#b487a1","#dbc2cc"],
+      [544,115,"#986c43","#daad62","#eed399"]
+    ][variety];
+    ctx.save();ctx.translate(x,y);
+    ctx.strokeStyle="#50613a";ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(0,0);ctx.quadraticCurveTo(-1,-3*growth,1,-6*growth);ctx.stroke();
+    ctx.translate(1,-6*growth);ctx.scale(growth,growth);
+    const petals=variety===1?4:variety===2?6:5;
+    for(let i=0;i<petals;i++){
+      ctx.save();ctx.rotate(i*2*Math.PI/petals+.2);
+      artOval(ctx,0,-1.9,1.85,2.6,shadow);artOval(ctx,-.2,-2.35,1.4,1.9,petal);artOval(ctx,-.65,-3,.6,.8,light);ctx.restore();
+    }
+    artOval(ctx,0,0,1.15,1,"#c18d4e");ctx.restore();
   }
   for(const [item,at] of touchTimes){
     const t=(now-at)/1100;
@@ -216,36 +230,34 @@ function drawApartmentTouches(ctx,room,clock){
     if(item.kind==="window" || item.kind==="switch")continue;
     if(item.kind==="mat"){
       const lift=clock?Math.sin(Math.PI*t):.65;
-      artPoly(ctx,[[56,299],[68,295],[65,304]],"#715744");
-      artPoly(ctx,[[56,299-5*lift],[68,295],[65,304]],"#ccad82");
-      const x=61-12*lift,y=300+3*lift;
-      artOval(ctx,x,y,2.6,1.9,"#a23c35");artOval(ctx,x-2,y+.1,1,1.2,"#493634");ctx.fillStyle="#493634";ctx.fillRect(x,y-1,1,1);continue;
+      const corner=[[50,297],[66,292],[60,308]];
+      ctx.save();ctx.beginPath();corner.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.clip();
+      ctx.drawImage(room,-8,-15,832,384);ctx.restore();
+      ctx.save();ctx.translate(66,292);ctx.transform(1,.27*lift,0,1-.22*lift,0,0);ctx.translate(-66,-292);paintedPanel(ctx,room,corner);ctx.restore();
+      const x=55-8*lift,y=299+2*lift;
+      artOval(ctx,x,y+1,2.3,.85,"#98785e");artOval(ctx,x,y,1.9,1.4,"#7e483c");artOval(ctx,x-.3,y-.3,1.35,.95,"#be6550");ctx.fillStyle="#4c4239";ctx.fillRect(x-2,y,1,1);continue;
     }
     if(item.kind==="painting"){
       ctx.save();ctx.transform(1,.38,0,1,732,103);ctx.beginPath();ctx.rect(0,0,33,34);ctx.clip();
       const flight=clock?t:.5;ctx.translate(-6+46*flight,15-6*Math.sin(Math.PI*flight));
       artPoly(ctx,[[-4,-1],[4,-3],[-1,3],[-1,0]],"#fff4d6");artPoly(ctx,[[-1,0],[4,-3],[0,1]],"#6d7d82");ctx.restore();continue;
     }
-    if(item.kind==="plant"){
-      if(!clock)continue;
-      for(let i=0;i<7;i++){
-        const f=t*2.2-i*.095;
-        if(f>=0 && f<1)artOval(ctx,514+16*f+i%3,79+27*f*f,1.1,2.2,"#83cfde");
-      }
-      if(t>.53){ctx.save();ctx.globalAlpha=Math.sin(Math.PI*(t-.53)/.47);
-        for(const [x,y] of [[548,88],[524,103]])artPoly(ctx,[[x,y-4],[x+1,y-1],[x+4,y],[x+1,y+1],[x,y+4],[x-1,y+1],[x-4,y],[x-1,y-1]],"#fff3b9");
-        ctx.restore();}
-      continue;
+    if(item.kind==="plant")continue;
+    const a=clock?Math.sin(Math.PI*t)**2:.55;
+    const corners=item.corners,[[x,y],[right,top]]=corners;
+    if(item.kind==="towel"){
+      // The hem swings from the handle. Fill the exposed sliver with the adjacent oven glass.
+      ctx.save();ctx.beginPath();corners.forEach(([u,v],i)=>i?ctx.lineTo(u,v):ctx.moveTo(u,v));ctx.closePath();ctx.clip();
+      ctx.drawImage(room,0,9,832,384);ctx.restore();
+    }else{
+      const inside=ctx.createLinearGradient(x,y,right,top+12);
+      inside.addColorStop(0,"#52473d");inside.addColorStop(1,item.kind==="cupboard"?"#a78b6d":"#82745d");artPoly(ctx,corners,inside);
     }
-    const a=clock?Math.min(1,Math.sin(Math.PI*t)*1.65):.55;
-    const corners=item.corners,[[x,y]]=corners;
-    artPoly(ctx,corners,item.kind==="towel"?"#534341":"#51473c");
     ctx.save();ctx.translate(x,y);
-    if(item.kind==="drawer")ctx.translate(6*a,5*a);
-    else if(item.kind==="towel")ctx.transform(1,0,.20*Math.sin(t*Math.PI*3)*a,1-.12*a,0,0);
-    else ctx.transform(1-.48*a,.12*a,0,1,0,0);
-    ctx.translate(-x,-y);ctx.beginPath();
-    corners.forEach(([u,v],i)=>i?ctx.lineTo(u,v):ctx.moveTo(u,v));ctx.closePath();ctx.clip();ctx.drawImage(room,0,0,832,384);ctx.restore();
+    if(item.kind==="drawer")ctx.translate(3*a,3*a);
+    else if(item.kind==="towel")ctx.transform(1,0,.11*Math.sin(t*Math.PI*3)*a,1-.045*a,0,0);
+    else ctx.transform(1-.25*a,.09*a,0,1,0,0);
+    ctx.translate(-x,-y);paintedPanel(ctx,room,corners);ctx.restore();
   }
 }
 function apartmentScene(ctx){
