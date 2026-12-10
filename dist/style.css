@@ -576,9 +576,9 @@ img.speaker-portrait{object-fit:cover;object-position:center 12%}
 .recall-label{top:4%;padding:2px 8px;background:#fff0d8;border-radius:4px;font-weight:bold}
 .recall-track{top:21%;width:38%;height:12px;background:#5b5143;border:2px solid #463c31;border-radius:6px;overflow:hidden}
 .recall-track i{display:block;height:100%;background:#83c890;width:0}
-.park-squirrel path:first-child{transform-box:fill-box;transform-origin:bottom;animation:squirrel-twitch .65s ease-in-out infinite alternate}
-@keyframes squirrel-twitch{to{transform:skewX(-7deg)}}
-@media(prefers-reduced-motion:reduce){.park-squirrel path:first-child,.is-pouring .impact-rings ellipse,.is-pouring .water-ribbon path+path{animation:none}}
+.park-squirrel image{image-rendering:pixelated}.squirrel-tail{transform-box:fill-box;transform-origin:65% 83%;animation:squirrel-twitch .65s ease-in-out infinite alternate}
+@keyframes squirrel-twitch{to{transform:rotate(-5deg)}}
+@media(prefers-reduced-motion:reduce){.squirrel-tail,.is-pouring .impact-rings ellipse,.is-pouring .water-ribbon path+path{animation:none}}
 
 .squirrel-arrival{animation:squirrel-enter 1s ease-out both}
 .squirrel-bound{animation:squirrel-bound .25s ease-in-out 4}
