@@ -152,12 +152,12 @@ const apartmentTouches=[
   {kind:"towel",corners:[[317,161],[339,157],[341,185],[318,191]]},
   {kind:"drawer",corners:[[245,165],[290,156],[290,177],[245,186]]},
   {kind:"drawer",corners:[[357,142],[400,134],[400,153],[357,162]]},
-  {kind:"cabinet",corners:[[245,186],[290,177],[290,215],[245,225]]},
-  {kind:"cabinet",corners:[[357,162],[400,153],[400,190],[357,199]]},
-  {kind:"cabinet",corners:[[401,135],[437,128],[437,182],[401,190]]},
-  {kind:"cupboard",corners:[[281,42],[328,33],[328,82],[281,91]]},
-  {kind:"cupboard",corners:[[332,33],[375,25],[375,74],[332,82]]},
-  {kind:"cupboard",corners:[[378,25],[421,16],[421,68],[378,75]]}
+  {kind:"cabinet",hinge:"left",corners:[[245,186],[290,177],[290,215],[245,225]]},
+  {kind:"drawer",corners:[[357,162],[400,153],[400,190],[357,199]]},
+  {kind:"cabinet",hinge:"right",corners:[[401,135],[437,128],[437,182],[401,190]]},
+  {kind:"cupboard",hinge:"left",corners:[[281,42],[328,33],[328,82],[281,91]]},
+  {kind:"cupboard",hinge:"right",corners:[[332,33],[375,25],[375,74],[332,82]]},
+  {kind:"cupboard",hinge:"right",corners:[[378,25],[421,16],[421,68],[378,75]]}
 ];
 const touchTimes=new Map();
 let curtainSlide=null;
@@ -253,11 +253,12 @@ function drawApartmentTouches(ctx,room,clock){
       const inside=ctx.createLinearGradient(x,y,right,top+12);
       inside.addColorStop(0,"#52473d");inside.addColorStop(1,item.kind==="cupboard"?"#a78b6d":"#82745d");artPoly(ctx,corners,inside);
     }
-    ctx.save();ctx.translate(x,y);
+    const [pivotX,pivotY]=item.hinge==="right"?corners[1]:corners[0];
+    ctx.save();ctx.translate(pivotX,pivotY);
     if(item.kind==="drawer")ctx.translate(3*a,3*a);
     else if(item.kind==="towel")ctx.transform(1,0,.11*Math.sin(t*Math.PI*3)*a,1-.045*a,0,0);
-    else ctx.transform(1-.25*a,.09*a,0,1,0,0);
-    ctx.translate(-x,-y);paintedPanel(ctx,room,corners);ctx.restore();
+    else ctx.transform(1-.25*a,(item.hinge==="right"?-.09:.09)*a,0,1,0,0);
+    ctx.translate(-pivotX,-pivotY);paintedPanel(ctx,room,corners);ctx.restore();
   }
 }
 function apartmentScene(ctx){
