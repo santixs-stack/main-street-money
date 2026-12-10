@@ -652,3 +652,4 @@ img.speaker-portrait{object-fit:cover;object-position:center 12%}
 .study-exercise{display:flex;align-items:center;gap:14px}
 .study-diploma{text-align:center;border:4px double #b59a5e}
 .study-diploma strong{display:block;font:bold 22px Georgia,serif}
+.day-menu .shift-icon{font-size:.78em;border-left:1px solid #b49b7e;padding-left:.4em;letter-spacing:0}

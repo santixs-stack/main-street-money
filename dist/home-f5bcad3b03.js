@@ -23,7 +23,7 @@ function lunchPlanner(){
   const affordable=spendable()>=deliveryCost;
   const bill=state.expense && !state.expense.paid;
   npc("What’s your lunch plan?","Morning · Day "+state.day,
-    "Cook with your groceries and you’ll have time for one shift. Ordering lunch saves enough time for two."+
+    "Cook this morning and use the afternoon for work or study. Delivery keeps both shifts free."+
     (!affordable?" You need $7 in available cash to order.":"")+(bill?" A bill also arrived in the mail.":""),
     '<button class="primary" data-kitchen-spot="fridge">Cook · $0 extra · 1 shift</button>'+
     actionButton("Order lunch · $7 · 2 shifts","order-food",!affordable)+
@@ -71,7 +71,7 @@ function finishLunch(food){
   if(!job){morningAgenda();actionMotion(food==="cooked"?"cook":"delivery","Lunch ready");return;}
   const yesterday=state.log[0]?.businesses?.find(b=>b.id==="cookies");
   npc("Lunch is ready!","Apartment kitchen",
-    (food==="cooked"?"You cooked lunch. You have time for one shift.":"You picked up lunch. You have time for two shifts.")+
+    (food==="cooked"?"You cooked this morning. You can work or study this afternoon.":"You picked up lunch. You have time for two shifts.")+
     (job==="cookies"?" Fern is ready to bake with you.":" Your jobsite is ready.")+
     (job==="cookies" && fairDay()?" The park fair brings demand for eight extra cookies today.":"")+
     (job==="cookies" && yesterday?" Yesterday: "+cookieFeedback(yesterday):""),
@@ -80,7 +80,7 @@ function finishLunch(food){
 }
 function mealMessage(){
   if(daylightProgress()>=1)return "Work is done. Walk to your bed to sleep and see today’s profit.";
-  return ({ingredients:"Tap the stove to cook the ingredients you’re holding.",ordered:"Lunch is here. Tap your front door to meet the courier.",cooked:"Lunch is ready. You can work one shift. Tap the front door to head into town.",delivered:"Lunch is ready. You can work two shifts. Tap the front door to head into town."})[state.foodToday] || "First, choose lunch. Tap the fridge to cook for free and work one shift. Or tap the phone to order for $7 and work two shifts.";
+  return ({ingredients:"Tap the stove to cook the ingredients you’re holding.",ordered:"Lunch is here. Tap your front door to meet the courier.",packed:"Your packed lunch is ready. You can work or study this morning and afternoon.",cooked:"Lunch is ready. Your afternoon shift is available. Tap the front door to head into town.",delivered:"Lunch is ready. You can work two shifts. Tap the front door to head into town."})[state.foodToday] || "First, choose lunch. Tap the fridge to cook for free and work one shift. Or tap the phone to order for $7 and work two shifts.";
 }
 function doorPickup(id){
   if(!homeShift(id))return false;
@@ -150,10 +150,10 @@ function homeVisit(place){
   const food=state.foodToday;
   if(place.id==="exit"){insideHome=false;district=1;const door=locationPlace(townPlaces[0],"mainstreet");Object.assign(avatar,{x:door.x,y:door.y,target:null,place:null,route:[]});openTown();return;}
   if(place.id==="bed"){confirmSleep();return;}
-  if(food==="cooked"||food==="delivered"){announce(mealMessage());return;}
+  if(ownerLimit()>0){announce(mealMessage());return;}
   if(place.id==="fridge" && !food){
     gameSound("fridge");
-    npc("What’s for lunch?","Apartment kitchen","Cook rice and vegetables from the weekly groceries. You pay $0 extra and have time for one business shift. Ordering lunch costs $7 and leaves time for two shifts.",
+    npc("What’s for lunch?","Apartment kitchen","Cook rice and vegetables from the weekly groceries. Cooking uses the morning. Your afternoon is free for work or study. Ordering lunch costs $7 and leaves time for two shifts.",
       '<div class="lunch-prep"><img src="sprites/lunch-ingredients-v1.png" alt="Rice and vegetables in a wicker basket"></div>'+actionButton("Take ingredients","get-food"));return;
   }
   if(place.id==="stove" && food==="ingredients"){finishLunch("cooked");return;}

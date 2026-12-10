@@ -191,7 +191,7 @@ function newRun() {
   const sunny = deck.indexOf(0);
   [deck[0], deck[sunny]] = [deck[sunny], deck[0]];
   return {workExperience:{},
-    tutorial:"pending", foodToday:"cooked", day: 1, cash: START, prices: Object.fromEntries(Object.entries(stocks).map(([symbol, stock]) => [symbol, stock.price])),
+    tutorial:"pending", foodToday:"packed", day: 1, cash: START, prices: Object.fromEntries(Object.entries(stocks).map(([symbol, stock]) => [symbol, stock.price])),
     shares: emptyStocks(), averageCost: emptyStocks(), changes: emptyStocks(), opened: {}, inventory: {}, plans: {}, deck, log: [], trades: [],
     meal: "cook", desk: false, deskToday: 0, billsOwed: 0,
     goal: FIRST_GOAL, goalsReached: 0, totals: emptyTotals(), clientsServed: {},
@@ -356,7 +356,7 @@ function holdings() {
 const basics = (meal = state.meal) => housingBill().rent + housingBill().power + meals[meal].cost;
 const homeReserve = (meal = state.meal) => Math.max(0, basics(meal) + state.billsOwed - PAYCHECK)+dailyRent()+businessDue();
 const reserved = (meal = state.meal, except) => Object.entries(state.plans).reduce((total, [id, plan]) => id === except ? total : total + estimate(id, plan.price, plan.staff, meal, plan.client).total - (plan.paid ?? 0), 0);
-const ownerLimit = () => state.foodToday==="delivered" ? 2 : state.foodToday==="cooked" ? 1 : 0;
+const ownerLimit = () => (state.foodToday==="delivered" || state.foodToday==="packed") ? 2 : state.foodToday==="cooked" ? 1 : 0;
 const ownerCount = except => careerSlots()+Object.entries(state.plans).filter(([id,p])=>id!==except && p.staff==="owner").length;
 const ownerBusy = id => ownerCount(id)>=ownerLimit();
 const shiftStatus = () => ownerLimit() ? ownerCount()+" of "+ownerLimit()+" personal shifts booked today." : "Eat at home before booking your first shift.";
@@ -366,7 +366,9 @@ const payday = () => state.day % 7 === 0;
 const canHire = () => state.ownerShifts >= HIRE_SHIFTS && state.cash >= HIRE_CASH;
 const shiftReady = (id, plan) => plan.staff === "machine" || plan.staff === "worker" || (state.work[id] ?? 0) >= 3;
 
-function closeDay() {
+function closeDay(packLunch=false) {
+  const packed=packLunch===true && !state.nightStudy && !state.bedtimeScene;
+  if(packed)state.townActions.push({label:"Packed tomorrow’s lunch",amount:0});
   pendingSleepSound=true;
   state.bedtimeScene={day:state.day,weather:weatherFor(state.day).name,light:daylightProgress(),track:scoreRequest||sessionFor(musicLocation()),ambient:ambience?.kind??null};
   // Settle actual costs even if a saved estimate exceeds the wallet.
@@ -456,7 +458,7 @@ function closeDay() {
   deliverExpense();
   if ((state.day-1)%events.length===0) {state.deck=state.nextDeck??shuffledEvents(state.deck.at(-1));delete state.nextDeck;}
   recordPrices();
-  delete state.foodToday;
+  if(packed)state.foodToday="packed";else delete state.foodToday;
   if (weeklyCosts) state.meal="cook";
   delete state.ovenReady;
   state.plans = {};
@@ -910,7 +912,7 @@ function showModal(html) {
 
 function showHelp() {
   showModal(`<h2 id="dialog-title">How to play</h2><p>You start with ${money(START)}. Play as many days as you like. Your first money goal is ${money(FIRST_GOAL)} and the next target rises as you grow.</p>
-    <ol><li><strong>Town.</strong> Tap a place to walk there, or use WASD or the arrows and press E to talk. Visit the grocer, garden, bakery, and bank.</li><li><strong>Home &amp; food.</strong> Walk to the fridge and stove for a home-cooked lunch and one shift. Order by phone and pick up a $7 delivery for two shifts. Your paycheck and regular household bills settle every seventh day.</li>
+    <ol><li><strong>Town.</strong> Tap a place to walk there, or use WASD or the arrows and press E to talk. Visit the grocer, garden, bakery, and bank.</li><li><strong>Home &amp; food.</strong> Pack lunch before bed to keep both shifts tomorrow, or cook in the morning and work or study in the afternoon. Order by phone and pick up a $7 delivery for two shifts. Your paycheck and regular household bills settle every seventh day.</li>
     <li><strong>Business planner.</strong> Compare costs, schedule workers and buy shops. To work at home, tap your mixing bowl, lemon squeezer or bead tray. Walk to each station in order. Finish three owner shifts and keep $100 cash to hire employees. They earn wages even if sales are slow.</li>
     <li><strong>Clients.</strong> Quote tech projects for local shops. A quote within budget books the shift, and your client pays when you deliver the project.</li>
     <li><strong>Stock market.</strong> Buy a share, sell one you own, or hold cash. Your total value includes cash, savings and investments and subtracts unpaid bills.</li>

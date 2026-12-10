@@ -146,7 +146,7 @@ state=newRun();recordPrices();
 const startCash=state.cash;
 openingNote();assert(screen.includes('Skip tutorial'));
 clickD({tutorial:'skipped'});
-assert.equal(state.tutorial,'skipped');assert.equal(state.cash,startCash);assert.equal(state.day,1);assert.equal(state.foodToday,'cooked');
+assert.equal(state.tutorial,'skipped');assert.equal(state.cash,startCash);assert.equal(state.day,1);assert.equal(state.foodToday,'packed');
 state=load();screen='unchanged';openingNote();assert.equal(screen,'unchanged');
 state.day=2;state.foodToday=null;screen='unchanged';openingNote();assert.equal(screen,'unchanged');
 clickD({tutorial:'guided'});assert.equal(state.tutorial,'guided');assert(screen.includes('lunch'));
@@ -285,7 +285,7 @@ for(const id of ["crafts","car","cookies","lemonade"]){
 log("Station mistakes, retries, clean spots, bead patterns and waste accounting passed.");
 `,env);
 vm.runInContext(`
-state=newRun();resetAvatar();recordPrices();state.training={baking:1};state.licenses={cookies:true};
+state=newRun();resetAvatar();recordPrices();state.foodToday='cooked';state.training={baking:1};state.licenses={cookies:true};
 clickD({},"home-bakery");assert(screen.includes("Study Baking Basics"));assert(!screen.includes("Buy business license"));
 clickD({},"lesson-baking");clickD({studyAnswer:"yes"});assert(screen.includes("study-shift"));byId("skip-study").onclick();assert(screen.includes("Buy bowl, whisk and trays"));
 clickD({},"kit-cookies");assert(screen.includes("Walk to the equipment box"));visit(boxes()[0]);
@@ -708,4 +708,21 @@ for(const detail of ["$15.00","$650.00","$665.00","2 sessions","$9.50","$9.60","
 clickD({ownerVisit:"car"});assert(screen.includes("$665.00"));assert.equal(state.cash,cashAtDoor);
 clickD({},"registerhome-car");assert(insideHome);assert.equal(selected,"car");assert.equal(state.cash,cashAtDoor);
 clickD({},"license-car");assert.equal(state.cash,cashAtDoor-permitFee);assert(startupCosts("car").includes("Still to pay · $650.00"));
+`,env);
+
+vm.runInContext(`
+state=newRun();resetAvatar();assert(renderTown().includes("Day 1, Morning"));assert.equal(ownerLimit(),2);
+clickD({},"town-bed");assert(screen.includes("Pack tomorrow’s lunch"));clickD({},"pack-lunch");
+state=load();assert.equal(state.day,2);assert.equal(state.foodToday,"packed");
+clickD({},"wake-note");assert(renderTown().includes("Day 2, Morning"));assert.equal(ownerLimit(),2);
+clickD({},"lesson-web");clickD({studyAnswer:"yes"});byId("skip-study").onclick();
+assert(renderTown().includes("Day 2, Afternoon"));assert(!ownerBusy());
+clickD({},"lesson-design");clickD({studyAnswer:"yes"});byId("skip-study").onclick();
+assert(renderTown().includes("Day 2, Evening"));assert(ownerBusy());
+clickD({},"town-bed");clickD({},"night-study");clickD({},"night-lesson-tools");
+clickD({},"pack-lunch");assert.equal(state.day,2);
+clickD({nightAnswer:"yes"});byId("skip-study").onclick();clickD({},"wake-note");
+assert.equal(state.day,3);assert.equal(ownerLimit(),0);assert(renderTown().includes("Day 3, Morning"));
+clickD({},"get-food");visit({id:"stove"});assert.equal(ownerLimit(),1);assert(renderTown().includes("Day 3, Afternoon"));
+log("Packing lunch preserves two shifts, nightly study excludes packing, and morning cooking advances the time indicator.");
 `,env);

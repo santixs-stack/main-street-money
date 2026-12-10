@@ -165,7 +165,7 @@ function daylightProgress(){
     if((state.work[id]??0)>=3){progress++;continue;}
     progress+=(till.sold+fraction)/Math.max(1,till.target);
   }
-  return Math.min(1,progress/Math.max(1,ownerLimit()));
+  return Math.min(1,(progress+(state.foodToday==="cooked"?1:0))/2);
 }
 
 function resetAvatar(waking=false) {
@@ -176,7 +176,11 @@ function resetAvatar(waking=false) {
 
 function renderTown() {
   const location=insideHome?(extraRoom?(state.homeTier===3?"Sunroom":"Study"):currentHome().name):jobsite?venues[jobsite].name:civicNames[civicRoom]??districts[district].name;
-  return `<details class="map-menu day-menu"><summary aria-label="Day ${state.day}, open game menu"><img src="sprites/weather-${weatherFor(state.day).name.toLowerCase()}.png" alt=""> Day ${state.day}</summary>
+  const day=state.bedtimeScene?.day??state.day;
+  const light=daylightProgress();
+  const phase=state.bedtimeScene || light>=1?"Evening":light>=.5?"Afternoon":"Morning";
+  const icon={Morning:"🌅",Afternoon:"☀️",Evening:"🌙"}[phase];
+  return `<details class="map-menu day-menu"><summary title="${phase}" aria-label="Day ${day}, ${phase}, open game menu"><img src="sprites/weather-${weatherFor(state.day).name.toLowerCase()}.png" alt=""> Day ${day}<span class="shift-icon" aria-hidden="true">${icon}</span></summary>
     <div><strong>${location}</strong>
     ${insideHome?'<button class="secondary" data-career="paper">Read the newspaper</button>':""}
     ${insideHome && !jobsite && tier("cookies")===1 && (state.opened.cookies || state.plans.cookies) && !setupDue("cookies")?'<button class="secondary" id="home-bakery">My home bakery</button>':""}
@@ -238,25 +242,27 @@ function npc(title, speaker, line, actions) {
   byId("modal").querySelector("button:not(:disabled)")?.focus({preventScroll:true});
 }
 
-function confirmSleep(offerStudy=true) {
-  if(offerStudy && nightStudyAvailable()){
+function confirmSleep(offerStudy=true,packLunch=false) {
+  if(offerStudy && !state.bedtimeScene && !state.nightStudy?.done){
     if(!insideHome)resetAvatar();
-    npc("Before bed","Evening · Day "+state.day,"You have one free study session tonight. You can also go straight to sleep.",
-      actionButton(state.nightStudy?"Resume night lesson":"Study for free","night-study")+actionButton("Go to sleep","sleep-without-study"));
+    npc("Before bed","Evening · Day "+state.day,state.nightStudy?"Your evening lesson is in progress.":nightStudyAvailable()?"Choose one evening activity. Study for free, or pack lunch so tomorrow’s morning and afternoon are free for work or study.":"Pack lunch tonight to keep both shifts free tomorrow.",
+      (nightStudyAvailable()?actionButton(state.nightStudy?"Resume night lesson":"Study for free","night-study"):"")+
+      (!state.nightStudy?actionButton("Pack tomorrow’s lunch","pack-lunch"):"")+actionButton("Go to sleep","sleep-without-study"));
     return;
   }
+  const sleepId=packLunch?"pack-and-sleep":"town-sleep";
   const unfinished = Object.entries(state.plans).filter(([id, plan]) => !shiftReady(id, plan));
   const pendingJobs=Object.entries(state.jobsToday??{}).filter(([,s])=>!s.done);
   if(pendingJobs.length || state.studyToday?.some(s=>!s.done)){
-    npc("Finish first?","Home","Sleeping now ends unfinished lessons and paid shifts. You earn your wage when you finish the shift.",actionButton("Sleep anyway","town-sleep")+actionButton("Keep playing","town-return"));return;
+    npc("Finish first?","Home","Sleeping now ends unfinished lessons and paid shifts. You earn your wage when you finish the shift.",actionButton(packLunch?"Pack lunch and sleep":"Sleep anyway",sleepId)+actionButton("Keep playing","town-return"));return;
   }
   if (unfinished.length) {
     npc("End the day?", "Home", `Your ${unfinished.map(([id]) => businesses[id].name.toLowerCase()).join(", ")} shift is unfinished. Sleeping ends customer visits. You keep completed sales and pay costs for shifts you started.`,
-      '<button class="primary" id="town-sleep">Sleep anyway</button><button class="secondary" id="town-return">Finish my shift</button>');
+      '<button class="primary" id="'+sleepId+'">'+(packLunch?"Pack lunch and sleep":"Sleep anyway")+'</button><button class="secondary" id="town-return">Finish my shift</button>');
   } else {
     byId("modal").close();
     resetAvatar();
-    closeDay();
+    closeDay(packLunch);
   }
 }
 
@@ -391,10 +397,12 @@ document.addEventListener("click", event => {
     confirmSleep();
   } else if (button.id === "sleep-without-study") {
     confirmSleep(false);
-  } else if (button.id === "town-sleep") {
+  } else if(button.id==="pack-lunch" && insideHome && !state.nightStudy && !state.bedtimeScene){
+    confirmSleep(false,true);
+  } else if (button.id === "town-sleep" || button.id==="pack-and-sleep") {
     byId("modal").close();
     resetAvatar();
-    closeDay();
+    closeDay(button.id==="pack-and-sleep");
   } else if (button.id === "town-return") {
     openTown();
   } else if (button.id === "town-snack" && !state.snackToday && spendable() >= SNACK_COST) {

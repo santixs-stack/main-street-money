@@ -115,7 +115,7 @@ function walkReceipt(){
   const finished=dogNames[(t.orders-1)%dogNames.length];
   const remaining=t.target-t.sold;
   if (!remaining)musicAccent("last-walk");
-  if (!remaining && state.day!==1){shiftSummary("dogs");return;}
+  if (!remaining && (state.day!==1 || ownerCount()<ownerLimit())){shiftSummary("dogs");return;}
   if (!remaining && state.day===1) {
     npc("Congrats! Your first workday is over.",dogOwnerName()+" · "+finished+"’s owner",
       "You walked "+t.sold+" dogs and earned "+money(t.sold*state.plans.dogs.price)+" in sales! Your last walk paid "+money(t.last.amount)+". Head home and walk to your bed to sleep and see today’s profit. You can check stocks first, too.",
