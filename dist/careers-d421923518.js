@@ -73,21 +73,19 @@ function studyScreen(title,body,night){
   showModal(`<section class="study-monitor ${night?"after-dark":""}"><header><span>Home computer</span><span>${night?"Night":"Day"} ${state.day}</span><button id="dismiss" aria-label="Close study window">×</button></header><div class="study-desktop"><h2 id="dialog-title">${title}</h2>${body}</div></section>`);
   byId("modal").scrollTop=0;
 }
-function courseCatalog(night=false,certificates=false){
+function certificationCatalog(night=false){
   const mode=night?"night":"day";
   const cards=Object.entries(courses).map(([key,name])=>{
     const count=skillLevel(key),total=lessons[key].length,complete=count>=total;
-    const button=certificates?`data-certificate="${key}" data-mode="${mode}"`:`id="${night?"night-":""}lesson-${key}" ${complete || (!night && ownerBusy())?"disabled":""}`;
-    return `<button class="course-file" ${button}><img src="sprites/${courseIcons[key]}-v1.png" alt=""><span><strong>${name}</strong><small>${complete?"Certified":count+" of "+total+" sessions"}</small><progress value="${count}" max="${total}" aria-label="${name} progress"></progress></span></button>`;
+    return `<button class="course-file" data-certificate="${key}" data-mode="${mode}"><img src="sprites/${courseIcons[key]}-v1.png" alt=""><span><strong>${name}</strong><small>${complete?"Certified":count+" of "+total+" sessions"}</small><progress value="${count}" max="${total}" aria-label="${name} progress"></progress></span></button>`;
   }).join("");
-  const tabs=["Courses","Certifications"].map((label,i)=>`<button data-catalog="${i?"certificates":"courses"}" data-mode="${mode}" aria-pressed="${Boolean(i)===certificates}">${label}</button>`).join("");
-  const hint=certificates?"Select a certification to see its requirements.":night?"Choose one free lesson before bed.":shiftStatus()+" Each lesson uses one shift.";
-  studyScreen("Study at home",`<nav aria-label="Study menu">${tabs}</nav><p>${hint}</p><div class="course-grid">${cards}</div>${night?actionButton("Go to sleep","sleep-without-study"):""}`,night);
+  const hint=night?"Choose a certification for tonight’s free lesson.":shiftStatus()+" Each lesson uses one shift.";
+  studyScreen("Certifications",`<p>${hint}</p><div class="course-grid">${cards}</div>${night?actionButton("Go to sleep","sleep-without-study"):""}`,night);
 }
 function studyMenu(){
   const active=state.studyToday?.find(s=>!s.done);
   if(active){studyQuestion(active);return;}
-  courseCatalog();
+  certificationCatalog();
 }
 function nightStudyAvailable(){
   return !state.bedtimeScene && !state.nightStudy?.done && Object.keys(courses).some(key=>skillLevel(key)<lessons[key].length);
@@ -95,7 +93,7 @@ function nightStudyAvailable(){
 function nightStudyMenu(){
   if(!nightStudyAvailable())return;
   if(state.nightStudy){studyQuestion(state.nightStudy);return;}
-  courseCatalog(true);
+  certificationCatalog(true);
 }
 function showStudyShift(lesson){
   npc(courses[lesson.key],"Computer desk",(lesson.night?"Correct! You practice by lamplight before bed.":"Correct! You spend the shift practicing at your desk.")+(skillLevel(lesson.key)>=lessons[lesson.key].length?" You earned your "+courses[lesson.key]+" certificate!":""),
@@ -252,7 +250,7 @@ document.addEventListener("click",e=>{
     save();openTown();announce(jobs[jobsite].steps[0]);return;
   }
   if(!insideHome)return;
-  if(b.dataset.catalog){courseCatalog(b.dataset.mode==="night",b.dataset.catalog==="certificates");return;}
+  if(b.dataset.catalog){certificationCatalog(b.dataset.mode==="night");return;}
   if(b.dataset.certificate && Object.hasOwn(courses,b.dataset.certificate)){
     const key=b.dataset.certificate,night=b.dataset.mode==="night",level=skillLevel(key),total=lessons[key].length;
     const earned=level>=total;
