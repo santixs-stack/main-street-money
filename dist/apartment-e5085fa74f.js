@@ -228,17 +228,12 @@ function apartmentScene(ctx){
       for(let i=0;i<3;i++)target.fillRect(x+9+i*5,y+1-i,4,1);
     }});
     const equipped=counterTool();
-    const stored=Object.keys(kitchenTools).filter(id=>id!==equipped && ownsKitchenTool(id));
-    if(stored.length){
-      const [left,top,width,height]=apartmentFixtures.cupboard;
-      const plaqueWidth=stored.length*25+6;
-      target.save();
-      target.translate(left+width/2,top+height/2);
-      target.transform(1,-.18,0,1,0,0);
-      target.fillStyle="#624b3e";target.fillRect(-plaqueWidth/2,-13,plaqueWidth,27);
-      target.fillStyle="#f6e5bf";target.fillRect(2-plaqueWidth/2,-11,plaqueWidth-4,22);
-      stored.forEach((id,i)=>stamp(target,id==="cookies"?"whisk-bowl":"counter-juicer",
-        (i-(stored.length-1)/2)*25,10,22,20));
+    // Each tool has a fixed door, so its badge stays in place when the other tool is taken out.
+    for(const [id,x,y,icon] of [["cookies",308,55,"whisk-bowl"],["lemonade",355,46,"counter-juicer"]]){
+      if(!ownsKitchenTool(id) || id===equipped)continue;
+      target.save();target.translate(x,y);target.transform(1,-.18,0,1,0,0);
+      stamp(target,"cupboard-enamel",0,18,41,35);
+      stamp(target,icon,-1,11,26,23);
       target.restore();
     }
     if(equipped==="cookies")item("whisk-bowl",373,134,34,36,190);
