@@ -142,6 +142,88 @@ function paintNightWindow(ctx){
   artPoly(ctx,[[583,123],[594,119],[600,125],[608,122],[615,131],[624,127],[634,136],[645,132],[653,141],[663,138],[663,163],[583,163]],"#253e45");
   ctx.restore();
 }
+// Coordinates follow the edges of the furnishings in the apartment illustration.
+const apartmentTouches=[
+  {kind:"plant",corners:[[505,85],[556,85],[558,169],[510,172]]},
+  {kind:"window",corners:[[554,14],[690,63],[690,181],[554,147]]},
+  {kind:"towel",corners:[[317,161],[339,157],[341,185],[318,191]]},
+  {kind:"drawer",corners:[[245,165],[290,156],[290,177],[245,186]]},
+  {kind:"drawer",corners:[[357,142],[400,134],[400,153],[357,162]]},
+  {kind:"cabinet",corners:[[245,186],[290,177],[290,215],[245,225]]},
+  {kind:"cabinet",corners:[[357,162],[400,153],[400,190],[357,199]]},
+  {kind:"cabinet",corners:[[401,135],[437,128],[437,182],[401,190]]},
+  {kind:"cupboard",corners:[[281,42],[328,33],[328,82],[281,91]]},
+  {kind:"cupboard",corners:[[332,33],[375,25],[375,74],[332,82]]},
+  {kind:"cupboard",corners:[[378,25],[421,16],[421,68],[378,75]]}
+];
+const touchTimes=new Map();
+let curtainSlide=null;
+function curtainAmount(now){
+  const target=state.curtainsClosed?1:0;
+  if(!curtainSlide || curtainSlide.target!==target)return target;
+  const t=Math.min(1,(now-curtainSlide.at)/480);
+  return curtainSlide.from+(target-curtainSlide.from)*t*t*(3-2*t);
+}
+function touchApartment(x,y,place){
+  const item=apartmentTouches.find(({corners})=>corners.every(([ax,ay],i)=>{
+    const [bx,by]=corners[(i+1)%corners.length];
+    return (bx-ax)*(y-ay)-(by-ay)*(x-ax)>=0;
+  }));
+  if(!item)return false;
+  const now=performance.now();
+  touchTimes.set(item,now);
+  if(item.kind==="window"){
+    const from=curtainAmount(now);
+    state.curtainsClosed=!state.curtainsClosed;
+    curtainSlide={at:now,from,target:Number(state.curtainsClosed)};save();
+  }
+  if(item.kind==="plant"){state.apartmentBloom=true;save();}
+  return !(item.kind==="cupboard" && place?.id==="cupboard");
+}
+function drawApartmentTouches(ctx,room,clock){
+  const now=performance.now();
+  const closed=clock?curtainAmount(now):Number(!!state.curtainsClosed);
+  // Extend painted folds along the sloping curtain rod, keeping their texture.
+  for(let i=0;i<Math.ceil(40*closed);i++){
+    for(const [x,source,offset] of [[583+i,572+i%10,i+11],[660-i,666+(9-i%10),-i-11]]){
+      const top=source<600?22:58;
+      const h=source<600?126:114;
+      ctx.drawImage(room,source*room.width/832,top*room.height/384,room.width/832,h*room.height/384,x,top+offset*.38,1,h);
+    }
+  }
+  const plantAge=now-(touchTimes.get(apartmentTouches[0])??-Infinity);
+  if(state.apartmentBloom && (!clock || plantAge>410)){
+    const scale=clock?Math.min(1,(plantAge-410)/320):1;
+    ctx.save();ctx.translate(539,98);ctx.scale(scale,scale);
+    for(const [x,y] of [[0,-3],[3,-1],[2,2],[-2,2],[-3,-1]])artOval(ctx,x,y,2.7,2.6,"#b94444");
+    artOval(ctx,-.6,-.6,1.7,1.5,"#ffd171");ctx.restore();
+  }
+  for(const [item,at] of touchTimes){
+    const t=(now-at)/1100;
+    if(t>=1){touchTimes.delete(item);continue;}
+    if(item.kind==="window")continue;
+    if(item.kind==="plant"){
+      if(!clock)continue;
+      for(let i=0;i<7;i++){
+        const f=t*2.2-i*.095;
+        if(f>=0 && f<1)artOval(ctx,514+16*f+i%3,79+27*f*f,1.1,2.2,"#83cfde");
+      }
+      if(t>.53){ctx.save();ctx.globalAlpha=Math.sin(Math.PI*(t-.53)/.47);
+        for(const [x,y] of [[548,88],[524,103]])artPoly(ctx,[[x,y-4],[x+1,y-1],[x+4,y],[x+1,y+1],[x,y+4],[x-1,y+1],[x-4,y],[x-1,y-1]],"#fff3b9");
+        ctx.restore();}
+      continue;
+    }
+    const a=clock?Math.min(1,Math.sin(Math.PI*t)*1.65):.55;
+    const corners=item.corners,[[x,y]]=corners;
+    artPoly(ctx,corners,item.kind==="towel"?"#534341":"#51473c");
+    ctx.save();ctx.translate(x,y);
+    if(item.kind==="drawer")ctx.translate(6*a,5*a);
+    else if(item.kind==="towel")ctx.transform(1,0,.20*Math.sin(t*Math.PI*3)*a,1-.12*a,0,0);
+    else ctx.transform(1-.48*a,.12*a,0,1,0,0);
+    ctx.translate(-x,-y);ctx.beginPath();
+    corners.forEach(([u,v],i)=>i?ctx.lineTo(u,v):ctx.moveTo(u,v));ctx.closePath();ctx.clip();ctx.drawImage(room,0,0,832,384);ctx.restore();
+  }
+}
 function apartmentScene(ctx){
   const room=weatherBackdrop(illustrations.get("apartment"),false);
   if(!room)requestArt("apartment");
@@ -206,6 +288,7 @@ function apartmentScene(ctx){
       target.restore();
     }
     if(rain && room)rainOnPanes(target,clock);
+    if(room)drawApartmentTouches(target,room,clock);
     const guest=waitingAtDoor();
     const courier=lunchAtDoor();
     if(courier || guest){

@@ -474,6 +474,7 @@ function mountTown() {
     const [u,v]=cameraPick(camera,(event.clientX-rect.left)/rect.width,(event.clientY-rect.top)/rect.height);
     const [x,y]=floorPoint(u,v);
     const place=isoPick(u,v);
+    if(inApartment() && touchApartment(u,v,place))return;
     if (place) walkTo(place.x, place.y, place);
     else if(onStreet() && (x<=24 || x>=808)){const exit=roadExits()[x<=24?0:1];walkTo(exit.x,exit.y,exit);}
     else if(inApartment())walkTo(x,y);
