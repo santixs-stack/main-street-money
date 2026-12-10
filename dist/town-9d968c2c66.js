@@ -141,7 +141,11 @@ function stationAction(place) {
   if(id!=="dogs"){handleWorkStation(id,step);return;}
   const till=beginCustomers(id);
   if(!till.target){render();shiftSummary(id);return;}
-  if(step===2){finishOrder(id);return;}
+  if(step===2){
+    const [, , , ,x,y]=sceneFixtures.dogs.porch;
+    Object.assign(avatar,{x,y,facing:1,back:false,step:0,target:null,place:null,route:[]});
+    finishOrder(id);return;
+  }
   if(step===1){
     if(state.plans.dogs.parkStop)dogBowlGame();else leashGame(state.plans.dogs);
     return;
@@ -528,9 +532,10 @@ function mountTown() {
       }
       if(jobsite==="dogs"){
         const withPlayer=progress===1||progress===2;
-        const waiting=sceneFixtures.dogs[progress>=3||p?.till?.betweenWalks?"porch":"gate"];
-        const dx=withPlayer?avatar.x:waiting[4]+16;
-        const dy=withPlayer?avatar.y:waiting[5]+3;
+        const home=progress>=3||p?.till?.betweenWalks;
+        const waiting=sceneFixtures.dogs.gate;
+        const dx=withPlayer?avatar.x:home?dogPorchPet[0]:waiting[4]+16;
+        const dy=withPlayer?avatar.y:home?dogPorchPet[1]:waiting[5]+3;
         actors.push({depth:scenePoint(dx,dy)[1]+1,draw:()=>anchored(ctx,dx,dy,()=>paintPip(ctx,progress,clock))});
       }else{
         const [,sx,sy]=stations[2];

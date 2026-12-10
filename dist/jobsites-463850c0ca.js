@@ -142,8 +142,8 @@ function paintPip(ctx,progress,clock){
   const dir=withPlayer ? avatar.facing : 1;
   const stand=sceneFixtures.dogs[home?"porch":"gate"];
   const scale=standingHeight(withPlayer?avatar.y:stand[5])/68;
-  const x=withPlayer ? avatar.x-dir*25*scale : stand[4]+16;
-  const y=withPlayer ? avatar.y+7 : stand[5]+3;
+  const x=withPlayer ? avatar.x-dir*25*scale : home?dogPorchPet[0]:stand[4]+16;
+  const y=withPlayer ? avatar.y+7 : home?dogPorchPet[1]:stand[5]+3;
   ctx.save();ctx.translate(Math.round(x),Math.round(y));ctx.scale(dir*scale,scale);
   const age=Date.now()-dogGreetingAt;
   if(clock && progress===0 && !home && age>=0 && age<1250){

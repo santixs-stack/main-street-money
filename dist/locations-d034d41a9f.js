@@ -80,8 +80,8 @@ function locationScene(ctx,outdoors){
       }
     }
     if(key==="dogs" && state.plans.dogs && (state.work.dogs??0)>=2){
-      const [, , , ,x,y]=sceneFixtures.dogs.porch;
-      actors.push({depth:y,draw:()=>drawResident(target,x+26,y,dogOwnerName(),0,-1)});
+      const [x,y]=dogPorchOwner;
+      actors.push({depth:y,draw:()=>drawResident(target,x,y,dogOwnerName(),0,-1)});
     }
     if(key==="garden" && state.garden){
       const [x,y]=gardenSurface;
@@ -108,6 +108,8 @@ function locationScene(ctx,outdoors){
 // Hotspots are authored against the painted rooms (832 × 384). Each rectangle
 // is followed by the floor point at which the character performs the action.
 const bakerySurface=[560,209],gardenSurface=[368,208];
+const dogPorchOwner=[725,288];
+const dogPorchPet=[681,299];
 const sceneFixtures={
  cookies:{mix:[109,121,191,178,201,318],oven:[329,14,177,245,416,269],counter:[543,163,266,165,585,259],exit:[30,89,80,228,68,335]},
  lemonade:{press:[86,113,197,199,183,321],cart:[288,31,285,275,428,318],picnic:[570,168,228,147,680,326]},
@@ -115,7 +117,7 @@ const sceneFixtures={
  crafts:{beads:[28,159,263,188,158,357],loom:[312,115,247,207,429,343],bracelets:[613,102,176,226,694,345]},
 };
 Object.assign(sceneFixtures,{
- dogs:{gate:[36,112,150,181,112,301],bridge:[294,150,190,96,382,246],bowl:[490,209,87,62,533,280],porch:[579,40,236,236,699,288]},
+ dogs:{gate:[36,112,150,181,112,301],bridge:[294,150,190,96,382,246],bowl:[490,209,87,62,533,280],porch:[579,40,236,236,632,302]},
  bike:{pump:[70,90,147,208,141,309],bicycle:[265,92,265,212,393,320],rider:[593,165,218,126,699,307]},
  yard:{shed:[0,19,296,253,171,282],leaves:[326,199,280,130,455,337],bags:[627,165,176,146,716,319]},
  car:{hose:[62,145,87,129,110,287],car:[174,17,383,280,371,311],dry:[550,49,261,234,687,301]},
