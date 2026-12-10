@@ -16,24 +16,24 @@ function lunchPlanner(){
   const food=state.foodToday;
   if(food==="ingredients" || food==="ordered"){
     const cooking=food==="ingredients";
-    npc("Finish your lunch","Day "+state.day,cooking?"Your ingredients are ready. Cook them at the stove.":"Your order is paid for. Answer the knock at your front door.",
+    npc("Finish preparing today’s meals","Day "+state.day,cooking?"Your ingredients are ready. Cook them at the stove.":"Your order is paid for. Answer the knock at your front door.",
       '<button class="primary" data-kitchen-spot="'+(cooking?"stove":"exit")+'">'+(cooking?"Go to the stove":"Answer the door")+'</button>');
     return;
   }
   const affordable=spendable()>=deliveryCost;
   const bill=state.expense && !state.expense.paid;
-  npc("What’s your lunch plan?","Morning · Day "+state.day,
+  npc("How will you prepare today’s meals?","Morning · Day "+state.day,
     "Cook this morning and use the afternoon for work or study. Delivery keeps both shifts free."+
     (!affordable?" You need $7 in available cash to order.":"")+(bill?" A bill also arrived in the mail.":""),
     '<button class="primary" data-kitchen-spot="fridge">Cook · $0 extra · 1 shift</button>'+
-    actionButton("Order lunch · $7 · 2 shifts","order-food",!affordable)+
+    actionButton("Order today’s meals · $7 · 2 shifts","order-food",!affordable)+
     (bill?'<button class="secondary" id="read-bill">Read bill</button>':""));
 }
 function morningAgenda(){
   const ready=ownerLimit()>0;
   const owned=Object.keys(businesses).filter(id=>state.opened[id] || state.plans[id]);
   const tasks=[];
-  if(!ready)tasks.push("Make or order lunch to pick how many shifts you can work.");
+  if(!ready)tasks.push("Make or order today’s meals to pick how many shifts you can work.");
   if(state.siteJob && !state.siteJob.delivered)tasks.push(clientFor("web").name+" website · "+(state.work.web===3?"Today’s work is done.":"Next up: "+siteStages[state.siteJob.stage]+"."));
   if(state.expense && !state.expense.paid)tasks.push(state.expense.name+" · "+money(state.expense.cost)+" due at bedtime.");
   if(state.garden && !state.garden.watered && state.garden.water<3)tasks.push("Water your herbs in the garden.");
@@ -42,13 +42,13 @@ function morningAgenda(){
   const homeGear=installedGear();
   if(ready && cupboardSpot().length && !counterTool())tasks.push("Tap the kitchen cupboard to take out your equipment.");
   if(ready && homeGear.length)tasks.push("Tap your "+homeGear.map(p=>p.name.toLowerCase()).join(" or ")+" to work at home.");
-  const buttons=(ready && homeGear.length?'':ready?'<button class="primary" data-town-tab="business">Choose a shift</button>':'<button class="primary" id="agenda-lunch">Plan lunch</button>')+
+  const buttons=(ready && homeGear.length?'':ready?'<button class="primary" data-town-tab="business">Choose a shift</button>':'<button class="primary" id="agenda-lunch">Plan today’s meals</button>')+
     (state.siteJob && !state.siteJob.delivered?'<button class="secondary" data-town-tab="clients">See client project</button>':"")+
     (state.expense && !state.expense.paid?'<button class="secondary" id="read-bill">Read bill</button>':"");
   npc("Your day "+state.day+" plan","Morning at home",
     weatherFor(state.day).icon+" "+weatherFor(state.day).name+" today.<br><br><strong>Your businesses</strong><br>"+(labels.join(" · ")||"Visit your computer desk to plan work or study.")+
     "<br><br><strong>Things to do</strong><br>"+(tasks.length?tasks.join("<br>"):"Choose where you want to work today.")+
-    (ready?"<br>Lunch is ready. You have "+ownerLimit()+" personal shift"+(ownerLimit()===1?"":"s")+" today.":""),buttons+'<button class="secondary" data-career="planner">Work and study</button><button class="secondary" data-forecast="home">Town forecast</button>');
+    (ready?"<br>Today’s meals are ready. You have "+ownerLimit()+" personal shift"+(ownerLimit()===1?"":"s")+" today.":""),buttons+'<button class="secondary" data-career="planner">Work and study</button><button class="secondary" data-forecast="home">Town forecast</button>');
 }
 document.addEventListener("click",event=>{
   if(event.target.closest("button")?.id==="agenda-lunch")lunchPlanner();
@@ -63,24 +63,24 @@ function finishLunch(food){
   delete state.lunchStop;
   state.noteDay=state.day;save();openTown();
   if(paidVisit && jobs[job]){enterJob(job,true);jobOffer(job);return;}
-  if(atEquipment && premises[job] && tier(job)===1){homeBusiness(job);actionMotion(food==="cooked"?"cook":"delivery","Lunch ready");return;}
+  if(atEquipment && premises[job] && tier(job)===1){homeBusiness(job);actionMotion(food==="cooked"?"cook":"delivery","Meals ready");return;}
   if(state.day===2 && job==="cookies" && state.licenses?.cookies && tier("cookies")===1){
-    homeBusiness("cookies");actionMotion(food==="cooked"?"cook":"delivery","Lunch ready");return;
+    homeBusiness("cookies");actionMotion(food==="cooked"?"cook":"delivery","Meals ready");return;
   }
-  if(state.tutorial==="skipped" && state.day<=2){announce("Lunch is ready. Choose a business to visit.");actionMotion(food==="cooked"?"cook":"delivery","Lunch ready");return;}
-  if(!job){morningAgenda();actionMotion(food==="cooked"?"cook":"delivery","Lunch ready");return;}
+  if(state.tutorial==="skipped" && state.day<=2){announce("Today’s meals are ready. Choose a business to visit.");actionMotion(food==="cooked"?"cook":"delivery","Meals ready");return;}
+  if(!job){morningAgenda();actionMotion(food==="cooked"?"cook":"delivery","Meals ready");return;}
   const yesterday=state.log[0]?.businesses?.find(b=>b.id==="cookies");
-  npc("Lunch is ready!","Apartment kitchen",
-    (food==="cooked"?"You cooked this morning. You can work or study this afternoon.":"You picked up lunch. You have time for two shifts.")+
+  npc("Today’s meals are ready!","Apartment kitchen",
+    (food==="cooked"?"You cooked this morning. You can work or study this afternoon.":"You picked up today’s meals. You have time for two shifts.")+
     (job==="cookies"?" Fern is ready to bake with you.":" Your jobsite is ready.")+
     (job==="cookies" && fairDay()?" The park fair brings demand for eight extra cookies today.":"")+
     (job==="cookies" && yesterday?" Yesterday: "+cookieFeedback(yesterday):""),
     '<button class="primary" data-venue="'+job+'">Visit '+(job==="cookies"?"the bakery":venues[job].name)+'</button>');
-  actionMotion(food==="cooked"?"cook":"delivery","Lunch ready");
+  actionMotion(food==="cooked"?"cook":"delivery","Meals ready");
 }
 function mealMessage(){
   if(daylightProgress()>=1)return "Work is done. Walk to your bed to sleep and see today’s profit.";
-  return ({ingredients:"Tap the stove to cook the ingredients you’re holding.",ordered:"Lunch is here. Tap your front door to meet the courier.",packed:"Your packed lunch is ready. You can work or study this morning and afternoon.",cooked:"Lunch is ready. Your afternoon shift is available. Tap the front door to head into town.",delivered:"Lunch is ready. You can work two shifts. Tap the front door to head into town."})[state.foodToday] || "First, choose lunch. Tap the fridge to cook for free and work one shift. Or tap the phone to order for $7 and work two shifts.";
+  return ({ingredients:"Tap the stove to cook the ingredients you’re holding.",ordered:"Your meals are here. Tap your front door to meet the courier.",packed:"Today’s meals are already packed. You can work or study this morning and afternoon.",cooked:"Today’s meals are ready. Your afternoon shift is available. Tap the front door to head into town.",delivered:"Today’s meals are ready. You can work two shifts. Tap the front door to head into town."})[state.foodToday] || "First, plan today’s meals. Tap the fridge to cook for free and work one shift. Or tap the phone to order for $7 and work two shifts.";
 }
 function doorPickup(id){
   if(!homeShift(id))return false;
@@ -116,7 +116,7 @@ function answerFrontDoor(visitor){
     state.courierInside=true;
     Object.assign(avatar,{x:157,y:299,facing:-1,back:true,step:0,target:null,place:null,route:[]});
     save();openTown();
-    npc("Lunch delivery","Jo · courier","Here’s the lunch you ordered. Enjoy!",actionButton("Take my lunch","receive-lunch"));return;
+    npc("Meal delivery","Jo · courier","Here are the meals you ordered. Enjoy!",actionButton("Collect my meals","receive-lunch"));return;
   }
   const p=state.plans[visitor];
   jobsite=visitor;const t=p.till;
@@ -138,7 +138,7 @@ function homeVisit(place){
     const available=!ownerLimit() && state.foodToday!=="ordered";
     const pickup=Object.keys(premises).find(id=>pendingPickup(id));
     if(pickup){enterJob(pickup);answerOrder(pickup);return;}
-    npc("Home phone","Apartment",available?"Order lunch for delivery.":state.foodToday==="ordered"?"Your lunch courier is at the front door.":"Lunch is ready. Customer calls come in when your home business opens.",available?actionButton("Order lunch · $7","order-food",spendable()<deliveryCost):"");return;
+    npc("Home phone","Apartment",available?"Order today’s meals for delivery.":state.foodToday==="ordered"?"Your meal courier is at the front door.":"Today’s meals are ready. Customer calls come in when your home business opens.",available?actionButton("Order today’s meals · $7","order-food",spendable()<deliveryCost):"");return;
   }
   if(place.id==="paper"){newspaperWindow();return;}
   if(place.id==="room" || place.id==="return-room"){
@@ -153,7 +153,7 @@ function homeVisit(place){
   if(ownerLimit()>0){announce(mealMessage());return;}
   if(place.id==="fridge" && !food){
     gameSound("fridge");
-    npc("What’s for lunch?","Apartment kitchen","Cook rice and vegetables from the weekly groceries. Cooking uses the morning. Your afternoon is free for work or study. Ordering lunch costs $7 and leaves time for two shifts.",
+    npc("Prepare today’s meals?","Apartment kitchen","Cook rice and vegetables from the weekly groceries. Cooking uses the morning. Your afternoon is free for work or study. Ordering meals costs $7 and leaves time for two shifts.",
       '<div class="lunch-prep"><img src="sprites/lunch-ingredients-v1.png" alt="Rice and vegetables in a wicker basket"></div>'+actionButton("Take ingredients","get-food"));return;
   }
   if(place.id==="stove" && food==="ingredients"){finishLunch("cooked");return;}

@@ -266,9 +266,9 @@ function quickOffer(id){
   const employment=tier(id)===1?'<button class="secondary" data-job-visit="'+id+'">Work for wages · '+money(jobRate(id))+'/hour</button>':"";
   if(blockedStartup(id)){npc(businesses[id].name,"Starting a business",startupCosts(id),'<button class="primary" data-town-business="'+id+'">Review business setup</button>'+employment);return;}
   if(!ownerLimit()){
-    npc("Lunch before work",id==="cookies"?"Fern · baker":businesses[id].name,
-      "Let’s get lunch ready first. Then come back and we’ll start your shift.",
-      '<button class="primary" data-home-lunch="'+id+'">Go home for lunch</button>'+employment);return;
+    npc("Meals before work",id==="cookies"?"Fern · baker":businesses[id].name,
+      "Let’s get today’s meals ready first. Then come back and we’ll start your shift.",
+      '<button class="primary" data-home-lunch="'+id+'">Go home to prepare meals</button>'+employment);return;
   }
   const b=businesses[id],price=shopPrice(id),plan=estimate(id,price,"owner");
   const canBook=!ownerBusy(id)&&spendable()>=plan.total;
@@ -295,9 +295,9 @@ function openingNote(){
   if(state.day>=3){morningAgenda();return;}
   if(state.expense && !state.expense.paid){expenseWindow();return;}
   const last=state.log[0]?.businesses?.find(b=>b.id==="cookies");
-  const msg=state.day===1?"Welcome to your starter apartment! You packed lunch for your first shift. Pip needs a walk. You can start a dog-walking business, take a paid job, or study a skill at home.":
+  const msg=state.day===1?"Welcome to your starter apartment! Today’s meals are already packed. Pip needs a walk. You can start a dog-walking business, take a paid job, or study a skill at home.":
     (last?"Yesterday at the bakery: "+cookieFeedback(last)+" ":"")+
-    (fairDay()?"The park fair is today! Eight extra cookies are in demand.":"Fern needs a baker and Pip needs a walk. Cook to take one shift, or order a $7 lunch to take both.");
+    (fairDay()?"The park fair is today! Eight extra cookies are in demand.":"Fern needs a baker and Pip needs a walk. Cook to take one shift, or order meal delivery for $7 to take both.");
   npc(fairDay()?"Park fair today":"A note at your door",state.day===1?"Maya · Pip’s owner":"Fern · baker",msg,
     `<button class="primary" data-venue="${state.day===1?"dogs":"cookies"}">${state.day===1?"Meet Pip":"Visit the bakery"}</button><button class="secondary" data-career="planner">Choose work or study</button>`);
 }

@@ -169,7 +169,7 @@ function jobOffer(id){
   const j=jobs[id],s=state.jobsToday?.[id];
   npc(jobTitle(id),j.boss,s?.done?"You finished today’s shift and earned "+money(s.earlyWage??jobRate(id)*2)+".":s?(id==="cookies"?bakeryJobHint(s):j.steps[s.step]):
     "I’ll pay "+money(jobRate(id))+" an hour for two hours. I supply the equipment and pay for materials. Finish the shift to earn "+money(jobRate(id)*2)+". "+jobTerms(id)+" "+shiftStatus(),
-    s?"":!qualifiedForJob(id)?actionButton("Study at home","job-study"):!ownerLimit()?'<button class="primary" data-home-lunch="'+id+'">Go home for lunch</button>':actionButton("Take paid shift","take-job",ownerBusy()));
+    s?"":!qualifiedForJob(id)?actionButton("Study at home","job-study"):!ownerLimit()?'<button class="primary" data-home-lunch="'+id+'">Go home to prepare meals</button>':actionButton("Take paid shift","take-job",ownerBusy()));
 }
 function jobStation(id,place){
   const j=jobs[id],s=state.jobsToday?.[id];

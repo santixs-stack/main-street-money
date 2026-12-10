@@ -277,7 +277,7 @@ function apartmentScene(ctx){
     }
     const visitor=doorVisitor();
     if(guest && Date.now()-(state.plans[guest].greetedAt??0)<3600 && !waitingAfterSellout(guest))speechCallout(target,"I’m here for my "+businesses[guest].unit+"!",150,116);
-    else if(!guest && visitor)speechCallout(target,state.courierInside?"Lunch delivery":"Knock knock!",142,118);
+    else if(!guest && visitor)speechCallout(target,state.courierInside?"Meal delivery":"Knock knock!",142,118);
     else if(jobsite && pendingPickup(jobsite))speechCallout(target,"Ringing!",245,101);
   };
 }

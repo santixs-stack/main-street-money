@@ -149,7 +149,7 @@ clickD({tutorial:'skipped'});
 assert.equal(state.tutorial,'skipped');assert.equal(state.cash,startCash);assert.equal(state.day,1);assert.equal(state.foodToday,'packed');
 state=load();screen='unchanged';openingNote();assert.equal(screen,'unchanged');
 state.day=2;state.foodToday=null;screen='unchanged';openingNote();assert.equal(screen,'unchanged');
-clickD({tutorial:'guided'});assert.equal(state.tutorial,'guided');assert(screen.includes('lunch'));
+clickD({tutorial:'guided'});assert.equal(state.tutorial,'guided');assert(screen.includes('meals'));
 state=newRun();recordPrices();clickD({tutorial:'guided'});assert(screen.includes('Meet Pip'));assert.equal(state.cash,startCash);
 log('Tutorial choice, skip persistence, unchanged starting resources and guidance restoration passed.');
 `,env);
@@ -338,7 +338,7 @@ log("Day 2 bakery guidance, computer lessons, desk work and phone separation pas
 vm.runInContext(`
 state=newRun();resetAvatar();state.day=2;state.foodToday=null;
 const lunchCash=state.cash;clickD({},"order-food");stepTime();assert.equal(doorVisitor(),"lunch");
-visit({id:"exit"});assert(insideHome && state.courierInside);assert(screen.includes("Take my lunch"));
+visit({id:"exit"});assert(insideHome && state.courierInside);assert(screen.includes("Collect my meals"));
 openTown();visit({id:"exit"});clickD({},"receive-lunch");clickD({},"receive-lunch");
 assert.equal(state.cash,lunchCash-deliveryCost);assert.equal(state.foodToday,"delivered");
 assert(!doorVisitor());visit({id:"exit"});assert(!insideHome);
@@ -712,7 +712,7 @@ clickD({},"license-car");assert.equal(state.cash,cashAtDoor-permitFee);assert(st
 
 vm.runInContext(`
 state=newRun();resetAvatar();assert(renderTown().includes("Day 1, Morning"));assert.equal(ownerLimit(),2);
-clickD({},"town-bed");assert(screen.includes("Pack tomorrow’s lunch"));clickD({},"pack-lunch");
+clickD({},"town-bed");assert(screen.includes("Prepare tomorrow’s meals"));clickD({},"pack-lunch");
 state=load();assert.equal(state.day,2);assert.equal(state.foodToday,"packed");
 clickD({},"wake-note");assert(renderTown().includes("Day 2, Morning"));assert.equal(ownerLimit(),2);
 clickD({},"lesson-web");clickD({studyAnswer:"yes"});byId("skip-study").onclick();

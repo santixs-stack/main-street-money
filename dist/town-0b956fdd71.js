@@ -245,20 +245,20 @@ function npc(title, speaker, line, actions) {
 function confirmSleep(offerStudy=true,packLunch=false) {
   if(offerStudy && !state.bedtimeScene && !state.nightStudy?.done){
     if(!insideHome)resetAvatar();
-    npc("Before bed","Evening · Day "+state.day,state.nightStudy?"Your evening lesson is in progress.":nightStudyAvailable()?"Choose one evening activity. Study for free, or pack lunch so tomorrow’s morning and afternoon are free for work or study.":"Pack lunch tonight to keep both shifts free tomorrow.",
+    npc("Before bed","Evening · Day "+state.day,state.nightStudy?"Your evening lesson is in progress.":nightStudyAvailable()?"Choose one evening activity. Study for free, or prepare tomorrow’s meals so morning and afternoon are free for work or study.":"Prepare tomorrow’s meals tonight to keep both shifts free tomorrow.",
       (nightStudyAvailable()?actionButton(state.nightStudy?"Resume night lesson":"Study for free","night-study"):"")+
-      (!state.nightStudy?actionButton("Pack tomorrow’s lunch","pack-lunch"):"")+actionButton("Go to sleep","sleep-without-study"));
+      (!state.nightStudy?actionButton("Prepare tomorrow’s meals","pack-lunch"):"")+actionButton("Go to sleep","sleep-without-study"));
     return;
   }
   const sleepId=packLunch?"pack-and-sleep":"town-sleep";
   const unfinished = Object.entries(state.plans).filter(([id, plan]) => !shiftReady(id, plan));
   const pendingJobs=Object.entries(state.jobsToday??{}).filter(([,s])=>!s.done);
   if(pendingJobs.length || state.studyToday?.some(s=>!s.done)){
-    npc("Finish first?","Home","Sleeping now ends unfinished lessons and paid shifts. You earn your wage when you finish the shift.",actionButton(packLunch?"Pack lunch and sleep":"Sleep anyway",sleepId)+actionButton("Keep playing","town-return"));return;
+    npc("Finish first?","Home","Sleeping now ends unfinished lessons and paid shifts. You earn your wage when you finish the shift.",actionButton(packLunch?"Prepare meals and sleep":"Sleep anyway",sleepId)+actionButton("Keep playing","town-return"));return;
   }
   if (unfinished.length) {
     npc("End the day?", "Home", `Your ${unfinished.map(([id]) => businesses[id].name.toLowerCase()).join(", ")} shift is unfinished. Sleeping ends customer visits. You keep completed sales and pay costs for shifts you started.`,
-      '<button class="primary" id="'+sleepId+'">'+(packLunch?"Pack lunch and sleep":"Sleep anyway")+'</button><button class="secondary" id="town-return">Finish my shift</button>');
+      '<button class="primary" id="'+sleepId+'">'+(packLunch?"Prepare meals and sleep":"Sleep anyway")+'</button><button class="secondary" id="town-return">Finish my shift</button>');
   } else {
     byId("modal").close();
     resetAvatar();
@@ -360,7 +360,7 @@ function civicAction(id){
 }
 
 function recordTownAction(label, amount) {
-  if(amount<0 && label!=="Lunch delivery")gameSound("trade");
+  if(amount<0 && label!=="Meal delivery")gameSound("trade");
   state.cash += amount;
   state.townActions.push({ label, amount });
   save();
@@ -382,7 +382,7 @@ document.addEventListener("click", event => {
     delete state.courierInside;finishLunch("delivered");return;
   }
   if(button.id==="order-food" && insideHome && [undefined,null,"ingredients"].includes(state.foodToday) && spendable()>=deliveryCost){
-    gameSound("lunch-call");state.lunchCallUntil=Date.now()+3000;state.foodToday="ordered";recordTownAction("Lunch delivery",-deliveryCost);openTown();announce(mealMessage());return;
+    gameSound("lunch-call");state.lunchCallUntil=Date.now()+3000;state.foodToday="ordered";recordTownAction("Meal delivery",-deliveryCost);openTown();announce(mealMessage());return;
   }
   if(button.id==="map-help"){showHelp();return;}
   if (button.dataset.travel) {
@@ -520,7 +520,7 @@ function mountTown() {
       delete bikeShift().riderExit;save();
       if(progress===3){if(employeeSite)paidJobReceipt("bike");else shiftSummary("bike");}
     }
-    const hint=departure?"":bikeGreeting?"Greet the rider at pickup on the right.":waiting?doorstepHint(waiting):visitor?(visitor==="lunch" && state.courierInside?"Your courier is here. Tap the front door to take your lunch.":(visitor==="lunch"?"Tap the front door to meet the lunch courier.":"Walk to the front door and answer the knock.")):deskShift()?(progress===3?"Computer work finished for today.":"Tap the computer desk · "+shiftTasks[jobsite][progress]):insideHome && jobsite?(progress===3?"Shift finished. Your bed is ready.":!state.plans[jobsite]?"Book your home shift.":pendingPickup(jobsite)?"The home phone is ringing. Tap it to take a pickup order.":jobsite==="lemonade" && !pitcherOnTable(state.plans.lemonade)?lemonadePrepHint():jobsite==="cookies" && progress===0?"Tap the mixing table to choose how many cookies to bake.":jobsite==="cookies" && progress===2 && !cookieTrayOnCounter(state.plans.cookies)?"Set the baked tray on the pickup counter for pickup.":progress===2?"Serve your customer at the pickup counter.":tipHomeWork(jobsite,progress)):employeeSite?(state.jobsToday?.[jobsite]?.done?"Paid shift finished.":state.jobsToday?.[jobsite]?(jobsite==="cookies"?bakeryJobHint(state.jobsToday.cookies):jobsite==="lemonade" && progress===2 && pitcherOnTable(state.jobsToday.lemonade)?picnicHint(state.jobsToday.lemonade):jobs[jobsite].steps[progress]):"Visit a station to meet your employer."):state.plans[jobsite]?.helperReady ? "Lee is working. Head to the "+activeStations(jobsite)[2][0]+"." : tally ? (state.plans[jobsite]?.till?.betweenWalks || progress===3 || (progress===2 && businesses[jobsite].model!=="service") ? tally : tip+" · "+tally) : tip;
+    const hint=departure?"":bikeGreeting?"Greet the rider at pickup on the right.":waiting?doorstepHint(waiting):visitor?(visitor==="lunch" && state.courierInside?"Your courier is here. Tap the front door to collect your meals.":(visitor==="lunch"?"Tap the front door to meet the meal courier.":"Walk to the front door and answer the knock.")):deskShift()?(progress===3?"Computer work finished for today.":"Tap the computer desk · "+shiftTasks[jobsite][progress]):insideHome && jobsite?(progress===3?"Shift finished. Your bed is ready.":!state.plans[jobsite]?"Book your home shift.":pendingPickup(jobsite)?"The home phone is ringing. Tap it to take a pickup order.":jobsite==="lemonade" && !pitcherOnTable(state.plans.lemonade)?lemonadePrepHint():jobsite==="cookies" && progress===0?"Tap the mixing table to choose how many cookies to bake.":jobsite==="cookies" && progress===2 && !cookieTrayOnCounter(state.plans.cookies)?"Set the baked tray on the pickup counter for pickup.":progress===2?"Serve your customer at the pickup counter.":tipHomeWork(jobsite,progress)):employeeSite?(state.jobsToday?.[jobsite]?.done?"Paid shift finished.":state.jobsToday?.[jobsite]?(jobsite==="cookies"?bakeryJobHint(state.jobsToday.cookies):jobsite==="lemonade" && progress===2 && pitcherOnTable(state.jobsToday.lemonade)?picnicHint(state.jobsToday.lemonade):jobs[jobsite].steps[progress]):"Visit a station to meet your employer."):state.plans[jobsite]?.helperReady ? "Lee is working. Head to the "+activeStations(jobsite)[2][0]+"." : tally ? (state.plans[jobsite]?.till?.betweenWalks || progress===3 || (progress===2 && businesses[jobsite].model!=="service") ? tally : tip+" · "+tally) : tip;
     ringForPickup();soundDoorKnock(visitor);
     const visibleHint=insideHome && dismissedHomeMessages.has(homeMessageKey(hint))?"":hint;
     if(byId("map-tip").textContent!==visibleHint)byId("map-tip").textContent=visibleHint;

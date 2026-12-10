@@ -92,7 +92,7 @@ function homeBusiness(id,unitPrice=shopPrice(id)){
     line="You have your license. Finish two baking sessions. Each lesson or completed shift at Fern’s counts.";
     const lesson=state.studyToday?.find(s=>!s.done);
     if(lesson)actions=btn("Resume "+courses[lesson.key],"career-study");
-    else if(!ownerLimit())actions=btn("Plan lunch for a study shift","agenda-lunch");
+    else if(!ownerLimit())actions=btn("Plan today’s meals for a study shift","agenda-lunch");
     else if(ownerBusy())line+=" Your shifts are full today. You can also study before bed.";
     else actions=btn("Study Baking Basics at the desk · 1 shift","desk-baking")+'<button class="secondary" data-job-visit="cookies">Visit Fern for paid training</button>';
   }else if(needsKit(id)){
@@ -102,8 +102,8 @@ function homeBusiness(id,unitPrice=shopPrice(id)){
   }else if(setupDue(id)){
     line="Your equipment box has arrived. Unpack it to set up the "+premises[id].station.toLowerCase()+".";
     actions=btn("Walk to the equipment box","unpack-"+id);
-  }else if(!ownerLimit()){line="Your equipment is ready. Make or order lunch before opening.";actions='<button class="primary" data-equipment-lunch="'+id+'">Plan lunch</button>';}
-  else if(ownerBusy()){line="Your equipment is ready. Today’s personal shifts are full. Open tomorrow after lunch.";}
+  }else if(!ownerLimit()){line="Your equipment is ready. Make or order today’s meals before opening.";actions='<button class="primary" data-equipment-lunch="'+id+'">Plan today’s meals</button>';}
+  else if(ownerBusy()){line="Your equipment is ready. Today’s personal shifts are full. Open tomorrow after preparing your meals.";}
   else{
     const fee=bookingFee(id),budget=estimate(id,unitPrice,"owner").total;
     line="Open for one shift at "+money(unitPrice)+" per "+details.unit+". Pay "+money(fee)+" now and keep up to "+money(budget-fee)+" for supplies. "+details.prep+(id==="crafts"?"":" Then answer the phone for orders.");
