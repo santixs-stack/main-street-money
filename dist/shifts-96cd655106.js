@@ -327,7 +327,7 @@ function handleWorkStation(id,step){
       if(!t.target){state.work[id]=3;save();render();shiftSummary(id);return;}
       save();openTown();announce(pendingPickup(id)?"Pitcher ready! Answer the ringing phone.":"Pitcher ready for pickup.");return;
     }
-    pourGame(p);return;
+    if(homeShift(id))pourGame(p);else picnicTable(p);return;
   }
   if(id==="cookies" && step===2 && !cookieTrayOnCounter(p)){
     animateJob(id,step,"place");p.trayPlaced=true;t.arrival=Date.now();save();render();

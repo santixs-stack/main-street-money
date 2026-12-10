@@ -227,6 +227,7 @@ function shiftCaption(id,step){
   if(id==="dogs" && t.betweenWalks)return tally+" · Visit the leash gate when you want another walk.";
   if(waitingAfterSellout(id))return "Sold out · Talk to the last shopper at the counter.";
   if(step===3)return tally+" · Done for today";
+  if(step===2 && id==="lemonade" && !homeShift(id))return pitcherOnTable(p)?tally+" · Pour "+orderSize(id,p)+" cups at the picnic table.":"Carry the iced pitcher to the picnic table.";
   if(step===2 && businesses[id].model!=="service")return tally+" · "+(id==="cookies" ? cookiesOnTray(p)+" cookies on tray · " : "")+"Hand over "+orderSize(id,p)+" at the counter";
   return tally;
 }

@@ -413,7 +413,7 @@ function closeDay() {
   }
   settlePremises(businessResults);
   for(const row of businessResults)if(row.id==="cookies")row.bakeryTier=tier("cookies");
-  delete state.kitsToday;delete state.studyToday;delete state.jobsToday;
+  delete state.kitsToday;delete state.studyToday;delete state.nightStudy;delete state.jobsToday;
   if(state.siteJob?.delivered){
     (state.websiteCustomers??={})[clientFor("web").name]=true;
     delete state.siteJob;

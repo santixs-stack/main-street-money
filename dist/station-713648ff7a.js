@@ -561,7 +561,7 @@ document.addEventListener("click",e=>{
     if(employeeSite){advancePaidStation(id,p);return;}
     if(!homeShift(id) && Date.now()<p.till.arrival+850){announce("Your customer is walking up.");return;}
     if(homeShift(id) && p.admittedOrder!==p.till.orders)return;
-    delete p.cups;finishOrder(id);
+    byId("modal").close();delete p.cups;finishOrder(id);
     if(homeShift(id))announce("Take the cups to the front door.");
     return;
   }

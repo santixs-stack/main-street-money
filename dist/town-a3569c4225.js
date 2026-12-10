@@ -52,7 +52,7 @@ function venueDoor(id){
   }
 }
 const shiftTasks = {
-  lemonade:["Mix a pitcher","Pour a cup for Maya","Serve the next customer"],
+  lemonade:["Mix a pitcher at the citrus press","Add ice to the pitcher at the cart","Carry the iced pitcher to the picnic table"],
   bike:["Fill the wash bucket","Soap and rinse the bike","Return the bike to the rider"],
   crafts:["Sort the beads","String a bracelet","Help a customer pick a color"],
   cookies:["Mix the dough","Bake the cookies at the oven","Carry the baked tray to the customer counter"],
@@ -238,7 +238,13 @@ function npc(title, speaker, line, actions) {
   byId("modal").querySelector("button:not(:disabled)")?.focus({preventScroll:true});
 }
 
-function confirmSleep() {
+function confirmSleep(offerStudy=true) {
+  if(offerStudy && nightStudyAvailable()){
+    if(!insideHome)resetAvatar();
+    npc("Before bed","Evening · Day "+state.day,"You have one free study session tonight. You can also go straight to sleep.",
+      actionButton(state.nightStudy?"Resume night lesson":"Study for free","night-study")+actionButton("Go to sleep","sleep-without-study"));
+    return;
+  }
   const unfinished = Object.entries(state.plans).filter(([id, plan]) => !shiftReady(id, plan));
   const pendingJobs=Object.entries(state.jobsToday??{}).filter(([,s])=>!s.done);
   if(pendingJobs.length || state.studyToday?.some(s=>!s.done)){
@@ -361,6 +367,8 @@ document.addEventListener("click", event => {
     openTownTab("business", button.dataset.townBusiness);
   } else if (button.id === "town-bed") {
     confirmSleep();
+  } else if (button.id === "sleep-without-study") {
+    confirmSleep(false);
   } else if (button.id === "town-sleep") {
     byId("modal").close();
     resetAvatar();
@@ -482,7 +490,7 @@ function mountTown() {
       delete bikeShift().riderExit;save();
       if(progress===3){if(employeeSite)paidJobReceipt("bike");else shiftSummary("bike");}
     }
-    const hint=departure?"":bikeGreeting?"Greet the rider at pickup on the right.":waiting?doorstepHint(waiting):visitor?(visitor==="lunch" && state.courierInside?"Your courier is here. Tap the front door to take your lunch.":(visitor==="lunch"?"Tap the front door to meet the lunch courier.":"Walk to the front door and answer the knock.")):deskShift()?(progress===3?"Computer work finished for today.":"Tap the computer desk · "+shiftTasks[jobsite][progress]):insideHome && jobsite?(progress===3?"Shift finished. Your bed is ready.":!state.plans[jobsite]?"Book your home shift.":pendingPickup(jobsite)?"The home phone is ringing. Tap it to take a pickup order.":jobsite==="lemonade" && !pitcherOnTable(state.plans.lemonade)?lemonadePrepHint():jobsite==="cookies" && progress===0?"Tap the mixing table to choose how many cookies to bake.":jobsite==="cookies" && progress===2 && !cookieTrayOnCounter(state.plans.cookies)?"Set the baked tray on the pickup counter for pickup.":progress===2?"Serve your customer at the pickup counter.":tipHomeWork(jobsite,progress)):employeeSite?(state.jobsToday?.[jobsite]?.done?"Paid shift finished.":state.jobsToday?.[jobsite]?(jobsite==="cookies"?bakeryJobHint(state.jobsToday.cookies):jobs[jobsite].steps[progress]):"Visit a station to meet your employer."):state.plans[jobsite]?.helperReady ? "Lee is working. Head to the "+activeStations(jobsite)[2][0]+"." : tally ? (state.plans[jobsite]?.till?.betweenWalks || progress===3 || (progress===2 && businesses[jobsite].model!=="service") ? tally : tip+" · "+tally) : tip;
+    const hint=departure?"":bikeGreeting?"Greet the rider at pickup on the right.":waiting?doorstepHint(waiting):visitor?(visitor==="lunch" && state.courierInside?"Your courier is here. Tap the front door to take your lunch.":(visitor==="lunch"?"Tap the front door to meet the lunch courier.":"Walk to the front door and answer the knock.")):deskShift()?(progress===3?"Computer work finished for today.":"Tap the computer desk · "+shiftTasks[jobsite][progress]):insideHome && jobsite?(progress===3?"Shift finished. Your bed is ready.":!state.plans[jobsite]?"Book your home shift.":pendingPickup(jobsite)?"The home phone is ringing. Tap it to take a pickup order.":jobsite==="lemonade" && !pitcherOnTable(state.plans.lemonade)?lemonadePrepHint():jobsite==="cookies" && progress===0?"Tap the mixing table to choose how many cookies to bake.":jobsite==="cookies" && progress===2 && !cookieTrayOnCounter(state.plans.cookies)?"Set the baked tray on the pickup counter for pickup.":progress===2?"Serve your customer at the pickup counter.":tipHomeWork(jobsite,progress)):employeeSite?(state.jobsToday?.[jobsite]?.done?"Paid shift finished.":state.jobsToday?.[jobsite]?(jobsite==="cookies"?bakeryJobHint(state.jobsToday.cookies):jobsite==="lemonade" && progress===2 && pitcherOnTable(state.jobsToday.lemonade)?"Tap the pitcher on the picnic table to pour the order.":jobs[jobsite].steps[progress]):"Visit a station to meet your employer."):state.plans[jobsite]?.helperReady ? "Lee is working. Head to the "+activeStations(jobsite)[2][0]+"." : tally ? (state.plans[jobsite]?.till?.betweenWalks || progress===3 || (progress===2 && businesses[jobsite].model!=="service") ? tally : tip+" · "+tally) : tip;
     ringForPickup();soundDoorKnock(visitor);
     const visibleHint=insideHome && dismissedHomeMessages.has(homeMessageKey(hint))?"":hint;
     if(byId("map-tip").textContent!==visibleHint)byId("map-tip").textContent=visibleHint;
@@ -605,7 +613,7 @@ function stepAvatar(elapsed) {
 function playerCargo(progress,waiting,active){
   if(waiting && state.plans[waiting].parcelOrder===state.plans[waiting].till.orders)
     return waiting==="lemonade"?"lemon-glass-full":"lunchbag";
-  if(inApartment() && jobsite==="lemonade" && progress>0 && progress<3 && !pitcherOnTable(state.plans.lemonade))
+  if(jobsite==="lemonade" && progress>0 && progress<3 && !pitcherOnTable(employeeSite?state.jobsToday?.lemonade:state.plans.lemonade))
     return progress===2?"lemon-pitcher-full":"lemon-pitcher-juice";
   if(jobsite==="cookies" && progress>0 && progress<3 && !(active && jobAnimation.action==="collect")){
     const p=state.plans.cookies,j=state.jobsToday?.cookies;

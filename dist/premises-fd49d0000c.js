@@ -76,11 +76,11 @@ function homeBusiness(id,unitPrice=shopPrice(id)){
     line=id!=="cookies"?"Get your business license before you buy equipment.":"Register your home cookie business. Next you’ll learn baking and set up a bowl, whisk and trays.";
     actions=btn("Buy business license · $15","license-"+id,spendable()<permitFee);
   }else if(needsKit(id) && !skilled(id)){
-    line="You have your license. Learn Baking Basics by studying here for one shift or finishing a paid shift at Fern’s.";
+    line="You have your license. Finish two baking sessions. Each lesson or completed shift at Fern’s counts.";
     const lesson=state.studyToday?.find(s=>!s.done);
     if(lesson)actions=btn("Resume "+courses[lesson.key],"career-study");
     else if(!ownerLimit())actions=btn("Plan lunch for a study shift","agenda-lunch");
-    else if(ownerBusy())line+=" Your shifts are full today. Come back tomorrow.";
+    else if(ownerBusy())line+=" Your shifts are full today. You can also study before bed.";
     else actions=btn("Study Baking Basics at the desk · 1 shift","desk-baking")+'<button class="secondary" data-job-visit="cookies">Visit Fern for paid training</button>';
   }else if(needsKit(id)){
     line=id!=="cookies"?"Buy your "+kits[id]+" and unpack it at home.":"Your apartment stove has an oven for baking. Buy a bowl, whisk and trays, then unpack them at home.";
@@ -128,8 +128,15 @@ function boxes(){
   return Object.keys(state.unpacked??{}).filter(setupDue).map((id,i)=>({id:"box-"+id,name:"Set up "+businesses[id].name,x:300+100*i,y:330,box:[270+100*i,282,60,48],prop:"lunchbag"}));
 }
 function pitcherOnTable(p){
-  // Earlier saves completed prep at the icing station.
+  if(!homeShift("lemonade"))return !!(p && (p.pitcherPlaced || p.till?.sold || p.cups || p.fill));
+  // Earlier home saves completed prep at the icing station.
   return p?.pitcherPlaced ?? (!!p?.till && state.work.lemonade>=2);
+}
+function picnicTable(p){
+  if(pitcherOnTable(p)){pourGame(p);return;}
+  p.pitcherPlaced=true;
+  animateJob("lemonade",2,"place");save();openTown();
+  announce("Pitcher on the picnic table. Tap it to pour the order.");
 }
 function lemonadePrepHint(){
   const step=state.work.lemonade??0;

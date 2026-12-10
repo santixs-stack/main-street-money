@@ -617,3 +617,8 @@ img.speaker-portrait{object-fit:cover;object-position:center 12%}
 .lemonade-service.finished{align-items:center}
 .finished .lemonade-tray{max-width:94%;align-content:start}
 .finished .lemonade-tray img{width:clamp(29px,9vh,57px)}
+.study-shift.study-night{background:#202742}
+.study-night-room{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 19%;image-rendering:pixelated}
+.study-night .study-furniture:before{content:"";position:absolute;inset:-25% -42% -8%;background:radial-gradient(ellipse at 52% 65%,#ffd28287,transparent 61%)}
+.study-night .study-reader,.study-night .study-desk{filter:sepia(.22) brightness(.86)}
+.study-night .study-clock{background:#d8cda8}

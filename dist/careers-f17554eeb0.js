@@ -1,11 +1,11 @@
 "use strict";
 
 const lessons={
-  baking:[["A customer orders 12 cookies. Your recipe makes 6. How much dough do you mix?","Two batches","Six batches","Double each ingredient to make twelve cookies."]],
-  web:[["Where should a bakery’s Order button take a visitor?","The order form","The photo gallery","The button should lead directly to the task."],["How do you check a booking page before launch?","Make a test booking and check the confirmation","Count its pictures","Try the full path a customer will take."],["A menu fits a laptop but runs off a phone screen. What should you change?","Stack the menu items in one column on small screens","Make every word tiny","A single column keeps the menu readable on a phone."]],
-  tools:[["A bike frame still has loose grit. What comes before scrubbing?","Rinse away the grit","Polish the paint","Rinsing first keeps grit from scratching the finish."]],
-  design:[["A poster has tiny event details. Which change helps readers?","Enlarge the date and place","Add a second border","Customers need to read where and when to go."],["A price is hard to read on a pale yellow sign. Which ink would help?","Dark navy","Pale cream","Dark ink makes the price easier to read against a light background."],["Before printing 50 flyers, what should you check?","One proof at its actual size","Only the file name","A printed proof lets you catch small text and clipped edges before buying a full run."]],
-  devices:[["How do you check that a shop tablet uses the right printer?","Print a test label","Change its wallpaper","A test label checks the connection."],["A shop tablet was set up on your account. What should you do before handing it over?","Switch to the shop’s account and test access","Leave your account signed in","The shop needs to manage its own apps and settings."]]
+  baking:[["A customer orders 12 cookies. Your recipe makes 6. How much dough do you mix?","Two batches","Six batches","Double each ingredient to make twelve cookies."],["One tray has thick and thin cookies. How can you help them finish together?", "Roll the dough to an even thickness", "Turn the heat higher", "Cookies of similar thickness bake at a similar pace."]],
+  web:[["Where should a bakery’s Order button take a visitor?","The order form","The photo gallery","The button should lead directly to the task."],["How do you check a booking page before launch?","Make a test booking and check the confirmation","Count its pictures","Try the full path a customer will take."],["A menu fits a laptop but runs off a phone screen. What should you change?","Stack the menu items in one column on small screens","Make every word tiny","A single column keeps the menu readable on a phone."],["A customer taps Order twice. How many orders should your checkout create?", "One order", "Two orders", "Prevent duplicate submissions so the customer is charged once."]],
+  tools:[["A bike frame still has loose grit. What comes before scrubbing?","Rinse away the grit","Polish the paint","Rinsing first keeps grit from scratching the finish."],["Your rinse nozzle still has soap in it. What should you do before the final rinse?", "Flush it until the water runs clear", "Add more soap", "Clear water rinses the soap off the finished wash."]],
+  design:[["A poster has tiny event details. Which change helps readers?","Enlarge the date and place","Add a second border","Customers need to read where and when to go."],["A price is hard to read on a pale yellow sign. Which ink would help?","Dark navy","Pale cream","Dark ink makes the price easier to read against a light background."],["Before printing 50 flyers, what should you check?","One proof at its actual size","Only the file name","A printed proof lets you catch small text and clipped edges before buying a full run."],["A printer will trim the edges of your sign. Where should the price go?", "Inside the safe margin", "Right on the cut line", "A margin keeps important details on the finished sign."]],
+  devices:[["How do you check that a shop tablet uses the right printer?","Print a test label","Change its wallpaper","A test label checks the connection."],["A shop tablet was set up on your account. What should you do before handing it over?","Switch to the shop’s account and test access","Leave your account signed in","The shop needs to manage its own apps and settings."],["A receipt printer works until the tablet restarts. What should you test?", "Print again after restarting the tablet", "Print twice before restarting", "Testing after a restart checks that the settings were saved."]]
 };
 const courses={baking:"Baking basics",web:"Website building",tools:"Wash equipment",design:"Graphic design",devices:"Device setup"};
 const kits={lemonade:"countertop lemon squeezer and pitcher",crafts:"loom and bead tools",plants:"pots and potting tools",cookies:"bowl, whisk and baking trays",shoes:"brush and drying rack",yard:"rake and yard cart",bike:"bucket and bicycle stand",car:"wash machine with automatic controls",web:"refurbished laptop and web tools",design:"drawing tablet and pen",devices:"diagnostic toolkit"};
@@ -13,7 +13,7 @@ const tradeSkills={cookies:"baking",web:"web",car:"tools",design:"design",device
 const jobs={
   cookies:{title:"Bakery helper",employer:"Fern & Flour Bakery",boss:"Fern",skill:"baking",rate:1500,steps:["Mix Fern’s dough at the mixing table.","Load the tray into the oven.","Take the baked tray to the customer counter."]},
   bike:{title:"Bike wash helper",employer:"Trailhead Cycle Wash",boss:"Trailhead crew",skill:"tools",rate:1400,steps:["Fill the bucket at the pump.","Soap and rinse the bike at the stand.","Return the clean bike at rider pickup."]},
-  lemonade:{title:"Lemonade cart helper",rate:1400},
+  lemonade:{title:"Lemonade cart helper",rate:1400,steps:["Squeeze lemons at the citrus press.","Add ice to the pitcher at the cart.","Carry the iced pitcher to the picnic table."]},
   dogs:{title:"Dog walker",rate:1500},
   crafts:{title:"Bracelet maker",rate:1400},
   plants:{title:"Greenhouse assistant",rate:1500},
@@ -65,7 +65,7 @@ function walkToComputer(studyBaking=false){
 function planner(){
   const ongoing=["web","design"].filter(id=>state.plans[id]?.staff==="owner" && (state.work[id]??0)<3);
   const resume=ongoing.map(id=>'<button class="primary" data-desk-work="'+id+'">Continue '+businesses[id].name+'</button>').join("");
-  npc("What will you do today?","Computer desk",shiftStatus()+" A job pays for your time. With your own business, you buy tools and keep what is left after costs. A lesson uses one shift.",
+  npc("What will you do today?","Computer desk",shiftStatus()+" A job pays for your time. With your own business, you buy tools and keep what is left after costs. Daytime lessons use one shift. You can also study once for free at bedtime.",
     resume+'<button class="primary" data-career="paper">Read Help Wanted</button><button class="secondary" data-town-tab="business">Business planner</button><button class="secondary" data-career="study">Study a skill</button>');
 }
 function studyMenu(){
@@ -74,18 +74,38 @@ function studyMenu(){
   npc("Study at home","Computer desk",shiftStatus()+" Each lesson takes one personal shift. Answer the question, then spend the shift practicing at your desk.",
     Object.keys(courses).map(k=>actionButton(courses[k]+" · "+skillLevel(k)+"/"+lessons[k].length,"lesson-"+k,ownerBusy()||skillLevel(k)>=lessons[k].length)).join(""));
 }
+function nightStudyAvailable(){
+  return !state.bedtimeScene && !state.nightStudy?.done && Object.keys(courses).some(key=>skillLevel(key)<lessons[key].length);
+}
+function nightStudyMenu(){
+  if(!nightStudyAvailable())return;
+  if(state.nightStudy){studyQuestion(state.nightStudy);return;}
+  npc("Study before bed","Evening · Day "+state.day,"Choose one free lesson for tonight. Your daytime shifts are already accounted for.",
+    Object.keys(courses).map(key=>actionButton(courses[key]+" · "+skillLevel(key)+"/"+lessons[key].length,"night-lesson-"+key,skillLevel(key)>=lessons[key].length)).join("")+actionButton("Go to sleep","sleep-without-study"));
+}
 function showStudyShift(lesson){
-  npc(courses[lesson.key],"Computer desk","Correct! You spend the shift practicing at your desk.",
-    `<div class="study-shift" id="study-shift" role="img" aria-label="You sit at your desk taking notes as the clock advances.">
+  npc(courses[lesson.key],"Computer desk",lesson.night?"Correct! You practice by lamplight before bed.":"Correct! You spend the shift practicing at your desk.",
+    `<div class="study-shift${lesson.night?" study-night":""}" id="study-shift" role="img" aria-label="You sit at your desk taking notes as the clock advances.">
+       ${lesson.night?'<canvas class="study-night-room" width="832" height="384" aria-hidden="true"></canvas>':""}
        <div class="study-clock"><i></i></div>
        <div class="study-furniture"><img class="study-desk" src="sprites/homedesk-v1.png" alt="">
        <img class="study-reader" src="sprites/hero3-v1.png" alt=""><i class="study-chair"></i></div>
        <div class="study-progress"></div>
      </div><button class="secondary" id="skip-study">Skip animation</button>`);
   const scene=byId("study-shift");
+  if(lesson.night && scene.isConnected){
+    const canvas=scene.querySelector("canvas"),ctx=canvas.getContext("2d"),room=new Image();
+    room.onload=()=>{
+      if(!canvas.isConnected)return;
+      ctx.drawImage(room,0,0,832,384);paintNightWindow(ctx);
+      ctx.fillStyle="rgba(25,32,65,.57)";ctx.fillRect(0,0,832,384);
+    };
+    room.src="sprites/apartment-v1.webp";
+  }
   const finish=()=>{
     if(!byId("modal").open || scene!==byId("study-shift"))return;
     openTown();
+    if(lesson.night){confirmSleep(false);return;}
     if(lesson.key==="baking" && state.licenses?.cookies && tier("cookies")===1)homeBusiness("cookies");
     else planner();
   };
@@ -94,7 +114,7 @@ function showStudyShift(lesson){
 }
 function studyQuestion(s,feedback=""){
   const q=lessons[s.key][s.level];
-  npc(courses[s.key],"Home lesson "+(s.level+1),feedback+q[0],'<div class="station-view" aria-hidden="true" style="--station-scene:url(sprites/apartment-v1.webp)"><img src="sprites/homedesk-v1.png" alt=""></div>'+[q[1],q[2]].sort().map(a=>'<button class="secondary" data-study-answer="'+(a===q[1]?'yes':'no')+'">'+a+'</button>').join(""));
+  npc(courses[s.key],(s.night?"Night lesson ":"Home lesson ")+(s.level+1),feedback+q[0],'<div class="station-view" aria-hidden="true" style="--station-scene:url(sprites/apartment-v1.webp)"><img src="sprites/homedesk-v1.png" alt=""></div>'+[q[1],q[2]].sort().map(a=>'<button class="secondary" data-'+(s.night?"night-answer":"study-answer")+'="'+(a===q[1]?'yes':'no')+'">'+a+'</button>').join(""));
 }
 function equipmentPanel(id){
   const key=tradeSkills[id],cost=businesses[id].setup;
@@ -152,7 +172,7 @@ function jobStation(id,place){
   }
   if(id==="dogs" && s.step===1){if(s.parkStop)dogBowlGame();else leashGame(s);return;}
   if(id==="lemonade" && s.step===0){lemonSqueezeGame(s);return;}
-  if(id==="lemonade" && s.step===2){pourGame(s);return;}
+  if(id==="lemonade" && s.step===2){picnicTable(s);return;}
   if(serviceWork[id] || workOrders[id]){taskWindow(id,s.step);return;}
   if(id==="crafts" && s.step===1){craftGame(s);return;}
   if(id==="web"){siteWorkshop(s,s.step);return;}
@@ -215,16 +235,27 @@ document.addEventListener("click",e=>{
     (state.jobsToday??={})[jobsite]={step:0,hourlyRate:jobRate(jobsite),...(!["cookies","bike"].includes(jobsite)?{batch:6,till:{orders:0,sold:0,target:3,arrival:0}}:{})};save();openTown();announce(jobs[jobsite].steps[0]);return;
   }
   if(!insideHome)return;
+  if(b.id==="night-study"){nightStudyMenu();return;}
+  if(b.id?.startsWith("night-lesson-")){
+    const key=b.id.slice("night-lesson-".length);
+    if(!nightStudyAvailable() || state.nightStudy || !lessons[key] || skillLevel(key)>=lessons[key].length)return;
+    state.nightStudy={key,level:skillLevel(key),night:true};save();studyQuestion(state.nightStudy);return;
+  }
   if(b.dataset.career==="study" || b.id==="career-study"){studyMenu();return;}
   if(b.id?.startsWith("lesson-")){
     const key=b.id.slice(7);
     if(!lessons[key] || ownerBusy() || state.studyToday?.some(s=>!s.done) || skillLevel(key)>=lessons[key].length)return;
     const s={key,level:skillLevel(key)};(state.studyToday??=[]).push(s);save();studyQuestion(s);return;
   }
-  if(b.dataset.studyAnswer){
-    const s=state.studyToday?.find(s=>!s.done);if(!s)return;
-    if(b.dataset.studyAnswer!=="yes"){studyQuestion(s,"Try again. "+lessons[s.key][s.level][3]+" ");return;}
-    s.done=true;learn(s.key);state.townActions.push({label:"Studied "+courses[s.key]+" · 1 shift",amount:0});save();showStudyShift(s);return;
+  if(b.dataset.studyAnswer || b.dataset.nightAnswer){
+    const s=b.dataset.nightAnswer?state.nightStudy:state.studyToday?.find(s=>!s.done);
+    if(!s || s.done || state.bedtimeScene)return;
+    if(s.level!==skillLevel(s.key)){
+      if(skillLevel(s.key)>=lessons[s.key].length){s.done=true;save();openTown();return;}
+      s.level=skillLevel(s.key);save();studyQuestion(s);return;
+    }
+    if((b.dataset.studyAnswer??b.dataset.nightAnswer)!=="yes"){studyQuestion(s,"Try again. "+lessons[s.key][s.level][3]+" ");return;}
+    s.done=true;learn(s.key);state.townActions.push({label:"Studied "+courses[s.key]+(s.night?" · free night lesson":" · 1 shift"),amount:0});save();showStudyShift(s);return;
   }
   if(b.id?.startsWith("kit-")){
     const id=b.id.slice(4);if(!kits[id]||permitDue(id)||!needsKit(id)||!skilled(id)||spendable()<businesses[id].setup)return;

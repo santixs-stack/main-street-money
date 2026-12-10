@@ -59,12 +59,13 @@ function locationScene(ctx,outdoors){
   ctx.fillStyle="#30484c";ctx.fillRect(0,0,832,480);
   if(img)ctx.drawImage(img,0,0,832,384);
   return (target,clock,actors)=>{
-    if(key==="lemonade"){
-      const p=state.plans.lemonade;
+    const lemonade=employeeSite?state.jobsToday?.lemonade:state.plans.lemonade;
+    if(key==="lemonade" && pitcherOnTable(lemonade)){
+      const p=lemonade;
       const remaining=p?.till?Math.max(0,(p.batch??businesses.lemonade.batch)-(p.waste??0)-p.till.sold):0;
       // Place the base on the gingham tabletop, before drawing people in the aisle.
       artOval(target,653,202,11,2.5,"rgba(76,48,33,.28)");
-      kitchenDrink(target,644,200,true,(state.work.lemonade??0)>=2,remaining/(p?.batch??businesses.lemonade.batch));
+      kitchenDrink(target,644,200,true,true,remaining/(p?.batch??businesses.lemonade.batch));
     }
     if(key==="cookies"){
       const p=bakeryPlan();
