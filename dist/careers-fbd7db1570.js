@@ -68,11 +68,26 @@ function planner(){
   npc("What will you do today?","Computer desk",shiftStatus()+" A job pays for your time. With your own business, you buy tools and keep what is left after costs. Daytime lessons use one shift. You can also study once for free at bedtime.",
     resume+'<button class="primary" data-career="paper">Read Help Wanted</button><button class="secondary" data-town-tab="business">Business planner</button><button class="secondary" data-career="study">Study a skill</button>');
 }
+const courseIcons={baking:"whisk-bowl",tools:"hose",web:"code",design:"swatches",devices:"intake"};
+function studyScreen(title,body,night){
+  showModal(`<section class="study-monitor ${night?"after-dark":""}"><header><span>Home computer</span><span>${night?"Night":"Day"} ${state.day}</span><button id="dismiss" aria-label="Close study window">×</button></header><div class="study-desktop"><h2 id="dialog-title">${title}</h2>${body}</div></section>`);
+  byId("modal").scrollTop=0;
+}
+function courseCatalog(night=false,certificates=false){
+  const mode=night?"night":"day";
+  const cards=Object.entries(courses).map(([key,name])=>{
+    const count=skillLevel(key),total=lessons[key].length,complete=count>=total;
+    const button=certificates?`data-certificate="${key}" data-mode="${mode}"`:`id="${night?"night-":""}lesson-${key}" ${complete || (!night && ownerBusy())?"disabled":""}`;
+    return `<button class="course-file" ${button}><img src="sprites/${courseIcons[key]}-v1.png" alt=""><span><strong>${name}</strong><small>${complete?"Certified":count+" of "+total+" sessions"}</small><progress value="${count}" max="${total}" aria-label="${name} progress"></progress></span></button>`;
+  }).join("");
+  const tabs=["Courses","Certifications"].map((label,i)=>`<button data-catalog="${i?"certificates":"courses"}" data-mode="${mode}" aria-pressed="${Boolean(i)===certificates}">${label}</button>`).join("");
+  const hint=certificates?"Select a certification to see its requirements.":night?"Choose one free lesson before bed.":shiftStatus()+" Each lesson uses one shift.";
+  studyScreen("Study at home",`<nav aria-label="Study menu">${tabs}</nav><p>${hint}</p><div class="course-grid">${cards}</div>${night?actionButton("Go to sleep","sleep-without-study"):""}`,night);
+}
 function studyMenu(){
   const active=state.studyToday?.find(s=>!s.done);
   if(active){studyQuestion(active);return;}
-  npc("Study at home","Computer desk",shiftStatus()+" Each lesson takes one personal shift. Answer the question, then spend the shift practicing at your desk.",
-    Object.keys(courses).map(k=>actionButton(courses[k]+" · "+skillLevel(k)+"/"+lessons[k].length,"lesson-"+k,ownerBusy()||skillLevel(k)>=lessons[k].length)).join(""));
+  courseCatalog();
 }
 function nightStudyAvailable(){
   return !state.bedtimeScene && !state.nightStudy?.done && Object.keys(courses).some(key=>skillLevel(key)<lessons[key].length);
@@ -80,11 +95,10 @@ function nightStudyAvailable(){
 function nightStudyMenu(){
   if(!nightStudyAvailable())return;
   if(state.nightStudy){studyQuestion(state.nightStudy);return;}
-  npc("Study before bed","Evening · Day "+state.day,"Choose one free lesson for tonight. Your daytime shifts are already accounted for.",
-    Object.keys(courses).map(key=>actionButton(courses[key]+" · "+skillLevel(key)+"/"+lessons[key].length,"night-lesson-"+key,skillLevel(key)>=lessons[key].length)).join("")+actionButton("Go to sleep","sleep-without-study"));
+  courseCatalog(true);
 }
 function showStudyShift(lesson){
-  npc(courses[lesson.key],"Computer desk",lesson.night?"Correct! You practice by lamplight before bed.":"Correct! You spend the shift practicing at your desk.",
+  npc(courses[lesson.key],"Computer desk",(lesson.night?"Correct! You practice by lamplight before bed.":"Correct! You spend the shift practicing at your desk.")+(skillLevel(lesson.key)>=lessons[lesson.key].length?" You earned your "+courses[lesson.key]+" certificate!":""),
     `<div class="study-shift${lesson.night?" study-night":""}" id="study-shift" role="img" aria-label="You sit at your desk taking notes as the clock advances.">
        ${lesson.night?'<canvas class="study-night-room" width="832" height="384" aria-hidden="true"></canvas>':""}
        <div class="study-clock"><i></i></div>
@@ -114,7 +128,8 @@ function showStudyShift(lesson){
 }
 function studyQuestion(s,feedback=""){
   const q=lessons[s.key][s.level];
-  npc(courses[s.key],(s.night?"Night lesson ":"Home lesson ")+(s.level+1),feedback+q[0],'<div class="station-view" aria-hidden="true" style="--station-scene:url(sprites/apartment-v1.webp)"><img src="sprites/homedesk-v1.png" alt=""></div>'+[q[1],q[2]].sort().map(a=>'<button class="secondary" data-'+(s.night?"night-answer":"study-answer")+'="'+(a===q[1]?'yes':'no')+'">'+a+'</button>').join(""));
+  const answers=[q[1],q[2]].sort().map(value=>`<button class="secondary" data-${s.night?"night":"study"}-answer="${value===q[1]?"yes":"no"}">${value}</button>`).join("");
+  studyScreen(courses[s.key],`<p class="study-path">Lesson ${s.level+1} of ${lessons[s.key].length}</p><article class="study-exercise"><img src="sprites/${courseIcons[s.key]}-v1.png" alt=""><div>${feedback?'<p role="status">'+feedback+'</p>':""}<strong>${q[0]}</strong></div></article><div class="study-answers">${answers}</div>`,s.night);
 }
 function equipmentPanel(id){
   const key=tradeSkills[id],cost=businesses[id].setup;
@@ -237,6 +252,13 @@ document.addEventListener("click",e=>{
     save();openTown();announce(jobs[jobsite].steps[0]);return;
   }
   if(!insideHome)return;
+  if(b.dataset.catalog){courseCatalog(b.dataset.mode==="night",b.dataset.catalog==="certificates");return;}
+  if(b.dataset.certificate && Object.hasOwn(courses,b.dataset.certificate)){
+    const key=b.dataset.certificate,night=b.dataset.mode==="night",level=skillLevel(key),total=lessons[key].length;
+    const earned=level>=total;
+    const action=earned?"":actionButton(level?"Continue course":"Start course",(night?"night-":"")+"lesson-"+key,!night && ownerBusy());
+    studyScreen(courses[key],`<article class="study-diploma"><img src="sprites/${courseIcons[key]}-v1.png" alt=""><strong>${earned?"Certificate earned":"Certification requirements"}</strong><p>${level} of ${total} sessions completed.</p></article><div class="study-answers">${action}<button class="secondary" data-catalog="certificates" data-mode="${night?"night":"day"}">Back to certifications</button></div>`,night);return;
+  }
   if(b.id==="night-study"){nightStudyMenu();return;}
   if(b.id?.startsWith("night-lesson-")){
     const key=b.id.slice("night-lesson-".length);
