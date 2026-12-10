@@ -210,11 +210,18 @@ function restoreBakeryShape(saved) {
     saved.lastBakeryOrder={...saved.lastBakeryOrder,shape};
   }
 }
+// Day one's four picnic orders are 3, 2, 4 and 1 cups. The employer covers spills.
+function prepareFirstLemonadeShift(run){
+  const shift=run.jobsToday?.lemonade;
+  if(run.day!==1 || !shift?.till || shift.done)return;
+  shift.till.target=10;
+  shift.batch=20;
+}
 function load() {
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) ?? localStorage.getItem("main-street-money-v6") ?? localStorage.getItem("main-street-money-v5") ?? localStorage.getItem("main-street-money-v4") ?? localStorage.getItem("main-street-money-v3") ?? localStorage.getItem("main-street-money-v2"));
     if (saved?.deck?.length !== events.length) return newRun();
-    if (Number.isSafeInteger(saved.day) && saved.day > 0) {restoreBakeryShape(saved);
+    if (Number.isSafeInteger(saved.day) && saved.day > 0) {restoreBakeryShape(saved);prepareFirstLemonadeShift(saved);
       if(!saved.workExperience){
         saved.workExperience={};
         const past=[...Object.values(saved.lastShopShift??{}),...(saved.log??[]).flatMap(day=>day.businesses??[])];

@@ -668,3 +668,20 @@ for(const paid of [false,true]){
 }
 log("Picnic customers walk in, ask for the correct cups, and advance paid and owner shifts.");
 `,env);
+
+vm.runInContext(`
+state=newRun();resetAvatar();state.foodToday="cooked";clickD({jobVisit:"lemonade"});clickD({},"take-job");
+const startingCash=state.cash;
+stationAction({id:"station0"});
+for(let i=0;i<lemonSqueezeTarget(state.jobsToday.lemonade);i++)clickD({mini:"squeezeLemon"});
+stationAction({id:"station1"});stationAction({id:"station2"});
+for(const [i,size] of [3,2,4,1].entries()){
+  stepTime();state=load();const p=state.jobsToday.lemonade;
+  assert.equal(p.step,2);assert.equal(p.till.orders,i);assert.equal(state.cash,startingCash);
+  stationAction({id:"station2"});assert(screen.includes("Cup 1 of "+size));
+  for(let cup=0;cup<size;cup++)finishPour(p,118);
+  clickD({mini:"takeLemonade"});assert.equal(p.till.orders,i+1);
+}
+assert(state.jobsToday.lemonade.done);assert.equal(state.cash,startingCash+jobs.lemonade.rate*2);
+log("Four sunny opening-day customers served across reloads and spills, with one wage payout.");
+`,env);

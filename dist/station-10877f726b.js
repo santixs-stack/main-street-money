@@ -558,7 +558,13 @@ document.addEventListener("click",e=>{
   if(!p || (!employeeSite && p.staff!=="owner"))return;
   const step=employeeSite?p.step:(state.work[id]??0);
   if(key==="takeLemonade" && id==="lemonade" && step===2 && p.till && p.cups>0 && p.cups>=orderSize(id,p)){
-    if(employeeSite){advancePaidStation(id,p);return;}
+    if(employeeSite){
+      const t=p.till,now=Date.now();
+      t.sold+=orderSize(id,p);t.orders++;t.last={time:now};t.arrival=now;
+      delete p.cups;
+      if(t.sold>=t.target){advancePaidStation(id,p);return;}
+      animateJob(id,2,"handoff");save();openTown();announce("Order served. Your next customer is on the way.");return;
+    }
     if(!homeShift(id) && Date.now()<p.till.arrival+850){announce("Your customer is walking up.");return;}
     if(homeShift(id) && p.admittedOrder!==p.till.orders)return;
     byId("modal").close();delete p.cups;finishOrder(id);

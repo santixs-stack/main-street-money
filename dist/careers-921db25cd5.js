@@ -232,7 +232,9 @@ document.addEventListener("click",e=>{
   if(b.id==="career-home" || b.dataset.career==="planner"){walkToComputer();return;}
   if(b.dataset.career==="paper"){newspaperWindow();return;}
   if(!insideHome && b.id==="take-job" && employeeSite && jobs[jobsite] && tier(jobsite)===1 && qualifiedForJob(jobsite) && !state.jobsToday?.[jobsite] && !ownerBusy()){
-    (state.jobsToday??={})[jobsite]={step:0,hourlyRate:jobRate(jobsite),...(!["cookies","bike"].includes(jobsite)?{batch:6,till:{orders:0,sold:0,target:3,arrival:0}}:{})};save();openTown();announce(jobs[jobsite].steps[0]);return;
+    (state.jobsToday??={})[jobsite]={step:0,hourlyRate:jobRate(jobsite),...(!["cookies","bike"].includes(jobsite)?{batch:6,till:{orders:0,sold:0,target:3,arrival:0}}:{})};
+    if(jobsite==="lemonade")prepareFirstLemonadeShift(state);
+    save();openTown();announce(jobs[jobsite].steps[0]);return;
   }
   if(!insideHome)return;
   if(b.id==="night-study"){nightStudyMenu();return;}
