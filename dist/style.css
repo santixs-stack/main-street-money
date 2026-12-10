@@ -553,21 +553,29 @@ img.speaker-portrait{object-fit:cover;object-position:center 12%}
 #trail-figures image,.water-game .thirsty-dog,.park-pitcher{image-rendering:pixelated}
 .pace-trail .pace-cue{position:static;margin:2px auto;width:58px;height:58px;font:800 16px/1 system-ui;border:2px solid #543f31;box-shadow:0 2px 0 #49372e88}
 #modal .water-game{display:block;width:100%;max-width:min(620px,calc(155dvh - 90px));padding:0;background:#b4a281}
-.water-game svg{display:block;width:100%;height:auto;pointer-events:none}
+.water-game>svg{display:block;width:100%;height:auto;pointer-events:none}
 .water-game .bowl-gauge{position:absolute;right:8%;top:12%;width:clamp(17px,4%,24px);height:66%;border:2px solid #554539;background:#f5e9cfe8;box-shadow:0 0 0 2px #eddabe;border-radius:8px;pointer-events:none}
 .water-game #water-cue{position:absolute;bottom:3%;right:2%;padding:2px 7px;border:1px solid #63543e;border-radius:4px;background:#fff0d8;color:#382f25;font:bold 13px/1.3 system-ui}
-.bowl-surface,.bowl-ripple{transform-box:fill-box;transform-origin:center;transform:scale(calc(.3 + var(--water,0)*.7));opacity:var(--water,0)}
-.park-pitcher{transform-origin:532px 200px;transform:rotate(0deg);transition:transform .18s}
-.is-pouring .park-pitcher{transform:rotate(-24deg)}
-.park-stream{opacity:0}.is-pouring .park-stream{opacity:.93;stroke-dasharray:5 1;animation:park-trickle .3s linear infinite}
-@keyframes park-trickle{to{stroke-dashoffset:-12}}
-@media(prefers-reduced-motion:reduce){.park-pitcher{transition:none}.is-pouring .park-stream{animation:none}}
-.water-game .lapping-tongue,.water-game .happy-heart{opacity:0}
+
+.bowl-surface{transform-box:fill-box;transform-origin:center;transform:translateY(calc(1.7px - var(--water,0)*2px)) scale(calc(.70 + var(--water,0)*.3),calc(.44 + var(--water,0)*.56));opacity:clamp(0,var(--water,0)*6,1)}
+.impact-rings,.water-ribbon,.water-game .lapping-tongue,.water-game .happy-heart{opacity:0}
+.is-pouring .water-ribbon{opacity:.92}
+.is-pouring .water-ribbon path+path{stroke-dasharray:4 6;animation:park-trickle .32s linear infinite}
+.is-pouring .impact-rings{opacity:.85}
+.is-pouring .impact-rings ellipse{transform-box:fill-box;transform-origin:center;animation:park-impact .46s ease-out infinite}
+.is-pouring .impact-rings ellipse+ellipse{animation-delay:-.23s}
+@keyframes park-impact{from{transform:scale(.2);opacity:1}to{transform:scale(1);opacity:0}}
+@keyframes park-trickle{to{stroke-dashoffset:-20}}
 #modal .water-game.drinking:disabled{opacity:1;cursor:default}
-.water-game.drinking :is(.bowl-gauge,.park-pitcher){opacity:0}
-.water-game.drinking:not(.satisfied) .lapping-tongue{animation:dog-laps .34s .43s steps(1) 5}
-.water-game.drinking:not(.satisfied) .bowl-ripple{animation:lap-ripple .34s .43s ease-out 5}
+.water-game.drinking .bowl-gauge{opacity:0}
+.water-game.drinking .park-pitcher{opacity:.75}
+.water-game.drinking .impact-rings{transform:translateX(-6px);opacity:var(--lap-ring,0)}
 .water-game.satisfied .happy-heart{opacity:1}
-@keyframes dog-laps{0%,75%{opacity:0}35%{opacity:1}}
-@keyframes lap-ripple{0%{transform:scale(.35);opacity:.95}100%{transform:scale(1);opacity:.1}}
-@media(prefers-reduced-motion:reduce){.water-game.drinking:not(.satisfied) :is(.bowl-ripple,.lapping-tongue){animation:none}}
+#modal .recall-trail{padding:0;touch-action:manipulation;border:3px solid #654b38;border-radius:8px}
+.recall-label,.recall-track{position:absolute;left:50%;transform:translateX(-50%);pointer-events:none}
+.recall-label{top:4%;padding:2px 8px;background:#fff0d8;border-radius:4px;font-weight:bold}
+.recall-track{top:21%;width:38%;height:12px;background:#5b5143;border:2px solid #463c31;border-radius:6px;overflow:hidden}
+.recall-track i{display:block;height:100%;background:#83c890;width:0}
+.park-squirrel path:first-child{transform-box:fill-box;transform-origin:bottom;animation:squirrel-twitch .65s ease-in-out infinite alternate}
+@keyframes squirrel-twitch{to{transform:skewX(-7deg)}}
+@media(prefers-reduced-motion:reduce){.park-squirrel path:first-child,.is-pouring .impact-rings ellipse,.is-pouring .water-ribbon path+path{animation:none}}

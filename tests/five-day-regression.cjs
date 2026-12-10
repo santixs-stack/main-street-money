@@ -46,7 +46,16 @@ function playShift(id,client=false){
   if(id==="dogs" && step===1 && !p.parkStop){
     clickD({mini:"matchPace"});assert.equal(p.dogWalk.point,0);
     clickD({mini:"pauseTrail"});stationAction({id:"station1"});
-    for(let n=0;n<4;n++){advanceMs(dogPaceMs[p.till.orders%4]*.65);clickD({mini:"matchPace"});}
+    for(let n=0;n<4;n++){
+      if(n===1 || n===3){
+        assert(screen.includes(n===1?"A new scent":"Squirrel!"));
+        clickD({mini:"recallDog"});advanceMs(1200);assert.equal(recallLevel(Date.now()),0);
+        clickD({mini:"matchPace"});assert.equal(p.dogWalk.point,n);
+        for(let k=0;k<9;k++){advanceMs(110);clickD({mini:"recallDog"});}
+        assert.equal(p.dogWalk.recalled,n);
+      }
+      advanceMs(dogPaceMs[p.till.orders%4]*.65);clickD({mini:"matchPace"});
+    }
     assert.equal(load().plans.dogs.parkStop,1);assert.equal(state.work.dogs,1);
     assert(screen.includes("Water break"));clickD({mini:"waterDog"});advanceMs(1650);clickD({mini:"waterDog"});
     assert.equal(state.work.dogs,2);
