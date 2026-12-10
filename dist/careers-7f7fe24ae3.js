@@ -2,18 +2,54 @@
 
 const lessons={
   baking:[["A customer orders 12 cookies. Your recipe makes 6. How much dough do you mix?","Two batches","Six batches","Double each ingredient to make twelve cookies."]],
-  web:[["Where should a bakery’s Order button take a visitor?","The order form","The photo gallery","The button should lead directly to the task."],["How do you check a booking page before launch?","Make a test booking and check the confirmation","Count its pictures","Try the full path a customer will take."]],
+  web:[["Where should a bakery’s Order button take a visitor?","The order form","The photo gallery","The button should lead directly to the task."],["How do you check a booking page before launch?","Make a test booking and check the confirmation","Count its pictures","Try the full path a customer will take."],["A menu fits a laptop but runs off a phone screen. What should you change?","Stack the menu items in one column on small screens","Make every word tiny","A single column keeps the menu readable on a phone."]],
   tools:[["A bike frame still has loose grit. What comes before scrubbing?","Rinse away the grit","Polish the paint","Rinsing first keeps grit from scratching the finish."]],
-  design:[["A poster has tiny event details. Which change helps readers?","Enlarge the date and place","Add a second border","Customers need to read where and when to go."]],
-  devices:[["How do you check that a shop tablet uses the right printer?","Print a test label","Change its wallpaper","A test label checks the connection."]]
+  design:[["A poster has tiny event details. Which change helps readers?","Enlarge the date and place","Add a second border","Customers need to read where and when to go."],["A price is hard to read on a pale yellow sign. Which ink would help?","Dark navy","Pale cream","Dark ink makes the price easier to read against a light background."],["Before printing 50 flyers, what should you check?","One proof at its actual size","Only the file name","A printed proof lets you catch small text and clipped edges before buying a full run."]],
+  devices:[["How do you check that a shop tablet uses the right printer?","Print a test label","Change its wallpaper","A test label checks the connection."],["A shop tablet was set up on your account. What should you do before handing it over?","Switch to the shop’s account and test access","Leave your account signed in","The shop needs to manage its own apps and settings."]]
 };
 const courses={baking:"Baking basics",web:"Website building",tools:"Wash equipment",design:"Graphic design",devices:"Device setup"};
 const kits={lemonade:"countertop lemon squeezer and pitcher",crafts:"loom and bead tools",plants:"pots and potting tools",cookies:"bowl, whisk and baking trays",shoes:"brush and drying rack",yard:"rake and yard cart",bike:"bucket and bicycle stand",car:"wash machine with automatic controls",web:"refurbished laptop and web tools",design:"drawing tablet and pen",devices:"diagnostic toolkit"};
 const tradeSkills={cookies:"baking",web:"web",car:"tools",design:"design",devices:"devices"};
 const jobs={
   cookies:{title:"Bakery helper",employer:"Fern & Flour Bakery",boss:"Fern",skill:"baking",rate:1500,steps:["Mix Fern’s dough at the mixing table.","Load the tray into the oven.","Take the baked tray to the customer counter."]},
-  bike:{title:"Bike wash helper",employer:"Trailhead Cycle Wash",boss:"Trailhead crew",skill:"tools",rate:1400,steps:["Fill the bucket at the pump.","Soap and rinse the bike at the stand.","Return the clean bike at rider pickup."]}
+  bike:{title:"Bike wash helper",employer:"Trailhead Cycle Wash",boss:"Trailhead crew",skill:"tools",rate:1400,steps:["Fill the bucket at the pump.","Soap and rinse the bike at the stand.","Return the clean bike at rider pickup."]},
+  lemonade:{title:"Lemonade cart helper",rate:1400},
+  dogs:{title:"Dog walker",rate:1500},
+  crafts:{title:"Bracelet maker",rate:1400},
+  plants:{title:"Greenhouse assistant",rate:1500},
+  yard:{title:"Yard crew helper",rate:1600},
+  shoes:{title:"Sneaker care assistant",rate:1500},
+  car:{title:"Car wash attendant",skill:"tools",rate:1700},
+  web:{title:"Junior website builder",skill:"web",rate:2200},
+  design:{title:"Print studio assistant",skill:"design",rate:1900},
+  devices:{title:"Device setup technician",skill:"devices",rate:2000}
 };
+for(const [id,job] of Object.entries(jobs)){
+  job.employer??=venues[id].name;
+  job.boss??=job.employer;
+  job.steps??=venues[id].stations.map(([name])=>"Work at the "+name.toLowerCase()+".");
+}
+function hasJobSkill(id){
+  const skill=jobs[id].skill;
+  return !skill || skillLevel(skill)>=lessons[skill].length || !!state.workExperience?.[id];
+}
+function internRole(id){return id==="web" || id==="design";}
+function jobRate(id){
+  return state.jobsToday?.[id]?.hourlyRate??(internRole(id) && !hasJobSkill(id)?jobs[id].rate/2:jobs[id].rate);
+}
+function jobTitle(id){
+  return jobRate(id)<jobs[id].rate?courses[jobs[id].skill]+" intern":jobs[id].title;
+}
+function qualifiedForJob(id){
+  return internRole(id) || id==="cookies" || id==="bike" || hasJobSkill(id);
+}
+function jobTerms(id){
+  const skill=jobs[id].skill;
+  if(internRole(id) && jobRate(id)<jobs[id].rate)return "Internship at half pay. Each completed shift or lesson counts toward full pay of "+money(jobs[id].rate)+"/hour ("+skillLevel(skill)+"/"+lessons[skill].length+" sessions).";
+  if(id==="cookies" || id==="bike")return "Paid training in "+courses[skill].toLowerCase()+". Beginners welcome.";
+  if(!skill)return "Entry level. Training provided.";
+  return qualifiedForJob(id)?"You qualify for this shift.":"Requires "+courses[skill]+" ("+skillLevel(skill)+"/"+lessons[skill].length+" lessons) or a completed hands-on shift in this business.";
+}
 let employeeSite=false;
 const skillLevel=key=>state.training?.[key]??0;
 const skilled=id=>!tradeSkills[id] || skillLevel(tradeSkills[id])>=lessons[tradeSkills[id]].length;
@@ -63,14 +99,14 @@ function studyQuestion(s,feedback=""){
 function equipmentPanel(id){
   const key=tradeSkills[id],cost=businesses[id].setup;
   return '<div class="plan"><h3>Start '+businesses[id].name+' from home</h3><p>Buy your '+kits[id]+' once for '+money(cost)+'. You keep it between shifts.</p>'+
-    (key?'<p>'+courses[key]+': '+skillLevel(key)+' of '+lessons[key].length+' lessons. '+(Object.values(jobs).some(j=>j.skill===key)?'A paid training shift also counts.':'Study at the computer desk.')+'</p>':'<p>No lessons required.</p>')+
+    (key?'<p>'+courses[key]+': '+skillLevel(key)+' of '+lessons[key].length+' lessons. '+(["cookies","bike","web","design"].some(id=>jobs[id].skill===key)?'A paid training shift also counts.':'Study at the computer desk.')+'</p>':'<p>No lessons required.</p>')+
     (!insideHome?actionButton("Go home to set up","career-home"):!skilled(id)?actionButton("Study at home","career-study"):actionButton("Buy equipment · "+money(cost),"kit-"+id,spendable()<cost))+
     (spendable()<cost?'<p>Save another '+money(cost-spendable())+' for this kit.</p>':'')+'</div>';
 }
 function jobListing(id){
   if(tier(id)>1)return "";
   const j=jobs[id],s=state.jobsToday?.[id];
-  return '<article><small>'+j.employer+'</small><strong>'+j.title+'</strong><p>'+money(j.rate)+'/hour · 2 hours · '+money(2*j.rate)+' per shift. Learn '+courses[j.skill].toLowerCase()+'. Tools provided.</p><button class="secondary" data-job-visit="'+id+'">'+(s?.done?"Shift finished":s?"Return to work":"Visit employer")+'</button></article>';
+  return '<article><small>'+j.employer+'</small><strong>'+jobTitle(id)+'</strong><p>'+money(jobRate(id))+'/hour · 2 hours · '+money(2*jobRate(id))+' per shift. '+jobTerms(id)+' Tools provided.</p><button class="secondary" data-job-visit="'+id+'">'+(s?.done?"Shift finished":s?"Return to work":"Visit employer")+'</button></article>';
 }
 function bakeryPlan(){return employeeSite?state.jobsToday?.cookies:state.plans.cookies;}
 function cookiesForBag(p){
@@ -96,9 +132,9 @@ function bakeryJobHint(s){
 }
 function jobOffer(id){
   const j=jobs[id],s=state.jobsToday?.[id];
-  npc(j.title,j.boss,s?.done?"You finished today’s shift and earned "+money(s.earlyWage??j.rate*2)+".":s?(id==="cookies"?bakeryJobHint(s):j.steps[s.step]):
-    "I’ll pay "+money(j.rate)+" an hour for two hours. I supply the equipment and pay for materials. Finish the shift to earn "+money(j.rate*2)+" and practice "+courses[j.skill].toLowerCase()+". "+shiftStatus(),
-    s?"":!ownerLimit()?'<button class="primary" data-home-lunch="'+id+'">Go home for lunch</button>':actionButton("Take paid shift","take-job",ownerBusy()));
+  npc(jobTitle(id),j.boss,s?.done?"You finished today’s shift and earned "+money(s.earlyWage??jobRate(id)*2)+".":s?(id==="cookies"?bakeryJobHint(s):j.steps[s.step]):
+    "I’ll pay "+money(jobRate(id))+" an hour for two hours. I supply the equipment and pay for materials. Finish the shift to earn "+money(jobRate(id)*2)+". "+jobTerms(id)+" "+shiftStatus(),
+    s?"":!qualifiedForJob(id)?actionButton("Study at home","job-study"):!ownerLimit()?'<button class="primary" data-home-lunch="'+id+'">Go home for lunch</button>':actionButton("Take paid shift","take-job",ownerBusy()));
 }
 function jobStation(id,place){
   const j=jobs[id],s=state.jobsToday?.[id];
@@ -114,22 +150,36 @@ function jobStation(id,place){
     s.batch??=9;s.trayPlaced=true;s.till={orders:0,sold:0,target:s.batch,arrival:Date.now()};
     animateJob(id,2,"place");save();openTown();announce("Tray ready. Pack a bag for each of Fern’s three customers.");return;
   }
+  if(id==="dogs" && s.step===1){if(s.parkStop)dogBowlGame();else leashGame(s);return;}
+  if(id==="lemonade" && s.step===0){lemonSqueezeGame(s);return;}
+  if(id==="lemonade" && s.step===2){pourGame(s);return;}
+  if(serviceWork[id] || workOrders[id]){taskWindow(id,s.step);return;}
+  if(id==="crafts" && s.step===1){craftGame(s);return;}
+  if(id==="web"){siteWorkshop(s,s.step);return;}
+  advancePaidStation(id,s);
+}
+function advancePaidStation(id,s){
+  if(s.done)return;
   animateJob(id,s.step,s.step===2?"handoff":"work");
   s.step++;
-  if(s.step<3){save();openTown();announce(j.steps[s.step]);return;}
+  if(s.step<3){save();openTown();announce(jobs[id].steps[s.step]);return;}
   finishPaidJob(id,s);
 }
 function finishPaidJob(id,s){
   if(s.done)return;
-  const j=jobs[id];s.step=3;s.done=true;musicAccent("payday");learn(j.skill);recordTownAction(j.employer+" wages · 2 hours",j.rate*2);
-  bookingEffect={amount:-j.rate*2,start:Date.now()};
+  const j=jobs[id],rate=s.hourlyRate??jobRate(id),wage=rate*2;
+  s.step=3;s.done=true;s.hourlyRate=rate;musicAccent("payday");
+  if(j.skill)learn(j.skill);
+  if(!internRole(id) || skillLevel(j.skill)>=lessons[j.skill].length)(state.workExperience??={})[id]=true;
+  recordTownAction(j.employer+(rate<j.rate?" intern":"")+" wages · 2 hours",wage);
+  bookingEffect={amount:-wage,start:Date.now()};
   if(id==="bike"){openTown();return;}
   paidJobReceipt(id);
 }
 function paidJobReceipt(id){
   const reaction=state.jobsToday?.[id]?.till?.last?.reaction;
   const j=jobs[id];
-  npc("Shift complete",j.boss,(reaction?reaction+" ":"")+"You earned "+money(j.rate*2)+" for two hours. "+courses[j.skill]+" progress: "+skillLevel(j.skill)+"/"+lessons[j.skill].length+".",'<button class="primary" id="evening-home">Go home</button>');
+  npc("Shift complete",j.boss,(reaction?reaction+" ":"")+"You earned "+money(jobRate(id)*2)+" for two hours."+(j.skill?" "+courses[j.skill]+" progress: "+skillLevel(j.skill)+"/"+lessons[j.skill].length+".":""),'<button class="primary" id="evening-home">Go home</button>');
 }
 document.addEventListener("click",e=>{
   const b=e.target.closest("button");if(!b||b.disabled)return;
@@ -158,10 +208,11 @@ document.addEventListener("click",e=>{
   if(insideHome && ["web","design"].includes(remote) && state.plans[remote]?.staff==="owner" && (state.work[remote]??0)<3){enterJob(remote,false,true);stationAction({id:"station"+(state.work[remote]??0)});return;}
   if(b.id==="find-jobs"){byId("paper-jobs")?.focus();return;}
   if(b.dataset.jobVisit && jobs[b.dataset.jobVisit] && tier(b.dataset.jobVisit)===1){enterJob(b.dataset.jobVisit,true);jobOffer(jobsite);return;}
+  if(b.id==="job-study" && employeeSite){resetAvatar();studyMenu();return;}
   if(b.id==="career-home" || b.dataset.career==="planner"){walkToComputer();return;}
   if(b.dataset.career==="paper"){newspaperWindow();return;}
-  if(!insideHome && b.id==="take-job" && employeeSite && jobs[jobsite] && !state.jobsToday?.[jobsite] && !ownerBusy()){
-    (state.jobsToday??={})[jobsite]={step:0};save();openTown();announce(jobs[jobsite].steps[0]);return;
+  if(!insideHome && b.id==="take-job" && employeeSite && jobs[jobsite] && tier(jobsite)===1 && qualifiedForJob(jobsite) && !state.jobsToday?.[jobsite] && !ownerBusy()){
+    (state.jobsToday??={})[jobsite]={step:0,hourlyRate:jobRate(jobsite),...(!["cookies","bike"].includes(jobsite)?{batch:6,till:{orders:0,sold:0,target:3,arrival:0}}:{})};save();openTown();announce(jobs[jobsite].steps[0]);return;
   }
   if(!insideHome)return;
   if(b.dataset.career==="study" || b.id==="career-study"){studyMenu();return;}

@@ -190,7 +190,7 @@ function newRun() {
   const deck = shuffledEvents();
   const sunny = deck.indexOf(0);
   [deck[0], deck[sunny]] = [deck[sunny], deck[0]];
-  return {
+  return {workExperience:{},
     tutorial:"pending", foodToday:"cooked", day: 1, cash: START, prices: Object.fromEntries(Object.entries(stocks).map(([symbol, stock]) => [symbol, stock.price])),
     shares: emptyStocks(), averageCost: emptyStocks(), changes: emptyStocks(), opened: {}, inventory: {}, plans: {}, deck, log: [], trades: [],
     meal: "cook", desk: false, deskToday: 0, billsOwed: 0,
@@ -214,7 +214,13 @@ function load() {
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) ?? localStorage.getItem("main-street-money-v6") ?? localStorage.getItem("main-street-money-v5") ?? localStorage.getItem("main-street-money-v4") ?? localStorage.getItem("main-street-money-v3") ?? localStorage.getItem("main-street-money-v2"));
     if (saved?.deck?.length !== events.length) return newRun();
-    if (Number.isSafeInteger(saved.day) && saved.day > 0) {restoreBakeryShape(saved);return saved;}
+    if (Number.isSafeInteger(saved.day) && saved.day > 0) {restoreBakeryShape(saved);
+      if(!saved.workExperience){
+        saved.workExperience={};
+        const past=[...Object.values(saved.lastShopShift??{}),...(saved.log??[]).flatMap(day=>day.businesses??[])];
+        for(const row of past)if(row.sold>0 && !row.autoFee && (row.wages===0 || row.helper))saved.workExperience[row.id]=true;
+      }
+      return saved;}
     if (!Number.isSafeInteger(saved.week) || saved.week < 1) return newRun();
     const history = saved.log.map(entry => ({
       ...entry, day: entry.week, legacy: true,
@@ -390,7 +396,7 @@ function closeDay() {
     if (business.model === "inventory") state.inventory[id] = result.leftover;
     state.cash += (state.plans[id].paid ?? 0) + result.cashChange - (till ? result.sales : 0);
     state.opened[id] = true;
-    if (staffing === "owner" && !state.plans[id].endedEarly && shiftReady(id,state.plans[id]) && sold>0) state.ownerShifts += 1;
+    if (staffing === "owner" && !state.plans[id].endedEarly && shiftReady(id,state.plans[id]) && sold>0){state.ownerShifts+=1;(state.workExperience??={})[id]=true;}
     if (project && sold===project.units) state.clientsServed[project.name] = (state.clientsServed[project.name] ?? 0) + 1;
     const row={ id, ...result, unitPrice, weather:weatherFor(state.day).name, operatingFee:business.fixed,autoFee:plan.autoFee, prepaid:state.plans[id].paid??0, helper:!!state.plans[id].helper, client: project?.name, equipment:plan.setup };
     if(id==="web" && state.plans[id].siteStage!=null){

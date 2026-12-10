@@ -79,7 +79,7 @@ function locationScene(ctx,outdoors){
         }});
       }
     }
-    if(key==="dogs" && state.plans.dogs && (state.work.dogs??0)>=2){
+    if(key==="dogs" && (employeeSite?state.jobsToday?.dogs?.step:state.work.dogs)>=2){
       const [x,y]=dogPorchOwner;
       actors.push({depth:y,draw:()=>drawResident(target,x,y,dogOwnerName(),0,-1)});
     }

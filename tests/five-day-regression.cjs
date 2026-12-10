@@ -178,7 +178,8 @@ state=load();assert.equal(skillLevel("baking"),1);clickD({},"license-cookies");c
 state.foodToday="cooked";clickD({},"lesson-web");assert(!screen.includes("study-shift"));assert(screen.includes("data-study-answer"));assert.equal(ownerCount(),1);clickD({studyAnswer:"no"});assert(screen.includes("Try again"));assert(!screen.includes("study-shift"));assert.equal(skillLevel("web"),0);
 state=load();clickD({studyAnswer:"yes"});assert(screen.includes("study-shift"));byId("skip-study").onclick();assert.equal(skillLevel("web"),1);assert(!skilled("web"));
 closeDay();assert.equal(state.log[0].businesses[0].equipment,7800);assert.equal(state.log[0].businesses[0].profit,-9300);
-state.foodToday="cooked";clickD({},"lesson-web");clickD({studyAnswer:"yes"});assert(screen.includes("study-shift"));byId("skip-study").onclick();assert(skilled("web"));assert.equal(bookingFee("cookies"),businesses.cookies.fixed);
+state.foodToday="cooked";clickD({},"lesson-web");clickD({studyAnswer:"yes"});assert(screen.includes("study-shift"));byId("skip-study").onclick();assert(!skilled("web"));closeDay();state.foodToday="cooked";
+clickD({},"lesson-web");clickD({studyAnswer:"yes"});byId("skip-study").onclick();assert(skilled("web"));assert.equal(bookingFee("cookies"),businesses.cookies.fixed);
 log("Paid employment, training, shift caps, startup expense and save recovery passed.");
 `,env);
 
@@ -601,4 +602,39 @@ for(const lastShape of ["star","round"]){
     const fresh={};pickBakeryOrders(fresh);assert.equal(requestedCookieShape(fresh),"round");
   }
 }
+`,env);
+
+vm.runInContext(`
+state=newRun();resetAvatar();
+assert.deepEqual(Object.keys(jobs).sort(),Object.keys(businesses).sort());
+assert.deepEqual(Object.fromEntries(Object.entries(lessons).map(([key,course])=>[key,course.length])),{baking:1,web:3,tools:1,design:3,devices:2});
+for(const id of Object.keys(jobs)){
+ state=newRun();recordPrices();resetAvatar();clickD({career:"paper"});assert(screen.includes('data-job-visit="'+id+'"'));
+ clickD({jobVisit:id});const before=state.cash;clickD({},"take-job");
+ if(["car","devices"].includes(id)){
+   assert(!state.jobsToday?.[id]);state.training={[jobs[id].skill]:lessons[jobs[id].skill].length};clickD({},"take-job");
+ }
+ assert(state.jobsToday[id]);assert.equal(state.cash,before);
+}
+for(const id of ["web","design"]){
+ state=newRun();recordPrices();resetAvatar();
+ for(let day=0;day<4;day++){
+   state.foodToday="cooked";clickD({jobVisit:id});clickD({},"take-job");
+   const agreed=day<3?jobs[id].rate/2:jobs[id].rate;
+   assert.equal(jobRate(id),agreed);const before=state.cash;
+   stationAction({id:"station0"});clickD(id==="web"?{siteBrief:"1"}:{review:"yes"});
+   stationAction({id:"station1"});state=load();const shift=state.jobsToday[id];
+   if(id==="web"){
+     for(let slot=0;slot<6;slot++){
+       if(shift.tiles[slot]===slot)continue;
+       const other=shift.tiles.indexOf(slot);clickD({tile:String(slot)});clickD({tile:String(other)});
+     }
+   }else clickD({edit:projectCard(id,shift)[2]});
+   assert.equal(shift.step,2);stationAction({id:"station2"});clickD(id==="web"?{siteSubmit:"1"}:{review:"yes"});
+   assert.equal(shift.done,true);assert.equal(state.cash,before+agreed*2);
+   finishPaidJob(id,shift);assert.equal(state.cash,before+agreed*2);assert.equal(jobRate(id),agreed);
+   assert.equal(skillLevel(id),Math.min(day+1,3));closeDay();state=load();
+ }
+}
+log("All 12 employers, course lengths, qualification gates and intern-to-full-pay transitions passed.");
 `,env);

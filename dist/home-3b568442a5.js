@@ -58,9 +58,11 @@ function finishLunch(food){
   if(food==="cooked"){lunchCookedAt=Date.now();gameSound("cook");}
   state.foodToday=food;
   const job=state.lunchStop?.day===state.day ? state.lunchStop.id : state.day<=2 ? "cookies" : null;
+  const paidVisit=state.lunchStop?.day===state.day && state.lunchStop.employment;
   const atEquipment=state.lunchStop?.day===state.day && state.lunchStop.equipment;
   delete state.lunchStop;
   state.noteDay=state.day;save();openTown();
+  if(paidVisit && jobs[job]){enterJob(job,true);jobOffer(job);return;}
   if(atEquipment && premises[job] && tier(job)===1){homeBusiness(job);actionMotion(food==="cooked"?"cook":"delivery","Lunch ready");return;}
   if(state.day===2 && job==="cookies" && state.licenses?.cookies && tier("cookies")===1){
     homeBusiness("cookies");actionMotion(food==="cooked"?"cook":"delivery","Lunch ready");return;

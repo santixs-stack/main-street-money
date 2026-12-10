@@ -31,7 +31,7 @@ const parkStops=[["Creek bridge",365,214,"bridge"],["Water bowl",516,325,"bowl"]
 function venueStations(id) {
   const stations=activeStations(id).slice();
   if(id==="dogs")stations[0]=[state.plans.dogs?.till?.betweenWalks?"Ask about another walk":"Meet "+dogName()+" at the gate",108,243,"gate"];
-  if(id==="dogs" && state.work.dogs===1) stations[1]=parkStops[state.plans.dogs?.parkStop??0]??parkStops[0];
+  if(id==="dogs" && (employeeSite?state.jobsToday?.dogs?.step:state.work.dogs)===1) stations[1]=parkStops[(employeeSite?state.jobsToday?.dogs:state.plans.dogs)?.parkStop??0]??parkStops[0];
   return stations.map(([name,x,y,prop],i)=>({id:"station"+i,name,x,y,prop,box:[x-78,y-118,156,116]}));
 }
 

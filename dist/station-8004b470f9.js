@@ -336,7 +336,7 @@ function leashGame(p,from){
 }
 function dogBowlGame(){
   bowlPourAt=null;
-  const dog=state.plans.dogs.till.orders%4,index=dog*2;
+  const dog=(employeeSite?state.jobsToday.dogs:state.plans.dogs).till.orders%4,index=dog*2;
   const [w,h]=dogSpriteSizes[index],scale=54/h;
   const [mx,my]=[[40,15],[41,13],[40,18],[30,23]][dog];
   const pivotX=w*.58,pivotY=h*.94,lean=18*Math.PI/180;
@@ -384,7 +384,7 @@ function waterDog(){
     board?.style.setProperty("--water",0);
     cue.textContent=fill<.58?"A little more. Tap to retry.":"Too full. Tap to retry.";return;
   }
-  state.work.dogs=2;save();
+  if(employeeSite)state.jobsToday.dogs.step=2;else state.work.dogs=2;save();
   const board=level.closest?.(".water-game");
   if(!board)return;
   board.disabled=true;
@@ -491,7 +491,9 @@ function squeezeLemon(p){
   const target=lemonSqueezeTarget(p);
   p.lemonPresses=(p.lemonPresses??0)+1;
   if(p.lemonPresses>=target){
-    delete p.lemonPresses;advanceTask("lemonade",0);
+    delete p.lemonPresses;
+    if(employeeSite){advancePaidStation("lemonade",p);return;}
+    advanceTask("lemonade",0);
     announce("Pitcher juiced! Take it to the fridge for ice.");return;
   }
   save();
@@ -556,13 +558,14 @@ document.addEventListener("click",e=>{
   if(!p || (!employeeSite && p.staff!=="owner"))return;
   const step=employeeSite?p.step:(state.work[id]??0);
   if(key==="takeLemonade" && id==="lemonade" && step===2 && p.till && p.cups>0 && p.cups>=orderSize(id,p)){
+    if(employeeSite){advancePaidStation(id,p);return;}
     if(!homeShift(id) && Date.now()<p.till.arrival+850){announce("Your customer is walking up.");return;}
     if(homeShift(id) && p.admittedOrder!==p.till.orders)return;
     delete p.cups;finishOrder(id);
     if(homeShift(id))announce("Take the cups to the front door.");
     return;
   }
-  if(key==="squeezeLemon" && id==="lemonade" && step===0 && homeShift(id) && p.batch && p.till){
+  if(key==="squeezeLemon" && id==="lemonade" && step===0 && (employeeSite || homeShift(id)) && p.batch && p.till){
     squeezeLemon(p);return;
   }
   if(id==="cookies" && step===0){
@@ -606,14 +609,14 @@ document.addEventListener("click",e=>{
     else{delete state.ovenReady;advanceTask(id,1);}
     announce("Golden edges! Carry the tray to the counter.");return;
   }
-  if(employeeSite)return;
+  if(employeeSite && !["dogs","crafts","car"].includes(id))return;
   if(id==="crafts" && step===1 && key){
     const cord=p.beads??=[];
     if(/^bead[012]$/.test(key) && cord.length<4){cord.push(Number(key.slice(-1)));gameSound("bead");}
     else if(key==="undo")cord.pop();
     else if(key==="tie"){
       if(cord.join()!==braceletPattern(p).join()){announce("Check the sketch. Slide off beads to fix the pattern.");return;}
-      delete p.beads;advanceTask(id,1);return;
+      delete p.beads;if(employeeSite)advancePaidStation(id,p);else advanceTask(id,1);return;
     }else return;
     save();craftGame(p);
   }
@@ -621,7 +624,7 @@ document.addEventListener("click",e=>{
   if(id==="dogs" && step===1 && !p.parkStop && key){dogTrailAction(p,key);return;}
   if(id==="car" && step===0 && btn.dataset.mud!==undefined){
     gameSound("spray");const bit=1<<Number(btn.dataset.mud);p.cleanMask=(p.cleanMask??0)|bit;save();
-    if(p.cleanMask===7){delete p.cleanMask;advanceTask(id,0);}else btn.hidden=true;
+    if(p.cleanMask===7){delete p.cleanMask;if(employeeSite)advancePaidStation(id,p);else advanceTask(id,0);}else btn.hidden=true;
   }
   if(id==="web" && p.siteStage===2 && step===2 && !p.phonePassed){
     const phase=p.testPhase??0;

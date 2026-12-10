@@ -279,7 +279,7 @@ document.addEventListener("click",event=>{
   openTown();advanceTask("bike",step);
 });
 function taskWindow(id,step){
-  const p=state.plans[id],t=p.till,who=customerLook(id,p,t.orders);
+  const p=employeeSite?state.jobsToday[id]:state.plans[id],t=p.till,who=customerLook(id,p,t.orders);
   if(id==="web"){siteWorkshop(p,step);return;}
   if(id==="car" && step===0){washGame(p);return;}
   if(id==="bike"){bikeWindow(p,step);return;}
@@ -288,7 +288,7 @@ function taskWindow(id,step){
     const done=p.spots??0;
     const labels=spots.map((name,i)=>'<button class="secondary" data-spot="'+i+'" '+(done&(1<<i)?"disabled":"")+'>'+name+'</button>').join("");
     const line=id==="yard"?(step===0?"Please clear these three patches of my yard.":"Finish the marked piles before I inspect the yard."):"This is my "+({car:"car",bike:"bike",shoes:"pair of sneakers"}[id])+". "+action+" at each marked spot.";
-    npc(action,who,line+(step===0?" Supplies cost "+money(businesses[id].cost)+".":""),'<canvas class="service-detail" style="--station-scene:url(scenes/'+id+'.webp)" id="work-detail" width="380" height="126" aria-label="'+action+'"></canvas>'+labels);
+    npc(action,who,line+(!employeeSite && step===0?" Supplies cost "+money(businesses[id].cost)+".":""),'<canvas class="service-detail" style="--station-scene:url(scenes/'+id+'.webp)" id="work-detail" width="380" height="126" aria-label="'+action+'"></canvas>'+labels);
     const drawing=byId("work-detail");
     drawing.onclick=event=>{
       const bounds=drawing.getBoundingClientRect();
@@ -302,7 +302,7 @@ function taskWindow(id,step){
   const [brief,field,answer,other]=projectCard(id,p);
   const controls=step===1?[answer,other].sort().map(v=>'<button class="secondary" data-edit="'+v+'">'+v+'</button>').join(""):'<button class="primary" data-review="yes">'+(step===0?"Take the brief":"Approve and deliver")+'</button>';
   const preview=step===2?'<div class="plan"><strong>'+field+'</strong><p>'+answer+'</p></div>':"";
-  npc([ "Read the request",field,id==="web"?"Phone preview":id==="design"?"Print proof":"Device test"][step],who,brief+(step===0?" Tools for this order cost "+money(orderSize(id,p)*businesses[id].cost)+".":""),stationView(id,{design:"swatches",devices:"tools",web:"code"}[id])+preview+controls);
+  npc([ "Read the request",field,id==="web"?"Phone preview":id==="design"?"Print proof":"Device test"][step],who,brief+(!employeeSite && step===0?" Tools for this order cost "+money(orderSize(id,p)*businesses[id].cost)+".":""),stationView(id,{design:"swatches",devices:"tools",web:"code"}[id])+preview+controls);
 }
 function handleWorkStation(id,step){
   const p=state.plans[id],b=businesses[id];
@@ -339,8 +339,10 @@ function handleWorkStation(id,step){
 }
 document.addEventListener("click",event=>{
   const btn=event.target.closest("button");if(!btn || btn.disabled || !jobsite)return;
-  const id=jobsite,p=state.plans[id],step=state.work[id]??0;
-  if(p?.staff!=="owner" || step>=3)return;
+  const id=jobsite,paidWork=employeeSite && (id==="web" || workOrders[id] || (id!=="bike" && serviceWork[id]));
+  if(employeeSite && !paidWork)return;
+  const p=paidWork?state.jobsToday?.[id]:state.plans[id],step=paidWork?p?.step:(state.work[id]??0);
+  if(!p || (!paidWork && p.staff!=="owner") || step>=3)return;
   if(helperJobs[id] && p.siteStage==null && btn.id==="hire-assistant" && p.till && step<2 && !p.helper && canHire() && spendable()>=WORKER_PAY){
     if(id==="cookies")delete state.ovenReady;
     p.helper=true;payForWork(p,WORKER_PAY);
@@ -355,7 +357,7 @@ document.addEventListener("click",event=>{
   if(!p.till)return;
   if(id==="web"){
     const job=p.siteStage!=null?state.siteJob:p;
-    if(btn.dataset.siteBrief && step===0){advanceTask(id,step);return;}
+    if(btn.dataset.siteBrief && step===0){if(paidWork)advancePaidStation(id,p);else advanceTask(id,step);return;}
     if(step===1 && btn.dataset.tile!==undefined){
       const slot=Number(btn.dataset.tile);
       if(!Number.isInteger(slot) || slot<0 || slot>5 || !job.tiles)return;
@@ -364,13 +366,14 @@ document.addEventListener("click",event=>{
         const first=job.selectedTile;
         [job.tiles[first],job.tiles[slot]]=[job.tiles[slot],job.tiles[first]];
         delete job.selectedTile;
-        if(puzzleComplete(job.tiles)){musicAccent("puzzle");advanceTask(id,step);return;}
+        if(puzzleComplete(job.tiles)){musicAccent("puzzle");if(paidWork)advancePaidStation(id,p);else advanceTask(id,step);return;}
       }
       save();siteWorkshop(p,step);return;
     }
     if(step===2 && btn.dataset.siteSubmit && (p.siteStage!==2 || p.phonePassed)){
       // Older saves already at review earned access under the old station rules.
       if(job.tiles && !puzzleComplete(job.tiles))return;
+      if(paidWork){advancePaidStation(id,p);return;}
       if(p.siteStage==null){
         if(Date.now()<p.till.arrival+850)return;
         delete p.tiles;openTown();finishOrder(id);
@@ -391,7 +394,7 @@ document.addEventListener("click",event=>{
   }else if(btn.dataset.edit && workOrders[id] && step===1){
     if(btn.dataset.edit!==projectCard(id,p)[2]){announce("Check the client’s request and try again.");return;}
   }else if(!(btn.dataset.review && workOrders[id] && step!==1))return;
-  openTown();advanceTask(id,step);
+  openTown();if(paidWork)advancePaidStation(id,p);else advanceTask(id,step);
 });
 
 function workItem(ctx,id,index,step,mask=0,detail=false){

@@ -231,11 +231,12 @@ function shiftCaption(id,step){
   return tally;
 }
 function quickOffer(id){
-  if(blockedStartup(id)){npc(businesses[id].name,"Starting a business","Register and set up at home first. Your equipment is a "+kits[id]+" kit.",'<button class="primary" data-town-business="'+id+'">See startup costs</button>');return;}
+  const employment=tier(id)===1?'<button class="secondary" data-job-visit="'+id+'">Work for wages · '+money(jobRate(id))+'/hour</button>':"";
+  if(blockedStartup(id)){npc(businesses[id].name,"Starting a business","Register and set up at home first. Your equipment is a "+kits[id]+" kit.",'<button class="primary" data-town-business="'+id+'">See startup costs</button>'+employment);return;}
   if(!ownerLimit()){
     npc("Lunch before work",id==="cookies"?"Fern · baker":businesses[id].name,
       "Let’s get lunch ready first. Then come back and we’ll start your shift.",
-      '<button class="primary" data-home-lunch="'+id+'">Go home for lunch</button>');return;
+      '<button class="primary" data-home-lunch="'+id+'">Go home for lunch</button>'+employment);return;
   }
   const b=businesses[id],price=shopPrice(id),plan=estimate(id,price,"owner");
   const canBook=!ownerBusy(id)&&spendable()>=plan.total;
@@ -243,11 +244,11 @@ function quickOffer(id){
     const fee=bookingFee(id);
     const reason=ownerBusy(id)?"Your personal shifts are full today.":spendable()<plan.total?"You need "+money(plan.total-spendable())+" more available to cover this shift.":"";
     npc("Open for today?",venues[id].name,"Pay "+money(fee)+" for "+dailyFeeNames[id].toLowerCase()+". Your price is "+money(price)+" per "+({bike:"wash",car:"wash",dogs:"walk",cookies:"cookie",lemonade:"cup"}[id]??"item")+". "+reason,
-      (canBook?`<button class="primary" data-accept="${id}">Open for today · ${money(fee)}</button>`:"")+`<button class="secondary" data-town-business="${id}">Price and staffing</button>`);return;
+      (canBook?`<button class="primary" data-accept="${id}">Open for today · ${money(fee)}</button>`:"")+`<button class="secondary" data-town-business="${id}">Price and staffing</button>`+employment);return;
   }
   npc(id==="dogs"?"Will you walk "+dogName()+"?":id==="cookies"?"Bake with Fern":b.name,id==="dogs"?"Maya · Pip’s owner":id==="cookies"?"Fern · baker":"Customer request",
     "Customers pay "+money(price)+" per "+({dogs:"walk",cookies:"cookie",car:"wash"}[id]||"unit")+". Pay "+money(bookingFee(id))+" now for equipment and "+dailyFeeNames[id].toLowerCase()+". Keep up to "+money(plan.total-bookingFee(id))+" for supplies. "+shiftStatus()+(id==="yard" && plan.capacity===3?" Neighbors booked on the same route. You can fit a third yard.":""),
-    (canBook?`<button class="primary" data-accept="${id}">Take this shift</button>`:"")+`<button class="secondary" data-town-business="${id}">Change price or staffing</button>`+(id==="web"?'<button class="secondary" data-town-tab="clients">Website client projects</button>':""));
+    (canBook?`<button class="primary" data-accept="${id}">Take this shift</button>`:"")+`<button class="secondary" data-town-business="${id}">Change price or staffing</button>`+(id==="web"?'<button class="secondary" data-town-tab="clients">Website client projects</button>':"")+employment);
 }
 function openingNote(){
   if(state.shopBill && !state.shopBill.seen){shopBillWindow();return;}
@@ -277,7 +278,7 @@ function goalWindow(){
 document.addEventListener("click",e=>{
   const b=e.target.closest("button");if(!b)return;
   if(b.dataset.homeLunch===jobsite && jobsite && !ownerLimit()){
-    state.lunchStop={day:state.day,id:jobsite};save();resetAvatar();openTown();lunchPlanner();return;
+    state.lunchStop={day:state.day,id:jobsite,employment:employeeSite};save();resetAvatar();openTown();lunchPlanner();return;
   }
   if(b.dataset.kitchenSpot && insideHome && !ownerLimit()){
     const spot=homeSpots.find(place=>place.id===b.dataset.kitchenSpot);
