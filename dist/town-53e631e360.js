@@ -179,9 +179,10 @@ function renderTown() {
   const day=state.bedtimeScene?.day??state.day;
   const light=daylightProgress();
   const phase=state.bedtimeScene || light>=1?"Evening":light>=.5?"Afternoon":"Morning";
-  const icon={Morning:"🌅",Afternoon:"☀️",Evening:"🌙"}[phase];
-  return `<details class="map-menu day-menu"><summary title="${phase}" aria-label="Day ${day}, ${phase}, open game menu"><img src="sprites/weather-${weatherFor(state.day).name.toLowerCase()}.png" alt=""> Day ${day}<span class="shift-icon" aria-hidden="true">${icon}</span></summary>
-    <div><strong>${location}</strong>
+  const weather=state.bedtimeScene?.weather??weatherFor(day).name;
+  return `<details class="map-menu day-menu"><summary title="${weather} · ${phase}" aria-label="Day ${day}, ${phase}, ${weather}, open game menu">
+    <span class="weather-track" data-phase="${phase}" aria-hidden="true"><img src="sprites/weather-${weather.toLowerCase()}.png" alt=""></span>Day ${day}</summary>
+    <div><strong>${location}</strong><p>${phase} · ${weather}</p>
     ${insideHome?'<button class="secondary" data-career="paper">Read the newspaper</button>':""}
     ${insideHome && !jobsite && tier("cookies")===1 && (state.opened.cookies || state.plans.cookies) && !setupDue("cookies")?'<button class="secondary" id="home-bakery">My home bakery</button>':""}
     <button class="secondary" data-town-tab="business">Business planner</button>
