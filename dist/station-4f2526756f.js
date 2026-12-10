@@ -278,19 +278,31 @@ function distractionGame(p,dog,x,y){
   const arrivedAt=Date.now();
   const entryDistance=668+30-(x*8.32+102);
   const lure=squirrel?'<g transform="translate(102 -7)"><g class="squirrel-arrival" style="--entry:'+entryDistance+'px"><g class="squirrel-bound"><g class="park-squirrel"><image class="squirrel-tail" href="sprites/squirrel-tail.png" x="-17" y="-26" width="36" height="29"/><image href="sprites/squirrel-body.png" x="-17" y="-26" width="36" height="29"/></g></g></g></g>':'<g transform="translate(89 -5)"><path d="M0 0q2-12 7-16M2-5l-7-4" fill="none" stroke="#57733d" stroke-width="3"/><g fill="#e7b6bc" stroke="#985966"><circle cx="6" cy="-19" r="4"/><circle cx="11" cy="-16" r="4"/><circle cx="4" cy="-14" r="4"/></g><circle cx="7" cy="-16" r="2" fill="#f6cc70"/></g>';
-  const board='<button class="dog-trail recall-trail" data-mini="recallDog" aria-label="Call '+name+' back"><svg class="trail-scene" viewBox="60 104 608 281" aria-hidden="true"><image href="scenes/dogs.webp" width="832" height="384"/><g transform="translate('+x*8.32+' '+y*3.84+')">'+lure+'<g id="recall-pair">'+trailPeople(dog,squirrel?0:1,squirrel?0:31)+'</g></g></svg><span class="recall-label">Call '+name+' back</span><span class="recall-track"><i id="recall-fill"></i></span></button>';
+  const board='<button class="dog-trail recall-trail" data-mini="recallDog" aria-label="Call '+name+' back"><svg class="trail-scene" viewBox="60 104 608 281" aria-hidden="true"><image href="scenes/dogs.webp" width="832" height="384"/><g transform="translate('+x*8.32+' '+y*3.84+')">'+lure+'<g id="recall-pair">'+trailPeople(dog)+'</g></g></svg><span class="recall-label" id="recall-label" role="status">Call '+name+' back</span><span class="recall-track"><i id="recall-fill"></i></span></button>';
   npc(squirrel?"Squirrel!":"A new scent","Park trail",name+(squirrel?" spotted a squirrel.":" wants to sniff the flowers.")+" Tap quickly to guide the dog back onto the path.",board+stationButton("pauseTrail","Pause walk"));
   if(!squirrel)gameSound("sniff");
   const meter=byId("recall-fill"),pair=byId("recall-pair");
   let lastPose="";
   function paint(){
     if(!meter?.isConnected || !byId("modal").open || !recallMeter)return;
-    const now=Date.now(),level=recallLevel(now);
-    const reaction=squirrel?Math.min(1,Math.max(0,(now-arrivedAt-300)/500)):1;
+    const now=Date.now(),won=p.dogWalk.recalled===p.dogWalk.point;
+    const level=won?100:recallLevel(now);
+    const chaseMs=now-arrivedAt-(squirrel?300:100);
+    const reaction=Math.min(1,Math.max(0,chaseMs/660));
     const pull=Math.round(31*reaction*(1-level/100));
     meter.style.width=level+"%";
-    const frame=pull>4?1:0,pose=pull+"-"+frame;
+    const running=reaction>0 && reaction<1 && !won;
+    const frame=running?Math.floor(chaseMs/100)%2:Number(pull>4);
+    const pose=pull+"-"+frame;
     if(lastPose!==pose){pair.innerHTML=trailPeople(dog,frame,pull);lastPose=pose;}
+    if(won){
+      const label=byId("recall-label");
+      if(!label.classList.contains("recalled")){
+        label.classList.add("recalled");
+        label.textContent="✓ "+name+" is back!";
+      }
+      if(now-recallMeter.at>=1100){leashGame(p);return;}
+    }
     requestAnimationFrame(paint);
   }
   paint();
@@ -424,7 +436,7 @@ function dogTrailAction(p,key){
     if(key!=="recallDog" || !recallMeter)return;
     const now=Date.now(),level=Math.min(100,recallLevel(now)+15);
     recallMeter={level,at:now};
-    if(level===100){walk.recalled=walk.point;save();leashGame(p);announce(dogName()+" is back by your side.");}
+    if(level===100){walk.recalled=walk.point;save();}
     return;
   }
   if(key!=="matchPace")return;

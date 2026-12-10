@@ -574,8 +574,10 @@ img.speaker-portrait{object-fit:cover;object-position:center 12%}
 #modal .recall-trail{padding:0;touch-action:manipulation;border:3px solid #654b38;border-radius:8px}
 .recall-label,.recall-track{position:absolute;left:50%;transform:translateX(-50%);pointer-events:none}
 .recall-label{top:4%;padding:2px 8px;background:#fff0d8;border-radius:4px;font-weight:bold}
-.recall-track{top:21%;width:38%;height:12px;background:#5b5143;border:2px solid #463c31;border-radius:6px;overflow:hidden}
-.recall-track i{display:block;height:100%;background:#83c890;width:0}
+.recall-track{top:21%;width:38%;height:12px;background:#b54e45;border:2px solid #463c31;border-radius:6px;overflow:hidden}
+.recall-track i{position:absolute;right:0;top:0;height:100%;background:#69bc7a;width:0}
+.recall-track i::before{content:"";position:absolute;top:0;bottom:0;left:0;width:3px;background:#fff3ce;box-shadow:0 0 0 1px #634b39;transform:translateX(-100%)}
+.recall-label.recalled{background:#285d3c;color:#fff8e6;box-shadow:0 2px 0 #173f29}
 .park-squirrel image{image-rendering:pixelated}.squirrel-tail{transform-box:fill-box;transform-origin:65% 83%;animation:squirrel-twitch .65s ease-in-out infinite alternate}
 @keyframes squirrel-twitch{to{transform:rotate(-5deg)}}
 @media(prefers-reduced-motion:reduce){.squirrel-tail,.is-pouring .impact-rings ellipse,.is-pouring .water-ribbon path+path{animation:none}}

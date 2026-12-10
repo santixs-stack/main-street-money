@@ -53,6 +53,10 @@ function playShift(id,client=false){
         clickD({mini:"matchPace"});assert.equal(p.dogWalk.point,n);
         for(let k=0;k<9;k++){advanceMs(110);clickD({mini:"recallDog"});}
         assert.equal(p.dogWalk.recalled,n);
+        assert(screen.includes("recall-track"));
+        advanceMs(1100);
+        // The headless game has no animation frames. Resume after the victory cue.
+        leashGame(p);
       }
       advanceMs(dogPaceMs[p.till.orders%4]*.65);clickD({mini:"matchPace"});
     }
