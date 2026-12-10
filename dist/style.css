@@ -579,3 +579,13 @@ img.speaker-portrait{object-fit:cover;object-position:center 12%}
 .park-squirrel path:first-child{transform-box:fill-box;transform-origin:bottom;animation:squirrel-twitch .65s ease-in-out infinite alternate}
 @keyframes squirrel-twitch{to{transform:skewX(-7deg)}}
 @media(prefers-reduced-motion:reduce){.park-squirrel path:first-child,.is-pouring .impact-rings ellipse,.is-pouring .water-ribbon path+path{animation:none}}
+
+.squirrel-arrival{animation:squirrel-enter 1s ease-out both}
+.squirrel-bound{animation:squirrel-bound .25s ease-in-out 4}
+@keyframes squirrel-enter{from{transform:translateX(var(--entry))}to{transform:translateX(0)}}
+@keyframes squirrel-bound{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@media(prefers-reduced-motion:reduce){
+  .squirrel-arrival{animation:squirrel-appear .25s ease-out both}
+  .squirrel-bound{animation:none}
+}
+@keyframes squirrel-appear{from{opacity:0}to{opacity:1}}
