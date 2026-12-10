@@ -715,7 +715,8 @@ function sprite(ctx,x,y,shirt,hair,step,facing,carried){
 
 // Traffic stays in the two painted lanes and has no collision or purchase rules.
 function trafficVehicles(now){
-  const farLane=district===2?224:237,nearLane=district===2?263:276;
+  const farLane=[237,241,224][district];
+  const nearLane=district===2?263:276;
   const roadVehicles=[
     {kind:"car",speed:55,start:205,lane:nearLane,color:"#c67155"},
     {kind:"truck",speed:-44,start:738,lane:farLane,color:"#53959a"},
