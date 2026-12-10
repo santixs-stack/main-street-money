@@ -13,12 +13,13 @@ function dogSpriteUrl(name){
   return "sprites/"+name+"-v1.png"+(["dog6","dog7"].includes(name)?"?v=clean2":"");
 }
 function venueScene(id){return id==="cookies"?"scenes/cookies-whisk.jpg":"scenes/"+id+".webp";}
+const characterArt=new Set(["resident-walk",...Array.from({length:6},(_,i)=>"hero"+i),...Object.keys(residents).map(name=>name.toLowerCase())]);
 function requestArt(name){
   if(typeof Image==='undefined' || requestedArt.has(name))return;
   requestedArt.add(name);
   const img=new Image();
   img.onload=()=>{illustrations.set(name,img);artRevision++;};
-  img.src=name==='loc-bike'?'scenes/bike-empty.jpg':name.startsWith('loc-')?venueScene(name.slice(4)):name==='apartment'?'sprites/apartment-v1.webp':/^dog[0-7]$/.test(name)?dogSpriteUrl(name):'sprites/'+name+'-v1.png?v=palette3';
+  img.src=characterArt.has(name)?'sprites/'+name+'-hd.png':name==='loc-bike'?'scenes/bike-empty.jpg':name.startsWith('loc-')?venueScene(name.slice(4)):name==='apartment'?'sprites/apartment-v1.webp':/^dog[0-7]$/.test(name)?dogSpriteUrl(name):'sprites/'+name+'-v1.png?v=palette3';
 }
 for(let i=0;i<6;i++)requestArt('hero'+i);
 requestArt('resident-walk');
@@ -48,7 +49,8 @@ function stamp(ctx,name,u,v,width,height){
   if(!img){requestArt(name);return false;}
   const scale=Math.min(width/img.naturalWidth,height/img.naturalHeight);
   const w=img.naturalWidth*scale,h=img.naturalHeight*scale;
-  ctx.imageSmoothingEnabled=false;
+  ctx.imageSmoothingEnabled=characterArt.has(name);
+  if(ctx.imageSmoothingEnabled)ctx.imageSmoothingQuality="high";
   ctx.drawImage(img,Math.round(u-w/2),Math.round(v-h),w,h);
   return true;
 }

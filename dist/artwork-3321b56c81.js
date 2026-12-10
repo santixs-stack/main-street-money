@@ -119,8 +119,8 @@ function drawResident(ctx,x,y,name,step,facing,height=insideHome && !extraRoom?7
   const walking=atlas && row>=0;
   if(walking){
     const scale=height/(identity==="fern"?44:48);
-    ctx.imageSmoothingEnabled=false;
-    ctx.drawImage(atlas,(frame-1)*40,row*48,40,48,-20*scale,-48*scale,40*scale,48*scale);
+    ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";
+    ctx.drawImage(atlas,(frame-1)*160,row*192,160,192,-20*scale,-48*scale,40*scale,48*scale);
   }
   const drawn=walking || stamp(ctx,identity,0,0,height*1.2,height);
   ctx.restore();

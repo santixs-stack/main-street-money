@@ -261,7 +261,7 @@ function trailDogArt(dog,frame=0,pull=0){
 }
 function trailPeople(dog,frame=0,pull=0){
   return '<ellipse cx="-33" cy="1" rx="15" ry="3" fill="#35423244"/><ellipse cx="'+(26+pull)+'" cy="1" rx="21" ry="3" fill="#35423233"/>'+
-    '<svg x="-55" y="-68" width="44" height="45.33" viewBox="0 0 31 32" overflow="hidden"><image href="sprites/hero2-v1.png" width="31" height="48"/></svg>'+
+    '<svg x="-55" y="-68" width="44" height="45.33" viewBox="0 0 31 32" overflow="hidden"><image href="sprites/hero2-hd.png" width="31" height="48"/></svg>'+
     '<svg x="-55" y="-22.67" width="44" height="22.67" viewBox="0 32 31 16" overflow="hidden"><image href="sprites/hero'+frame+'-v1.png" width="31" height="48"/></svg>'+trailDogArt(dog,frame,pull);
 }
 function finishDogTrail(p){
@@ -348,7 +348,7 @@ function dogBowlGame(){
     '<button class="water-game" data-mini="waterDog" aria-label="Pour water for '+dogName()+'"><svg viewBox="402 146 270 125" aria-hidden="true"><image href="scenes/dogs.webp" width="832" height="384"/>'+
     '<ellipse cx="458" cy="256" rx="22" ry="4" fill="#473e3d" opacity=".26"/>' +puppy+ ''+
     '<defs><radialGradient id="bowl-inside"><stop stop-color="#334653"/><stop offset=".8" stop-color="#637783"/><stop offset="1" stop-color="#a5afb0"/></radialGradient><linearGradient id="fresh-water" x2="0" y2="1"><stop stop-color="#548292"/><stop offset=".55" stop-color="#86bdc6"/><stop offset="1" stop-color="#b7d9d3"/></linearGradient></defs><ellipse cx="529" cy="233" rx="25" ry="5" fill="url(#bowl-inside)"/><ellipse class="bowl-surface" cx="529" cy="234" rx="24" ry="4" fill="url(#fresh-water)"/><g class="impact-rings" fill="none" stroke="#dcf5f2" stroke-width=".65"><ellipse cx="521" cy="233" rx="9" ry="1.9"/><ellipse cx="523" cy="233" rx="14" ry="2.6"/></g>'+
-    '<ellipse cx="572" cy="244" rx="17" ry="3" fill="#473e3d" opacity=".22"/><g transform="translate(603 149) scale(-1.95 1.95)"><image href="sprites/hero0-v1.png" x="0" y="0" width="31" height="48" style="image-rendering:pixelated"/><svg width="31" height="33" viewBox="0 0 31 33" overflow="hidden"><image href="sprites/hero2-v1.png" width="31" height="48" style="image-rendering:pixelated"/></svg></g><path class="happy-heart" d="M494 205c-9-6-10-10-6-12 3-2 5 0 6 2 2-3 5-4 7-2 4 4-2 9-7 12z" fill="#df7775" stroke="#6f4142" stroke-width="1.2"/><g class="water-ribbon" fill="none" stroke-linecap="round"><path stroke="#76b8c9" stroke-width="2.2"/><path stroke="#dbf3f0" stroke-width=".7"/></g><image class="park-pitcher" href="sprites/lemon-pitcher-empty-v1.png" x="530" y="184" width="29" height="29"/></svg>'+
+    '<ellipse cx="572" cy="244" rx="17" ry="3" fill="#473e3d" opacity=".22"/><g transform="translate(603 149) scale(-1.95 1.95)"><image href="sprites/hero0-hd.png" x="0" y="0" width="31" height="48" style="image-rendering:pixelated"/><svg width="31" height="33" viewBox="0 0 31 33" overflow="hidden"><image href="sprites/hero2-hd.png" width="31" height="48" style="image-rendering:pixelated"/></svg></g><path class="happy-heart" d="M494 205c-9-6-10-10-6-12 3-2 5 0 6 2 2-3 5-4 7-2 4 4-2 9-7 12z" fill="#df7775" stroke="#6f4142" stroke-width="1.2"/><g class="water-ribbon" fill="none" stroke-linecap="round"><path stroke="#76b8c9" stroke-width="2.2"/><path stroke="#dbf3f0" stroke-width=".7"/></g><image class="park-pitcher" href="sprites/lemon-pitcher-empty-v1.png" x="530" y="184" width="29" height="29"/></svg>'+
     '<span class="bowl-gauge"><i id="bowl-level"></i><b></b></span><span id="water-cue">Start pouring</span></button>');
 }
 function waterDog(){

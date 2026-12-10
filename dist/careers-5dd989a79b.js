@@ -101,7 +101,7 @@ function showStudyShift(lesson){
        ${lesson.night?'<canvas class="study-night-room" width="832" height="384" aria-hidden="true"></canvas>':""}
        <div class="study-clock"><i></i></div>
        <div class="study-furniture"><img class="study-desk" src="sprites/homedesk-v1.png" alt="">
-       <img class="study-reader" src="sprites/hero3-v1.png" alt=""><i class="study-chair"></i></div>
+       <img class="study-reader" src="sprites/hero3-hd.png" alt=""><i class="study-chair"></i></div>
        <div class="study-progress"></div>
      </div><button class="secondary" id="skip-study">Skip animation</button>`);
   const scene=byId("study-shift");

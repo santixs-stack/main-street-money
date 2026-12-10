@@ -85,7 +85,9 @@ function places() {
   if(onStreet())return [...districts[district].shops.map(p=>locationPlace(p)),...roadExits()];
   return [...venueStations(jobsite).map(p=>locationPlace(p)),locationPlace(streetExit)];
 }
+let shopVisit=null;
 function enterJob(id, employment=false, atDesk=false) {
+  shopVisit=null;
   if(!employment && kitchenTools[id] && tier(id)===1 && state.plans[id]){
     if(kitchenConflict(id)){resetAvatar();openTown();kitchenCupboard();return;}
     state.counterTool=id;save();
@@ -102,11 +104,13 @@ function enterJob(id, employment=false, atDesk=false) {
 function stationAction(place) {
   if(place.id==="exit"){
     if(insideHome){resetAvatar();openTown();return;}
+    shopVisit=null;
     const address=venueDoor(jobsite);
     district=address.district;
     const door=locationPlace(address.door,districtArt[district]);
     employeeSite=false;jobsite=null; Object.assign(avatar,{x:door.x,y:door.y,target:null,place:null}); openTown(); return;
   }
+  if(shopVisit){if(shopVisit.offered)businessEntrance(jobsite);return;}
   if(jobsite==="cookies" && place.id==="station2" && !inApartment()){
     avatar.facing=-1;avatar.back=false;avatar.step=0;
   }
@@ -169,6 +173,7 @@ function daylightProgress(){
 }
 
 function resetAvatar(waking=false) {
+  shopVisit=null;
   civicRoom=null;employeeSite=false;district=1; jobsite=null; insideHome=true; extraRoom=false;
   Object.assign(avatar, { x:waking?bedside.x:221, y:waking?bedside.y:300, route:[], target:null, place:null, facing:-1, step:0 });
   heldKeys.clear();
@@ -237,7 +242,7 @@ function npc(title, speaker, line, actions) {
   if(name && document.createElement){
     const portrait=document.createElement("img");
     portrait.className="speaker-portrait";portrait.alt="";
-    portrait.src="sprites/"+name.toLowerCase()+"-v1.png?v=palette3";
+    portrait.src="sprites/"+name.toLowerCase()+"-hd.png";
     byId("modal-content").prepend(portrait);
   }
   byId("modal").querySelector("button:not(:disabled)")?.focus({preventScroll:true});
@@ -282,6 +287,22 @@ function workDialogue(id) {
   enterJob(id);
 }
 
+function enterStorefront(id){
+  enterJob(id,true);
+  shopVisit={id,readyAt:null,offered:false};
+  if(id!=="cookies")gameSound("grocer-door");
+}
+function greetStoreVisitor(now){
+  if(!shopVisit || shopVisit.id!==jobsite || shopVisit.offered || byId("modal").open)return;
+  if(shopVisit.readyAt===null){
+    // Give the player a moment inside the painted venue before opening the offer.
+    if(!illustrations.has("loc-"+jobsite) && now-jobEnteredAt<2500)return;
+    shopVisit.readyAt=now+700;
+  }
+  if(now<shopVisit.readyAt)return;
+  shopVisit.offered=true;
+  businessEntrance(jobsite);
+}
 function businessEntrance(id){
   const paid=state.jobsToday?.[id],owned=state.opened[id] || state.licenses?.[id] || state.plans[id];
   const wages=paid && !paid.done?"Resume paid shift":"Work for wages · "+money(jobRate(id))+"/hour";
@@ -327,14 +348,14 @@ function visit(place) {
   if(jobsite){stationAction(place);return;}
   if(civicRoom){visitCivic(place);return;}
   if(place.direction){crossStreet(place.direction);return;}
-  if(place.venue){businessEntrance(place.venue);return;}
+  if(place.venue){enterStorefront(place.venue);return;}
   if(civicNames[place.id]){openCivic(place.id);return;}
   if (place.id === "house") {
     resetAvatar();openTown();
   } else if (place.id === "bakery") {
-    businessEntrance("cookies");
+    enterStorefront("cookies");
   } else if (place.id === "stand") {
-    businessEntrance("lemonade");
+    enterStorefront("lemonade");
   }
 }
 function civicAction(id){
@@ -371,7 +392,7 @@ function recordTownAction(label, amount) {
 document.addEventListener("click", event => {
   const button = event.target.closest("button");
   if (!button || button.disabled) return;
-  if(button.dataset.venue){businessEntrance(button.dataset.venue);return;}
+  if(button.dataset.venue){enterStorefront(button.dataset.venue);return;}
   if(button.dataset.ownerVisit){
     const id=button.dataset.ownerVisit;
     enterJob(id);
@@ -595,6 +616,7 @@ function mountTown() {
     if(dusk>0){ctx.fillStyle="rgba(105,64,109,"+dusk*.12+")";ctx.fillRect(0,0,832,480);}
     if(jobsite){const [,x,y]=activeStations(jobsite)[2];anchored(ctx,x,y,()=>drawPayment(ctx,jobsite));}
     anchored(ctx,avatar.x,avatar.y,()=>drawBookingCost(ctx));
+    greetStoreVisitor(Date.now());
     townFrame = requestAnimationFrame(tick);
   }
   townFrame = requestAnimationFrame(tick);
@@ -678,30 +700,31 @@ function sprite(ctx,x,y,shirt,hair,step,facing,carried){
   if(!body){ctx.save();ctx.translate(x,y);ctx.scale(height/42,height/42);paintPerson(ctx,0,0,shirt,hair,step,facing);ctx.restore();return;}
   ctx.save();ctx.translate(x,y);ctx.scale(facing<0?-1:1,1);
   artOval(ctx,1,1,height*.115,height*.032,'#29362f55');
-  const scale=height/body.naturalHeight;
-  ctx.scale(scale,scale);ctx.imageSmoothingEnabled=false;
-  const w=body.naturalWidth,h=body.naturalHeight,pose=carried && illustrations.get("hero"+(base+2));
-  if(!pose){ctx.drawImage(body,-w/2,-h);ctx.restore();return;}
+  const scale=height/48;
+  ctx.scale(scale,scale);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";
+  const w=body.naturalWidth/4,h=48,pose=carried && illustrations.get("hero"+(base+2));
+  if(!pose){ctx.drawImage(body,-w/2,-h,w,h);ctx.restore();return;}
   // Keep the walking legs and use the sprite's extended arm as the grip.
   const seam=frame===0?36:31,handX=26,handY=avatar.back?26:25;
-  ctx.drawImage(body,0,seam,w,h-seam,-w/2,seam-h,w,h-seam);
-  ctx.drawImage(pose,0,0,w,seam,-w/2,-h,w,seam);
+  ctx.drawImage(body,0,seam*4,w*4,(h-seam)*4,-w/2,seam-h,w,h-seam);
+  ctx.drawImage(pose,0,0,w*4,seam*4,-w/2,-h,w,seam);
   drawHandItem(ctx,carried,handX+2-w/2,handY+2-h);
-  ctx.drawImage(pose,handX,handY,4,4,handX-w/2,handY-h,4,4);
+  ctx.drawImage(pose,handX*4,handY*4,16,16,handX-w/2,handY-h,4,4);
   ctx.restore();
 }
 
 // Traffic stays in the two painted lanes and has no collision or purchase rules.
 function trafficVehicles(now){
+  const farLane=district===2?224:237,nearLane=district===2?263:276;
   const roadVehicles=[
-    {kind:"car",speed:55,start:205,lane:291,color:"#c67155"},
-    {kind:"truck",speed:-44,start:738,lane:254,color:"#53959a"},
-    {kind:"bike",speed:29,start:583,lane:300,color:"#e0b34e"},
-    {kind:"car",speed:-44,start:218,lane:254,color:"#7c91b6"}
+    {kind:"car",speed:55,start:205,lane:nearLane,color:"#c67155"},
+    {kind:"truck",speed:-44,start:738,lane:farLane,color:"#53959a"},
+    {kind:"bike",speed:29,start:583,lane:nearLane+3,color:"#e0b34e"},
+    {kind:"car",speed:-44,start:218,lane:farLane,color:"#7c91b6"}
   ];
   if(paradeDay(state.day) && daylightProgress()<1){
     for(const [i,start] of [390,324,266,194].entries())
-      roadVehicles.push({kind:"bike",speed:29,start,lane:302+i%2*9,parade:i+1});
+      roadVehicles.push({kind:"bike",speed:29,start,lane:nearLane+2+i%2*4,parade:i+1});
   }
   return roadVehicles.map((vehicle,id)=>({...vehicle,id,x:(((vehicle.start+district*209+now*.001*vehicle.speed)%1330)+1330)%1330-80}));
 }
@@ -710,7 +733,7 @@ function paintTraffic(ctx,now,actors){
     const x=vehicle.x;
     if(x < -80 || x>912)continue;
     const [u,v]=scenePoint(x,vehicle.lane);
-    const scale=(vehicle.lane<270?1.08:1.2)*(vehicle.kind==="truck"?1.2:1);
+    const scale=(vehicle.speed<0?1.08:1.2)*(vehicle.kind==="truck"?1.2:1);
     actors.push({depth:v,draw:()=>{ctx.save();ctx.translate(u,v);ctx.scale(Math.sign(vehicle.speed)*scale,scale);
     const art=vehicle.kind==='bike'?'cyclist':vehicle.kind==='truck'?'truck':vehicle.speed>0?'hatch':'wagon';
     if(vehicle.parade){

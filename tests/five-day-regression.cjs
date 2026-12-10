@@ -688,21 +688,28 @@ log("Four sunny opening-day customers served across reloads and spills, with one
 `,env);
 
 vm.runInContext(`
+function checkEntry(id){
+ visit(venueDoor(id).door);
+ assert.equal(locationKey(),id);assert(!byId("modal").open);
+ illustrations.set("loc-"+id,{});
+ greetStoreVisitor(Date.now());advanceMs(699);greetStoreVisitor(Date.now());assert(!byId("modal").open);
+ advanceMs(1);greetStoreVisitor(Date.now());assert(byId("modal").open);
+}
 for(const id of Object.keys(jobs)){
  state=newRun();resetAvatar();insideHome=false;
- visit(venueDoor(id).door);
+ checkEntry(id);
  const wage=screen.indexOf('data-job-visit="'+id+'"'),owner=screen.indexOf('data-owner-visit="'+id+'"');
  assert(wage>=0 && owner>wage,id+" door choices");assert(screen.includes("Start your own business"));
  assert(screen.indexOf('<details class="entry-cost">')>wage);assert(screen.indexOf("</summary>")<screen.indexOf("One-time startup cost"));
  if(id==="lemonade")assert(screen.includes("sunny day"));
  clickD({jobVisit:id});assert(employeeSite && jobsite===id);
- resetAvatar();insideHome=false;visit(venueDoor(id).door);clickD({ownerVisit:id});assert(!employeeSite && jobsite===id);
+ resetAvatar();insideHome=false;checkEntry(id);clickD({ownerVisit:id});assert(!employeeSite && jobsite===id);
 }
 log("All twelve business entrances offer wages first and ownership second.");
 `,env);
 
 vm.runInContext(`
-state=newRun();resetAvatar();insideHome=false;visit(venueDoor("car").door);
+state=newRun();resetAvatar();insideHome=false;checkEntry("car");
 const cashAtDoor=state.cash;
 for(const detail of ["$15.00","$650.00","$665.00","2 sessions","$9.50","$9.60","$684.10"])assert(screen.includes(detail),detail);
 clickD({ownerVisit:"car"});assert(screen.includes("$665.00"));assert.equal(state.cash,cashAtDoor);
