@@ -643,3 +643,28 @@ for(const id of ["web","design"]){
 }
 log("All 12 employers, course lengths, qualification gates and intern-to-full-pay transitions passed.");
 `,env);
+
+vm.runInContext(`
+for(const paid of [false,true]){
+  state=newRun();resetAvatar();state.foodToday="cooked";state.day=3;
+  const shift={step:2,batch:9,price:200,staff:"owner",till:{orders:0,sold:0,target:paid?3:7,arrival:0}};
+  if(paid)state.jobsToday={lemonade:shift};
+  else{state.premises={lemonade:2};state.plans.lemonade=shift;state.work.lemonade=2;}
+  enterJob("lemonade",paid);
+  const table={id:"station2"};
+  stationAction(table);stationAction(table);assert(!byId("modal").open);
+  const residents=[],requests=[],prevDraw=drawResident,prevCall=speechCallout;
+  drawResident=(ctx,x,y,name,walk)=>residents.push([name,x,walk]);
+  speechCallout=(ctx,line)=>requests.push(line);
+  advanceMs(900);drawCustomers({},"lemonade",2);
+  assert.equal(residents[0][0],"Maya");assert(residents[0][2]>0);assert.equal(requests.length,0);
+  advanceMs(900);drawCustomers({},"lemonade",2);assert(residents[1][1]<residents[0][1]);assert.equal(requests[0],"3 cups, please!");
+  stationAction(table);assert(screen.includes("Cup 1 of 3"));
+  for(let i=0;i<3;i++)finishPour(shift,100);
+  clickD({mini:"takeLemonade"});
+  if(paid)assert(shift.done);
+  else{assert.equal(shift.till.sold,3);advanceMs(3600);drawCustomers({},"lemonade",2);assert.equal(residents.at(-1)[0],"Sam");assert.equal(requests.at(-1),"2 cups, please!");}
+  drawResident=prevDraw;speechCallout=prevCall;
+}
+log("Picnic customers walk in, ask for the correct cups, and advance paid and owner shifts.");
+`,env);

@@ -178,7 +178,35 @@ function drawBakeryCustomer(ctx,plan,step){
     stamp(ctx,"lunchbag",px-14,handY+14,18,21);
   }
 }
-function drawCustomers(ctx,id,step){
+const picnicWalkMs=1800;
+function picnicArrival(t){
+  return t.last?Math.max(t.arrival,t.last.time+picnicWalkMs):t.arrival;
+}
+function picnicHint(p){
+  return Date.now()<picnicArrival(p.till)+picnicWalkMs?"A customer is walking to the picnic table.":"Tap the picnic table to pour the order.";
+}
+function drawPicnicCustomer(ctx,p,step,view){
+  if(!p?.till || !pitcherOnTable(p))return;
+  const t=p.till,now=Date.now();
+  const leaving=t.last && now<t.last.time+picnicWalkMs;
+  const soldOut=!employeeSite && waitingAfterSellout("lemonade");
+  if(!leaving && !(step===2 && t.sold<t.target) && !soldOut)return;
+  const elapsed=now-(leaving?t.last.time:picnicArrival(t));
+  const travel=Math.max(0,Math.min(1,elapsed/picnicWalkMs));
+  const distance=leaving?travel:1-travel;
+  const x=765+100*distance,y=309+37*distance;
+  const who=customerLook("lemonade",p,t.orders-(leaving?1:0));
+  drawResident(ctx,x,y,who,travel<1?walkTime(100,37)*travel:0,leaving?1:-1,standingHeight(y));
+  if(leaving){stamp(ctx,"lemon-glass-full",x+15,y-standingHeight(y)*.3,15,19);return;}
+  if(travel===1){
+    const cups=orderSize("lemonade",p);
+    speechCallout(ctx,soldOut?"Any lemonade left?":cups===1?"One cup, please!":cups+" cups, please!",x,y-standingHeight(y)-8,view);
+  }
+}
+function drawCustomers(ctx,id,step,view){
+  if(id==="lemonade" && !inApartment()){
+    drawPicnicCustomer(ctx,employeeSite?state.jobsToday?.lemonade:state.plans.lemonade,step,view);return;
+  }
   if(homeShift(id) || (employeeSite && id!=="cookies") || id==="dogs" || serviceWork[id])return;
   const plan=id==="cookies"?bakeryPlan():state.plans[id],t=plan?.till;if(!t)return;
   const now=Date.now();
@@ -227,7 +255,7 @@ function shiftCaption(id,step){
   if(id==="dogs" && t.betweenWalks)return tally+" · Visit the leash gate when you want another walk.";
   if(waitingAfterSellout(id))return "Sold out · Talk to the last shopper at the counter.";
   if(step===3)return tally+" · Done for today";
-  if(step===2 && id==="lemonade" && !homeShift(id))return pitcherOnTable(p)?tally+" · Pour "+orderSize(id,p)+" cups at the picnic table.":"Carry the iced pitcher to the picnic table.";
+  if(step===2 && id==="lemonade" && !homeShift(id))return pitcherOnTable(p)?tally+" · "+picnicHint(p):"Carry the iced pitcher to the picnic table.";
   if(step===2 && businesses[id].model!=="service")return tally+" · "+(id==="cookies" ? cookiesOnTray(p)+" cookies on tray · " : "")+"Hand over "+orderSize(id,p)+" at the counter";
   return tally;
 }

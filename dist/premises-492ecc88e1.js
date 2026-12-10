@@ -133,10 +133,14 @@ function pitcherOnTable(p){
   return p?.pitcherPlaced ?? (!!p?.till && state.work.lemonade>=2);
 }
 function picnicTable(p){
-  if(pitcherOnTable(p)){pourGame(p);return;}
-  p.pitcherPlaced=true;
+  avatar.facing=1;avatar.back=false;
+  if(pitcherOnTable(p)){
+    if(Date.now()<picnicArrival(p.till)+picnicWalkMs){announce(picnicHint(p));return;}
+    pourGame(p);return;
+  }
+  p.pitcherPlaced=true;p.till.arrival=Date.now();
   animateJob("lemonade",2,"place");save();openTown();
-  announce("Pitcher on the picnic table. Tap it to pour the order.");
+  announce("Pitcher ready! Your customer is walking over.");
 }
 function lemonadePrepHint(){
   const step=state.work.lemonade??0;
