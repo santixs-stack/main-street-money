@@ -622,3 +622,10 @@ img.speaker-portrait{object-fit:cover;object-position:center 12%}
 .study-night .study-furniture:before{content:"";position:absolute;inset:-25% -42% -8%;background:radial-gradient(ellipse at 52% 65%,#ffd28287,transparent 61%)}
 .study-night .study-reader,.study-night .study-desk{filter:sepia(.22) brightness(.86)}
 .study-night .study-clock{background:#d8cda8}
+
+#modal .actions:has(.entry-choices){position:static}
+.entry-choices{display:grid;gap:10px;width:100%;justify-items:start}
+.entry-cost{width:100%;border-top:1px solid #bba57d}
+.entry-cost summary{padding:12px 0;cursor:pointer;font-weight:650;min-height:44px;box-sizing:border-box}
+.entry-cost summary strong{text-decoration:underline;text-underline-offset:3px}
+.entry-budget{line-height:1.5;margin-bottom:12px}

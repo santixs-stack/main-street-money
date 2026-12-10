@@ -278,11 +278,18 @@ function workDialogue(id) {
 function businessEntrance(id){
   const paid=state.jobsToday?.[id],owned=state.opened[id] || state.licenses?.[id] || state.plans[id];
   const wages=paid && !paid.done?"Resume paid shift":"Work for wages · "+money(jobRate(id))+"/hour";
-  const ownerAction=state.plans[id]?"Return to your business":owned?"Manage your business":"Start a business";
+  const ownerAction=state.plans[id]?"Return to your business":owned?"Manage your business":"Start your own business";
   const line=id==="lemonade"?(state.day===1?"It’s a sunny day! I could use a hand squeezing lemons and pouring drinks at the picnic table.":"Could you help me squeeze lemons and serve the folks at the picnic table?"):
     id==="cookies"?"I could use a hand baking cookies for today’s customers.":"You can take a paid shift here or run your own business.";
-  npc(venues[id].name,jobs[id].boss,line+(!state.plans[id] && (!state.opened[id] || permitDue(id))?"<br><br>"+startupCosts(id):""),
-    '<button class="primary" data-job-visit="'+id+'">'+wages+'</button><button class="secondary" data-owner-visit="'+id+'">'+ownerAction+'</button>');
+  const ownerButton='<button class="secondary" data-owner-visit="'+id+'">'+ownerAction+'</button>';
+  let ownership=ownerButton;
+  if(!state.plans[id] && (!state.opened[id] || permitDue(id))){
+    const due=(permitDue(id)?permitFee:0)+(state.opened[id]?0:businesses[id].setup);
+    ownership='<details class="entry-cost"><summary>Or '+(owned?'finish setting up':'start your own business')+' · <strong>'+money(due)+'</strong></summary>'+
+      '<div class="entry-budget">'+startupCosts(id)+'</div>'+ownerButton+'</details>';
+  }
+  npc(venues[id].name,jobs[id].boss,line,
+    '<div class="entry-choices"><button class="primary" data-job-visit="'+id+'">'+wages+'</button>'+ownership+'</div>');
 }
 function visit(place) {
   if(inApartment() && place.id==="cupboard"){kitchenCupboard();return;}

@@ -692,7 +692,8 @@ for(const id of Object.keys(jobs)){
  state=newRun();resetAvatar();insideHome=false;
  visit(venueDoor(id).door);
  const wage=screen.indexOf('data-job-visit="'+id+'"'),owner=screen.indexOf('data-owner-visit="'+id+'"');
- assert(wage>=0 && owner>wage,id+" door choices");assert(screen.includes("Start a business"));
+ assert(wage>=0 && owner>wage,id+" door choices");assert(screen.includes("Start your own business"));
+ assert(screen.indexOf('<details class="entry-cost">')>wage);assert(screen.indexOf("</summary>")<screen.indexOf("One-time startup cost"));
  if(id==="lemonade")assert(screen.includes("sunny day"));
  clickD({jobVisit:id});assert(employeeSite && jobsite===id);
  resetAvatar();insideHome=false;visit(venueDoor(id).door);clickD({ownerVisit:id});assert(!employeeSite && jobsite===id);
