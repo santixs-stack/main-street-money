@@ -498,20 +498,44 @@ function squeezeLemon(p){
   byId("lemon-count").textContent="Lemon half "+(1+Math.floor(p.lemonPresses/4))+" of "+target/4;
   press.dataset.pulse=p.lemonPresses%2;
 }
+function lemonadeTray(count){
+  if(!count)return "";
+  const cups='<img src="sprites/lemon-glass-full-v1.png" alt="">'.repeat(count);
+  return '<div class="lemonade-tray" role="img" aria-label="'+count+' filled '+(count===1?'cup':'cups')+'">'+cups+'</div>';
+}
 function pourGame(p){
-  const qty=orderSize("lemonade",p);
-  npc("Pour the order",customerLook("lemonade",p,p.till.orders),"Hold to pour. Release at the line. You can top up a short pour. Cups filled: "+(p.cups??0)+" of "+qty+".",
-    '<div class="pour-scene"><img class="pour-pitcher" src="sprites/lemon-pitcher-full-v1.png" alt=""><div class="pour-stream"></div><div class="pour-glass"><div class="pour-liquid"><div id="juice"></div></div><span>Fill line</span></div></div><button class="primary" id="pour-control">Hold to pour</button>');
+  const qty=orderSize("lemonade",p),filled=p.cups??0;
+  const who=customerLook("lemonade",p,p.till.orders);
+  if(filled>=qty){
+    npc("Order ready",who,filled+" "+(filled===1?"cup is":"cups are")+" ready.",
+      '<div class="lemonade-service finished">'+lemonadeTray(filled)+'</div>'+stationButton("takeLemonade",homeShift("lemonade")?"Pick up the order":"Serve the order"));
+    return;
+  }
+  const scene='<button id="pour-control" class="lemon-pour" aria-label="Hold the pitcher or glass to pour lemonade"><svg viewBox="68 0 175 120" aria-hidden="true">'+
+    '<defs><clipPath id="glass-level"><rect id="juice-height" x="88" y="114" width="80" height="80"/></clipPath></defs>'+
+    '<ellipse cx="125" cy="114" rx="24" ry="4" fill="#654532" opacity=".38"/>'+
+    '<image href="sprites/lemon-glass-empty-v1.png" x="91" y="45" width="72" height="74"/>'+
+    '<image href="sprites/lemon-glass-full-v1.png" x="91" y="45" width="72" height="74" clip-path="url(#glass-level)"/>'+
+    '<path class="lemon-ribbon" d="M126 42 Q123 47 125 93" stroke="#ffe18a" stroke-width="3.5" fill="none"/>'+
+    '<image class="lemon-source" href="sprites/lemon-pitcher-full-v1.png" x="130" y="1" width="90" height="92"/>'+
+    '<path d="M104 64h39" stroke="#72472b" stroke-width="1.6" stroke-dasharray="3 2"/><path d="m102 64-5-3v6z" fill="#fff2cb" stroke="#72472b"/></svg></button>';
+  npc("Pour the lemonade",who,"Hold the pitcher or glass. Release at the dashed line. Cup "+(filled+1)+" of "+qty+".",
+    '<div class="lemonade-service">'+scene+lemonadeTray(filled)+'</div>');
   const btn=byId("pour-control");if(!btn?.isConnected)return;
+  btn.focus({preventScroll:true});
   let start=null,frame,pourVoice;
   const level=()=>Math.min(125,(p.fill??0)+(start===null?0:(performance.now()-start)/19));
-  function paint(){const juice=byId("juice");juice.style.setProperty("--surface",(88-level()*.60)+"%");juice.closest(".pour-scene").classList.toggle("pouring",start!==null);if(start!==null && btn.isConnected)frame=requestAnimationFrame(paint);}
+  function paint(){
+    byId("juice-height").setAttribute("y",Math.max(48,114-level()*.50));
+    btn.classList.toggle("pouring",start!==null);
+    if(start!==null && btn.isConnected)frame=requestAnimationFrame(paint);
+  }
   function down(){if(start===null){pourVoice=gameSound("pour");start=performance.now();paint();}}
   function up(){
     if(start===null)return;pourVoice?.disconnect();const amount=level();start=null;cancelAnimationFrame(frame);
     finishPour(p,amount);
   }
-  btn.onpointerdown=e=>{btn.setPointerCapture(e.pointerId);down();};btn.onpointerup=up;btn.onpointercancel=up;
+  btn.onpointerdown=e=>{btn.setPointerCapture(e.pointerId);down();};btn.onpointerup=up;btn.onpointercancel=()=>{if(start!==null){p.fill=level();start=null;cancelAnimationFrame(frame);pourVoice?.disconnect();save();paint();}};
   btn.onkeydown=e=>{if([" ","Enter"].includes(e.key)){e.preventDefault();down();}};btn.onkeyup=e=>{if([" ","Enter"].includes(e.key)){e.preventDefault();up();}};btn.onblur=()=>{pourVoice?.disconnect();if(start!==null){p.fill=level();start=null;cancelAnimationFrame(frame);save();}};paint();
 }
 function finishPour(p,amount){
@@ -519,11 +543,7 @@ function finishPour(p,amount){
   const spilled=amount>109 && p.batch-(p.waste??0)-p.till.sold-(p.cups??0)>1;
   if(spilled)loseStock(p,1);
   p.fill=0;p.cups=(p.cups??0)+1;save();
-  if(p.cups>=orderSize("lemonade",p)){
-    if(homeShift("lemonade")){finishOrder("lemonade");if(p.parcelOrder===p.till.orders){delete p.cups;save();announce("Take the cups to the front door.");}}
-    else{openTown();announce("Order ready. Hand it to the customer.");}
-  }
-  else pourGame(p);
+  pourGame(p);
   if(spilled)announce("Spilled one cup’s worth from the pitcher.");
 }
 document.addEventListener("click",e=>{
@@ -531,6 +551,13 @@ document.addEventListener("click",e=>{
   const key=btn.dataset.mini,id=jobsite,p=employeeSite?state.jobsToday?.[id]:state.plans[id];
   if(!p || (!employeeSite && p.staff!=="owner"))return;
   const step=employeeSite?p.step:(state.work[id]??0);
+  if(key==="takeLemonade" && id==="lemonade" && step===2 && p.till && p.cups>0 && p.cups>=orderSize(id,p)){
+    if(!homeShift(id) && Date.now()<p.till.arrival+850){announce("Your customer is walking up.");return;}
+    if(homeShift(id) && p.admittedOrder!==p.till.orders)return;
+    delete p.cups;finishOrder(id);
+    if(homeShift(id))announce("Take the cups to the front door.");
+    return;
+  }
   if(key==="squeezeLemon" && id==="lemonade" && step===0 && homeShift(id) && p.batch && p.till){
     squeezeLemon(p);return;
   }

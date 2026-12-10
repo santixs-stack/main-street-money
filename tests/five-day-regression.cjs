@@ -67,6 +67,7 @@ function playShift(id,client=false){
   if(id==="cookies" && step===1 && state.ovenReady)clickD({mini:"pull"});
   if(id==="lemonade" && step===2 && p.till && (!homeShift(id) || (waitingAtDoor()===id && p.parcelOrder!==p.till.orders)) && (p.cups??0)<orderSize(id,p)){
     const cups=orderSize(id,p);for(let i=p.cups??0;i<cups;i++)finishPour(p,100);
+    assert.equal((screen.split('src="sprites/lemon-glass-full-v1.png"').slice(1)).length,cups);clickD({mini:"takeLemonade"});
   }
   if(id==="web" && p.siteStage===2 && step===2)for(const key of ["tryLink","fixLink","retest","confirmTest"])clickD({mini:key});
   if(!p.till){clickD({stockSize:id==="cookies"?"22":"30"});continue;}

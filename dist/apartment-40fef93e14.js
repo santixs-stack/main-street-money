@@ -157,6 +157,10 @@ function apartmentScene(ctx){
     }
     if(jobsite==="lemonade" && pitcherOnTable(state.plans.lemonade)){
       const p=state.plans.lemonade;
+      for(let i=0;i<(p.cups??0);i++){
+        const row=Math.floor(i/4);
+        stamp(target,"lemon-glass-full",402+i%4*10+row*2,230-i%4*1.5+row*4,17,19);
+      }
       kitchenDrink(target,436,229,true,true,Math.max(0,(p.batch-(p.waste??0)-p.till.sold)/p.batch));
     }
     if(jobsite==="cookies" && cookieTrayOnCounter(bakeryPlan())){

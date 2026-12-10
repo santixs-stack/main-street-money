@@ -618,6 +618,11 @@ function drawHandItem(ctx,item,x,y){
   if(item==="cookie-tray" || item==="dough-tray"){
     artPoly(ctx,[[x-7,y-2],[x+5,y-4],[x+10,y-2],[x-2,y+1]],"#67666c");
     for(let i=0;i<3;i++)stamp(ctx,cookieArt(bakeryPlan(),item==="dough-tray"?"pale":"gold"),x-3+i*4,y-1-i*.5,5,4);
+  }else if(item==="lemon-glass-full"){
+    const count=orderSize("lemonade",state.plans.lemonade),cols=Math.min(4,Math.ceil(Math.sqrt(count)));
+    const rows=Math.ceil(count/cols),spacing=Math.min(5,13/cols),rise=Math.min(3,8/rows);
+    artOval(ctx,x+2,y+5,cols*spacing/2+3,rows*rise/2+2,"#806044");
+    for(let i=0;i<count;i++)stamp(ctx,item,x+2+(i%cols-(cols-1)/2)*spacing,y+4+(Math.floor(i/cols)-(rows-1)/2)*rise,8,10);
   }else if(item.startsWith("lemon-pitcher")){
     ctx.save();ctx.translate(x,y);ctx.scale(-1,1);stamp(ctx,item,-5,6,15,17);ctx.restore();
   }else if(item==="lunch-ingredients"){

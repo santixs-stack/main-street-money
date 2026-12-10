@@ -597,10 +597,23 @@ img.speaker-portrait{object-fit:cover;object-position:center 12%}
 .citrus-press,.citrus-jug{display:block;position:relative;height:100%}
 .citrus-jug{height:90%}
 .citrus-jug .citrus-fill{position:absolute;inset:0;clip-path:inset(calc(100% - var(--juice)) 0 0);transition:clip-path .15s}
-.lemon-half{position:absolute;left:28%;top:-8%;width:48%;height:27%;border:2px solid #9b702e;border-radius:65% 65% 20% 20%;background:radial-gradient(at 30% 24%,#fff3aa,#f6d04e 60%,#dba135);box-shadow:inset 0 -3px #ffe998;transform:scaleY(var(--rind));transform-origin:bottom}
+.lemon-half{position:absolute;left:28%;top:-8%;width:48%;height:27%;background:url(sprites/lemon-half.png) center bottom/100% 100% no-repeat;image-rendering:pixelated;transform:scaleY(var(--rind));transform-origin:bottom}
 .citrus-count{background:#fff1cf;border-radius:4px;padding:2px 7px;font-weight:bold}
 .citrus-drops{position:absolute;left:63%;top:17%;width:4px;height:5px;background:#ffe983;box-shadow:5px 3px #eac345,-19px 2px #ffe37e;opacity:0}
 .citrus-game[data-pulse="0"] .citrus-drops{animation:citrus-drop-a .3s ease-out}
 .citrus-game[data-pulse="1"] .citrus-drops{animation:citrus-drop-b .3s ease-out}
 @keyframes citrus-drop-a{from{opacity:1;transform:translateY(-4px)}to{opacity:0;transform:translateY(7px)}}
 @keyframes citrus-drop-b{from{opacity:1;transform:translateY(-4px)}to{opacity:0;transform:translateY(7px)}}
+#modal .citrus-game,.lemonade-service{background:#c69a69 url(sprites/pastry-counter.jpg) center/cover;border:3px solid #70513d;border-radius:8px}
+.lemonade-service{display:flex;align-items:end;justify-content:center;gap:3%;width:100%;height:clamp(86px,24vh,168px);padding:3px 4%;box-sizing:border-box}
+#modal .lemon-pour{display:block;position:relative;background:none;border:0;box-shadow:none;padding:0;height:100%;width:min(100%,280px);touch-action:none;user-select:none;-webkit-touch-callout:none}
+#modal .lemon-pour:focus:not(:focus-visible){outline:none}
+.lemon-pour svg{width:100%;height:100%;display:block;pointer-events:none;image-rendering:pixelated}
+.lemon-source{transform-origin:194px 49px}
+.pouring .lemon-source{transform:rotate(-28deg)}
+.lemon-ribbon{opacity:0}.pouring .lemon-ribbon{opacity:.9}
+.lemonade-tray{display:flex;flex-wrap:wrap;justify-content:center;align-content:center;max-width:48%;max-height:90%;overflow-y:auto;margin-bottom:4px;padding:3px;background:#c28e61;border:3px ridge #916347;border-radius:8px;box-shadow:0 3px #795238;line-height:0}
+.lemonade-tray img{width:clamp(19px,5vh,39px);height:auto;image-rendering:pixelated}
+.lemonade-service.finished{align-items:center}
+.finished .lemonade-tray{max-width:94%;align-content:start}
+.finished .lemonade-tray img{width:clamp(29px,9vh,57px)}
