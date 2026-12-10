@@ -249,7 +249,9 @@ const dogSpriteSizes=[[44,41],[44,33],[44,39],[44,34],[44,40],[44,35],[33,44],[4
 const dogCollars=[[31,23],[31,15],[31,22],[31,17],[31,22],[31,17],[23,25],[30,26]];
 function trailDogArt(dog,frame=0,pull=0){
   const index=dog*2+frame,[w,h]=dogSpriteSizes[index],[cx,cy]=dogCollars[index];
-  return '<path d="M-15 -30 Q12 '+(4-pull*.55)+' '+(5+cx+pull)+' '+(cy-h)+'" fill="none" stroke="#624b38" stroke-width="2"/>'+
+  const collar=(5+cx+pull)+' '+(cy-h);
+  const lead=pull>0?'M-15 -30 L'+collar:'M-15 -30 Q12 4 '+collar;
+  return '<path d="'+lead+'" fill="none" stroke="#624b38" stroke-width="2"/>'+
     '<image href="sprites/dog'+index+'-v1.png" x="'+(5+pull)+'" y="'+(-h)+'" width="'+w+'" height="'+h+'"/>'+
     '<circle cx="'+(5+cx+pull)+'" cy="'+(cy-h)+'" r="1.8" fill="#d6b66d"/>';
 }
