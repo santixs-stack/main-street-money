@@ -13,8 +13,21 @@ const blockedStartup=id=>permitDue(id)||needsKit(id)||setupDue(id);
 const homeShift=id=>!!premises[id] && tier(id)===1 && !employeeSite && !!state.plans[id];
 const dailyRent=()=>Object.entries(premises).reduce((n,[id,p])=>n+(tier(id)===2?p.rent:0),0);
 const businessAssets=()=>Object.entries(premises).reduce((n,[id,p])=>n+(tier(id)>=2?p.sale:0)+(tier(id)===3?p.building:0),0);
+function startupCosts(id){
+  const business=businesses[id],license=kits[id]?permitFee:0,skill=tradeSkills[id];
+  const equipmentDue=state.opened[id]?0:business.setup;
+  const due=(permitDue(id)?license:0)+equipmentDue;
+  const training=skill?courses[skill]+" · "+lessons[skill].length+" sessions ("+skillLevel(skill)+" completed)":"No lessons required.";
+  const shift=estimate(id,shopPrice(id),"owner");
+  return "<strong>One-time startup cost · "+money(license+business.setup)+"</strong><br>"+
+    (license?"Business license · "+money(license)+(permitDue(id)?"":" (paid)")+"<br>":"")+
+    (kits[id]??"Starter equipment")+" · "+money(business.setup)+(equipmentDue?"":" (paid)")+"<br>"+
+    (due<license+business.setup?"Still to pay · "+money(due)+"<br>":"")+
+    "Training · "+training+"<br><strong>First owner shift</strong> · "+money(business.fixed)+" to open + "+money(shift.supplies)+" supply budget. "+
+    "Cash to cover startup and this shift · "+money(due+business.fixed+shift.supplies)+".";
+}
 function startupPanel(id){
-  if(permitDue(id))return '<div class="plan"><h3>Town business license</h3><p>Register '+businesses[id].name+' before taking orders. Your one-time $15 license covers this business at home and in a shop.</p>'+(!insideHome?actionButton("Go home to register","career-home"):actionButton("Buy business license · $15","license-"+id,spendable()<permitFee))+'</div>';
+  if(permitDue(id))return '<div class="plan"><h3>Town business license</h3><p>'+startupCosts(id)+'</p>'+(!insideHome?actionButton("Go home to register","registerhome-"+id):actionButton("Buy business license · $15","license-"+id,spendable()<permitFee))+'</div>';
   if(setupDue(id))return '<div class="plan"><h3>Unpack your equipment</h3><p>Your '+kits[id]+' is waiting at home. Tap the equipment box to set it up.</p>'+actionButton("Go to equipment box","unpack-"+id)+'</div>';
   return equipmentPanel(id);
 }
@@ -53,7 +66,7 @@ function kitchenConflict(id){
 function homeTableMenu(){
   const actions=Object.keys(homeShopDetails).filter(id=>tier(id)===1).map(id=>{
     const name={cookies:"cookies",lemonade:"lemonade",crafts:"bracelets"}[id];
-    return permitDue(id)?actionButton("Register "+name+" · $15","license-"+id,spendable()<permitFee):actionButton("Manage "+name,"table-"+id);
+    return permitDue(id)?actionButton("See "+name+" startup costs","table-"+id):actionButton("Manage "+name,"table-"+id);
   }).join("");
   npc("Home work table","Apartment","You can sell cookies, lemonade, or bracelets from home. Each business needs its own $15 license. For website or graphic design work, use your computer desk.",actions);
 }
@@ -73,7 +86,7 @@ function homeBusiness(id,unitPrice=shopPrice(id)){
       return;
     }
   }else if(permitDue(id)){
-    line=id!=="cookies"?"Get your business license before you buy equipment.":"Register your home cookie business. Next you’ll learn baking and set up a bowl, whisk and trays.";
+    line=startupCosts(id);
     actions=btn("Buy business license · $15","license-"+id,spendable()<permitFee);
   }else if(needsKit(id) && !skilled(id)){
     line="You have your license. Finish two baking sessions. Each lesson or completed shift at Fern’s counts.";
@@ -230,6 +243,7 @@ document.addEventListener("click",e=>{
     state.counterTool=id;save();openTown();homeBusiness(id);return;
   }
   if(inApartment() && b.id?.startsWith("table-") && homeShopDetails[id]){homeBusiness(id);return;}
+  if(b.id?.startsWith("registerhome-") && permitDue(id)){resetAvatar();openTownTab("business",id);return;}
   if(b.id==="home-bakery"){homeBusiness("cookies");return;}
   if(b.id?.startsWith("license-") && insideHome && permitDue(id) && spendable()>=permitFee){
     gameSound("trade");(state.licenses??={})[id]=true;(state.permitsToday??={})[id]=permitFee;state.cash-=permitFee;save();if(premises[id] && tier(id)===1){openTown();homeBusiness(id);return;}openTownTab("business",id);announce("Business license issued.");return;

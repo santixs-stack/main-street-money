@@ -525,9 +525,10 @@ log("Rain and evening audio survive the receipt and reload until Start day.");
 
 vm.runInContext(`
 state=newRun();resetAvatar();visit({id:"packing"});
-for(const id of ["cookies","lemonade","crafts"])assert(screen.includes("license-"+id));
+for(const id of ["cookies","lemonade","crafts"])assert(screen.includes("table-"+id));
+clickD({},"table-lemonade");assert(screen.includes("$24.00"));assert(screen.includes("license-lemonade"));
 const tableCash=state.cash;clickD({},"license-lemonade");visit({id:"packing"});
-assert(screen.includes("table-lemonade"));assert(screen.includes("license-cookies"));
+assert(screen.includes("table-lemonade"));assert(screen.includes("table-cookies"));
 assert.equal(state.cash,tableCash-permitFee);clickD({},"license-lemonade");assert.equal(state.cash,tableCash-permitFee);
 `,env);
 
@@ -697,4 +698,13 @@ for(const id of Object.keys(jobs)){
  resetAvatar();insideHome=false;visit(venueDoor(id).door);clickD({ownerVisit:id});assert(!employeeSite && jobsite===id);
 }
 log("All twelve business entrances offer wages first and ownership second.");
+`,env);
+
+vm.runInContext(`
+state=newRun();resetAvatar();insideHome=false;visit(venueDoor("car").door);
+const cashAtDoor=state.cash;
+for(const detail of ["$15.00","$650.00","$665.00","2 sessions","$9.50","$9.60","$684.10"])assert(screen.includes(detail),detail);
+clickD({ownerVisit:"car"});assert(screen.includes("$665.00"));assert.equal(state.cash,cashAtDoor);
+clickD({},"registerhome-car");assert(insideHome);assert.equal(selected,"car");assert.equal(state.cash,cashAtDoor);
+clickD({},"license-car");assert.equal(state.cash,cashAtDoor-permitFee);assert(startupCosts("car").includes("Still to pay · $650.00"));
 `,env);

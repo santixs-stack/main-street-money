@@ -264,7 +264,7 @@ function shiftCaption(id,step){
 }
 function quickOffer(id){
   const employment=tier(id)===1?'<button class="secondary" data-job-visit="'+id+'">Work for wages · '+money(jobRate(id))+'/hour</button>':"";
-  if(blockedStartup(id)){npc(businesses[id].name,"Starting a business","Register and set up at home first. Your equipment is a "+kits[id]+" kit.",'<button class="primary" data-town-business="'+id+'">See startup costs</button>'+employment);return;}
+  if(blockedStartup(id)){npc(businesses[id].name,"Starting a business",startupCosts(id),'<button class="primary" data-town-business="'+id+'">Review business setup</button>'+employment);return;}
   if(!ownerLimit()){
     npc("Lunch before work",id==="cookies"?"Fern · baker":businesses[id].name,
       "Let’s get lunch ready first. Then come back and we’ll start your shift.",

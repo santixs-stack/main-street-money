@@ -281,7 +281,7 @@ function businessEntrance(id){
   const ownerAction=state.plans[id]?"Return to your business":owned?"Manage your business":"Start a business";
   const line=id==="lemonade"?(state.day===1?"It’s a sunny day! I could use a hand squeezing lemons and pouring drinks at the picnic table.":"Could you help me squeeze lemons and serve the folks at the picnic table?"):
     id==="cookies"?"I could use a hand baking cookies for today’s customers.":"You can take a paid shift here or run your own business.";
-  npc(venues[id].name,jobs[id].boss,line,
+  npc(venues[id].name,jobs[id].boss,line+(!state.plans[id] && (!state.opened[id] || permitDue(id))?"<br><br>"+startupCosts(id):""),
     '<button class="primary" data-job-visit="'+id+'">'+wages+'</button><button class="secondary" data-owner-visit="'+id+'">'+ownerAction+'</button>');
 }
 function visit(place) {
