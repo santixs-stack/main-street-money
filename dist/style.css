@@ -317,7 +317,6 @@ body:has(.toast:not(:empty)) .scene-tip{visibility:hidden}
 .dog-trail .scent-target:disabled{opacity:.35}
 .cleanup-target img{width:22px;height:26px;object-fit:contain;image-rendering:pixelated;position:absolute;left:2px;top:1px}
 .trail-waste{width:12px;height:6px;background:#755138;box-shadow:3px -3px #886345,0 2px #493c2d;position:absolute;right:4px;bottom:7px}
-.trail-progress{position:absolute;top:6px;left:8px;background:#fff0d8;padding:3px 8px;border:1px solid var(--frame);border-radius:3px;font:600 14px ui-monospace,monospace;color:var(--ink)}
 
 #modal:has(.dog-trail){width:min(760px,96vw);max-width:96vw}
 .pixel-paw{width:12px;height:9px;box-shadow:0 2px #765139;scale:1;rotate:-15deg}

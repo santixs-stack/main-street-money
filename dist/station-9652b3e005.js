@@ -273,7 +273,7 @@ function leashGame(p,from){
   const [x,y]=route[walk.point];
   const period=dogPaceMs[dog];
   trailBeatAt=Date.now();
-  const board='<button class="dog-trail pace-trail" data-mini="matchPace" aria-label="Match '+dogName()+'’s pace"><svg class="trail-scene" viewBox="60 104 608 281" aria-hidden="true"><image href="scenes/dogs.webp" width="832" height="384"/><g id="trail-walkers" transform="translate('+x*8.32+' '+y*3.84+')"><g id="trail-figures">'+trailPeople(dog)+'</g><foreignObject x="-11" y="-120" width="93" height="65"><span class="pace-cue" id="pace-cue"></span></foreignObject></g></svg><span class="trail-progress">'+walk.point+' / 4 strides</span></button>';
+  const board='<button class="dog-trail pace-trail" data-mini="matchPace" aria-label="Match '+dogName()+'’s pace"><svg class="trail-scene" viewBox="60 104 608 281" aria-hidden="true"><image href="scenes/dogs.webp" width="832" height="384"/><g id="trail-walkers" transform="translate('+x*8.32+' '+y*3.84+')"><g id="trail-figures">'+trailPeople(dog)+'</g><foreignObject x="-11" y="-120" width="93" height="65"><span class="pace-cue" id="pace-cue"></span></foreignObject></g></svg></button>';
   npc("Match "+dogName()+"’s pace","Park trail","Watch the ring. Tap the trail when it turns green to walk together to the water bowl.",board+stationButton("pauseTrail","Pause walk"));
   animateTrailWalk(dog,from,[x,y]);
   const cue=byId("pace-cue");
