@@ -252,7 +252,7 @@ function trailDogArt(dog,frame=0,pull=0){
   const collar=(5+cx+pull)+' '+(cy-h);
   const lead=pull>0?'M-15 -30 L'+collar:'M-15 -30 Q12 4 '+collar;
   return '<path d="'+lead+'" fill="none" stroke="#624b38" stroke-width="2"/>'+
-    '<image href="sprites/dog'+index+'-v1.png" x="'+(5+pull)+'" y="'+(-h)+'" width="'+w+'" height="'+h+'"/>'+
+    '<image href="'+dogSpriteUrl("dog"+index)+'" x="'+(5+pull)+'" y="'+(-h)+'" width="'+w+'" height="'+h+'"/>'+
     '<circle cx="'+(5+cx+pull)+'" cy="'+(cy-h)+'" r="1.8" fill="#d6b66d"/>';
 }
 function trailPeople(dog,frame=0,pull=0){
@@ -339,7 +339,7 @@ function dogBowlGame(){
   const muzzleX=pivotX+(mx-pivotX)*Math.cos(lean)-(my-pivotY)*Math.sin(lean);
   const muzzleY=pivotY+(mx-pivotX)*Math.sin(lean)+(my-pivotY)*Math.cos(lean);
   const footY=231+(h-muzzleY)*scale;
-  const puppy='<g id="drinking-dog" data-travel="'+(515-(456-w*scale/2+muzzleX*scale))+'" data-foot="'+footY+'"><g transform="translate('+(456-w*scale/2)+' '+(footY-54)+') scale('+scale+')"><g id="lap-lean" data-pivot="'+pivotX+' '+pivotY+'"><image class="thirsty-dog" href="sprites/dog'+index+'-v1.png" width="'+w+'" height="'+h+'"/><path class="lapping-tongue" d="M'+mx+' '+my+' q2 1 1 3" fill="none" stroke="#e58b89" stroke-width="2" stroke-linecap="round"/></g></g></g>';
+  const puppy='<g id="drinking-dog" data-travel="'+(515-(456-w*scale/2+muzzleX*scale))+'" data-foot="'+footY+'"><g transform="translate('+(456-w*scale/2)+' '+(footY-54)+') scale('+scale+')"><g id="lap-lean" data-pivot="'+pivotX+' '+pivotY+'"><image class="thirsty-dog" href="'+dogSpriteUrl("dog"+index)+'" width="'+w+'" height="'+h+'"/><path class="lapping-tongue" d="M'+mx+' '+my+' q2 1 1 3" fill="none" stroke="#e58b89" stroke-width="2" stroke-linecap="round"/></g></g></g>';
   npc("Water break","Water bowl",dogName()+" is panting. Tap the bowl to pour, then tap again when the water reaches the green band.",
     '<button class="water-game" data-mini="waterDog" aria-label="Pour water for '+dogName()+'"><svg viewBox="402 146 270 125" aria-hidden="true"><image href="scenes/dogs.webp" width="832" height="384"/>'+
     '<ellipse cx="458" cy="256" rx="22" ry="4" fill="#473e3d" opacity=".26"/>' +puppy+ ''+

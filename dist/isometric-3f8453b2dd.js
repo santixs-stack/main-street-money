@@ -9,13 +9,16 @@ const illustratedProps = {
 };
 let artRevision=0;
 const requestedArt=new Set();
+function dogSpriteUrl(name){
+  return "sprites/"+name+"-v1.png"+(["dog6","dog7"].includes(name)?"?v=clean2":"");
+}
 function venueScene(id){return id==="cookies"?"scenes/cookies-whisk.jpg":"scenes/"+id+".webp";}
 function requestArt(name){
   if(typeof Image==='undefined' || requestedArt.has(name))return;
   requestedArt.add(name);
   const img=new Image();
   img.onload=()=>{illustrations.set(name,img);artRevision++;};
-  img.src=name==='loc-bike'?'scenes/bike-empty.jpg':name.startsWith('loc-')?venueScene(name.slice(4)):name==='apartment'?'sprites/apartment-v1.webp':'sprites/'+name+'-v1.png?v=palette3';
+  img.src=name==='loc-bike'?'scenes/bike-empty.jpg':name.startsWith('loc-')?venueScene(name.slice(4)):name==='apartment'?'sprites/apartment-v1.webp':/^dog[0-7]$/.test(name)?dogSpriteUrl(name):'sprites/'+name+'-v1.png?v=palette3';
 }
 for(let i=0;i<6;i++)requestArt('hero'+i);
 requestArt('resident-walk');
