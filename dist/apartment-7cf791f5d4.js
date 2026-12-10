@@ -144,6 +144,9 @@ function paintNightWindow(ctx){
 }
 // Coordinates follow the edges of the furnishings in the apartment illustration.
 const apartmentTouches=[
+  {kind:"switch",corners:[[166,166],[188,165],[188,191],[166,198]]},
+  {kind:"painting",corners:[[728,98],[771,114],[771,161],[728,145]]},
+  {kind:"mat",corners:[[56,299],[123,276],[159,293],[91,318]]},
   {kind:"plant",corners:[[505,85],[556,85],[558,169],[510,172]]},
   {kind:"window",corners:[[554,14],[690,63],[690,181],[554,147]]},
   {kind:"towel",corners:[[317,161],[339,157],[341,185],[318,191]]},
@@ -177,8 +180,9 @@ function touchApartment(x,y,place){
     state.curtainsClosed=!state.curtainsClosed;
     curtainSlide={at:now,from,target:Number(state.curtainsClosed)};save();
   }
+  if(item.kind==="switch"){state.roomLightsOff=!state.roomLightsOff;save();}
   if(item.kind==="plant"){state.apartmentBloom=true;save();}
-  return !(item.kind==="cupboard" && place?.id==="cupboard");
+  return !(item.kind==="cupboard" && place?.id==="cupboard" || item.kind==="painting" && place?.id==="wish");
 }
 function drawApartmentTouches(ctx,room,clock){
   const now=performance.now();
@@ -191,7 +195,15 @@ function drawApartmentTouches(ctx,room,clock){
       ctx.drawImage(room,source*room.width/832,top*room.height/384,room.width/832,h*room.height/384,x,top+offset*.38,1,h);
     }
   }
-  const plantAge=now-(touchTimes.get(apartmentTouches[0])??-Infinity);
+  ctx.save();ctx.transform(1,-.34,.82,.47,56,299);
+  ctx.fillStyle="#655045";ctx.fillRect(0,0,67,40);
+  ctx.fillStyle="#b99c76";ctx.fillRect(1,1,65,37);
+  for(let x=2;x<65;x+=3){ctx.fillStyle=x%2?"#cbae86":"#ac8b69";ctx.fillRect(x,2,1,34);}
+  ctx.strokeStyle="#735d50";ctx.lineWidth=1.5;ctx.strokeRect(4,4,59,29);
+  ctx.fillStyle="#655449";ctx.font="bold 9px Georgia";ctx.textAlign="center";ctx.fillText("WELCOME",33,23);
+  ctx.restore();
+  if(state.roomLightsOff){ctx.fillStyle="#796c62";ctx.fillRect(177,178,3,5);ctx.fillStyle="#eee1ca";ctx.fillRect(177,181,3,3);}
+  const plantAge=now-(touchTimes.get(apartmentTouches.find(item=>item.kind==="plant"))??-Infinity);
   if(state.apartmentBloom && (!clock || plantAge>410)){
     const scale=clock?Math.min(1,(plantAge-410)/320):1;
     ctx.save();ctx.translate(539,98);ctx.scale(scale,scale);
@@ -201,7 +213,19 @@ function drawApartmentTouches(ctx,room,clock){
   for(const [item,at] of touchTimes){
     const t=(now-at)/1100;
     if(t>=1){touchTimes.delete(item);continue;}
-    if(item.kind==="window")continue;
+    if(item.kind==="window" || item.kind==="switch")continue;
+    if(item.kind==="mat"){
+      const lift=clock?Math.sin(Math.PI*t):.65;
+      artPoly(ctx,[[56,299],[68,295],[65,304]],"#715744");
+      artPoly(ctx,[[56,299-5*lift],[68,295],[65,304]],"#ccad82");
+      const x=61-12*lift,y=300+3*lift;
+      artOval(ctx,x,y,2.6,1.9,"#a23c35");artOval(ctx,x-2,y+.1,1,1.2,"#493634");ctx.fillStyle="#493634";ctx.fillRect(x,y-1,1,1);continue;
+    }
+    if(item.kind==="painting"){
+      ctx.save();ctx.transform(1,.38,0,1,732,103);ctx.beginPath();ctx.rect(0,0,33,34);ctx.clip();
+      const flight=clock?t:.5;ctx.translate(-6+46*flight,15-6*Math.sin(Math.PI*flight));
+      artPoly(ctx,[[-4,-1],[4,-3],[-1,3],[-1,0]],"#fff4d6");artPoly(ctx,[[-1,0],[4,-3],[0,1]],"#6d7d82");ctx.restore();continue;
+    }
     if(item.kind==="plant"){
       if(!clock)continue;
       for(let i=0;i<7;i++){
@@ -357,6 +381,12 @@ function apartmentScene(ctx){
     [...props,...actors].sort((a,b)=>a.depth-b.depth).forEach(a=>a.draw(clock));
     if(evening>0){
       target.fillStyle="rgba(30,37,67,"+(.23*evening)+")";target.fillRect(0,0,832,384);
+    }
+    if(state.roomLightsOff){
+      const shade=target.createLinearGradient(620,80,325,295);
+      shade.addColorStop(0,evening>.65?"rgba(20,28,48,.57)":"rgba(34,45,61,.18)");
+      shade.addColorStop(1,evening>.65?"rgba(16,21,40,.72)":"rgba(28,36,52,.47)");
+      target.fillStyle=shade;target.fillRect(0,0,832,384);
     }
     const visitor=doorVisitor();
     if(guest && Date.now()-(state.plans[guest].greetedAt??0)<3600 && !waitingAfterSellout(guest))speechCallout(target,"I’m here for my "+businesses[guest].unit+"!",150,116);
