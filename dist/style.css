@@ -657,3 +657,12 @@ img.speaker-portrait{object-fit:cover;object-position:center 12%}
 .day-menu .weather-track img{width:1.05em;height:1.05em;justify-self:center;grid-column:1}
 .day-menu .weather-track[data-phase=Afternoon] img{grid-column:2}
 .day-menu .weather-track[data-phase=Evening] img{grid-column:3}
+
+/* Rapid taps belong to the game. Individual hold and swipe controls can override this. */
+:where(html, body, body *){touch-action:manipulation}
+:where(img, picture, svg, canvas, button){
+  -webkit-touch-callout:none;
+  -webkit-user-select:none;
+  user-select:none;
+}
+:where(img, picture, svg, canvas){-webkit-user-drag:none}

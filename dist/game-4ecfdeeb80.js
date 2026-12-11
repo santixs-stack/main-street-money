@@ -1,5 +1,11 @@
 "use strict";
 
+function preventArtworkMenu(event){
+  if(event.target.closest?.("img, svg, canvas, picture, button:has(img, svg, canvas)"))event.preventDefault();
+}
+document.addEventListener("contextmenu",preventArtworkMenu);
+document.addEventListener("dragstart",preventArtworkMenu);
+
 const businesses = {
   lemonade: { name: "Lemonade stand", icon: "🍋", unit: "cups", model: "batch", setup: 2400, fixed: 200, cost: 45, batch: 30, demand: 25, prices: [150, 200, 250, 300], standard: 200, sensitivity: 8, description: "Mix, cups and ice. Leftovers spoil at closing." },
   bike: { name: "Bike wash", icon: "🚲", unit: "washes", model: "service", setup: 3800, fixed: 800, cost: 100, batch: 12, demand: 9, prices: [500, 600, 700, 800], standard: 600, sensitivity: 2, description: "Soap and water used per wash. You pay for supplies as you use them." },
