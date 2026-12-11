@@ -63,7 +63,7 @@ function updateWhisk(session,stir){
 }
 function whiskGame(p){
   const session=whiskSession={plan:p,level:0,last:Date.now(),greenSince:null};
-  npc("Whisk the dough","Mixing table","Tap the bowl or press Space repeatedly. Keep the meter in green for 2 seconds.",
+  npc("Whisk the dough","Mixing table","Tap fast or press Space. Stay green for 2 seconds.",
     '<button class="whisk-board" data-mini="whisk" aria-label="Stir the dough">'+whiskScene+'<span class="whisk-meter" id="whisk-meter" role="meter" aria-label="Mixing pace" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" style="--green:'+whiskGreen+'%"><i></i><b></b></span></button><strong class="bake-status" id="whisk-count">Build up to green</strong>');
   const meter=byId("whisk-meter");
   function paint(){
@@ -97,14 +97,14 @@ function doughGame(p){
   }
   if(p.whiskStrokes!=null){whiskGame(p);return;}
   if(p.doughHits==null){
-    npc("Mix the cookie dough","Mixing table","Tap the bowl to add flour, butter and sugar. Then whisk the dough.",
+    npc("Mix the cookie dough","Mixing table","Tap the bowl to add ingredients.",
       '<button class="station-view" data-mini="mixDough" aria-label="Add ingredients" style="--station-scene:url('+stationScene("cookies")+')"><img src="sprites/pastry-bowl.png" alt=""></button>' );
     return;
   }
   const session=doughSession={plan:p,start:Date.now(),lastBeat:-1};
   p.rolledSections??=p.doughHits>=2?7:p.doughHits===1?1:0;
   const portions=doughSections.map((name,i)=>'<button class="dough-portion" data-roll-section="'+i+'" aria-label="Roll the '+name+' portion"><i></i></button>').join("");
-  npc("Roll and cut the dough","Mixing table","Roll when the marker hits green. Tap a mound or press Space for the one under the pin. Tap the full green shape before it empties and the next beat starts.",
+  npc("Roll and cut the dough","Mixing table","<span id='dough-hint'>Tap a mound on green, or press Space.</span>",
     '<div class="dough-board" id="dough-board" tabindex="-1" data-shape="'+(p.cookieShape??"round")+'"><i class="dough-sheet"></i><div class="dough-portions">'+portions+'</div><i class="dough-tool"></i><span class="cut-cookies"></span><button class="dough-action" data-mini="workDough" aria-label="Stamp cookie" hidden></button></div><div class="bake-track beat-track"><i style="left:'+doughBeatWindow.start*100+'%;width:'+Math.round((doughBeatWindow.end-doughBeatWindow.start)*100)+'%"></i><b id="beat-marker"></b></div><span class="bake-status" id="dough-feedback" role="status"></span>');
   const board=byId("dough-board"),marker=byId("beat-marker");
   function paint(){
@@ -140,6 +140,7 @@ function updateDoughBoard(p){
     portion.tabIndex=rolling && !portion.disabled?0:-1;
   });
   if(rolling)board.style.setProperty("--roll-left",(26+nextDoughMound(p.rolledSections)*24)+"%");
+  byId("dough-hint").textContent=hits===5?"Tap the tray.":rolling?"Tap a mound on green, or press Space.":"Tap when the shape fills up.";
   action.hidden=rolling;
   byId("beat-marker").parentElement.hidden=!rolling;
   if(!rolling && board.contains(document.activeElement))action.focus({preventScroll:true});
@@ -151,7 +152,7 @@ function updateDoughBoard(p){
   board.style.setProperty("--width",(32+Math.min(hits,2)*18)+"%");
   if(hits===5){
     action.dataset.mini="takeDoughTray";action.setAttribute("aria-label","Pick up the finished cookie tray");
-    byId("dough-feedback").textContent="Three cookies stamped! Tap the tray to carry it to the oven.";return;
+    byId("dough-feedback").textContent="Ready for the oven";return;
   }
 
   byId("dough-feedback").textContent=rolling?Array.from(portions).filter(button=>button.disabled).length+" of 3 portions rolled":count+" of 3 cookies stamped";
@@ -212,7 +213,7 @@ const ovenWarmupMs=ovenSweepMs*ovenGoldStart;
 const ovenGoldenMs=Math.round(ovenSweepMs*ovenGoldWidth);
 function ovenGame(p){
   const ready=employeeSite?p.oven:state.ovenReady;
-  npc("Watch the cookie edges","Oven window","Tap the oven window to pull the tray when the edges turn golden and the marker reaches the green stripes.",
+  npc("Watch the cookie edges","Oven window","Tap the oven when the marker reaches the stripes.",
     '<button id="oven-glass" class="oven-glass" data-shape="'+(p.cookieShape??"round")+'" data-mini="pull" aria-label="Pull the tray">'+('<i></i>'.repeat(6))+'<span class="bake-track oven-track" style="--zone-start:'+ovenGoldStart*100+'%;--zone-width:'+ovenGoldWidth*100+'%"><span class="oven-zone"></span><b id="oven-marker"></b></span></button><div class="oven-labels"><span>Pale</span><span style="left:'+(ovenGoldStart+ovenGoldWidth/2)*100+'%">Pull tray</span><span>Dark</span></div><strong class="bake-status" role="status" id="bake-state"></strong>');
   const glass=byId("oven-glass");
   function paint(){
@@ -221,6 +222,7 @@ function ovenGame(p){
     glass.style.setProperty("--gold",clamp(1+age/ovenWarmupMs));
     glass.style.setProperty("--dark",clamp((age/ovenGoldenMs-.55)/.55));
     byId("oven-marker").style.left=clamp((age+ovenWarmupMs)/ovenSweepMs)*100+"%";
+    glass.classList.toggle("tray-ready",age>=0 && age<ovenGoldenMs);
     const label=age<0?"Golden in "+Math.ceil(-age/1000)+" s":age<ovenGoldenMs?"Golden edges! Pull now.":"Burnt tray. Tap the oven to start over.";
     if(byId("bake-state").textContent!==label)byId("bake-state").textContent=label;
     if(age+ovenWarmupMs<ovenSweepMs)requestAnimationFrame(paint);
@@ -283,7 +285,7 @@ function distractionGame(p,dog,x,y){
   const entryDistance=668+30-(x*8.32+102);
   const lure=squirrel?'<g transform="translate(102 -7)"><g class="squirrel-arrival" style="--entry:'+entryDistance+'px"><g class="squirrel-bound"><g class="park-squirrel"><image class="squirrel-tail" href="sprites/squirrel-tail.png" x="-17" y="-26" width="36" height="29"/><image href="sprites/squirrel-body.png" x="-17" y="-26" width="36" height="29"/></g></g></g></g>':'<g transform="translate(89 -5)"><path d="M0 0q2-12 7-16M2-5l-7-4" fill="none" stroke="#57733d" stroke-width="3"/><g fill="#e7b6bc" stroke="#985966"><circle cx="6" cy="-19" r="4"/><circle cx="11" cy="-16" r="4"/><circle cx="4" cy="-14" r="4"/></g><circle cx="7" cy="-16" r="2" fill="#f6cc70"/></g>';
   const board='<button class="dog-trail recall-trail" data-mini="recallDog" aria-label="Call '+name+' back"><svg class="trail-scene" viewBox="60 104 608 281" aria-hidden="true"><image href="scenes/dogs.webp" width="832" height="384"/><g transform="translate('+x*8.32+' '+y*3.84+')">'+lure+'<g id="recall-pair">'+trailPeople(dog)+'</g></g></svg><span class="recall-label" id="recall-label" role="status">Call '+name+' back</span><span class="recall-track"><i id="recall-fill"></i></span></button>';
-  npc(squirrel?"Squirrel!":"A new scent","Park trail",name+(squirrel?" spotted a squirrel.":" wants to sniff the flowers.")+" Tap quickly to guide the dog back onto the path.",board+stationButton("pauseTrail","Pause walk"));
+  npc(squirrel?"Squirrel!":"A new scent","Park trail","Tap fast to call "+name+" back.",board+stationButton("pauseTrail","Pause walk"));
   if(!squirrel)gameSound("sniff");
   const meter=byId("recall-fill"),pair=byId("recall-pair");
   let lastPose="";
@@ -321,7 +323,7 @@ function leashGame(p,from){
   const period=dogPaceMs[dog];
   trailBeatAt=Date.now();
   const board='<button class="dog-trail pace-trail" data-mini="matchPace" aria-label="Match '+dogName()+'’s pace"><svg class="trail-scene" viewBox="60 104 608 281" aria-hidden="true"><image href="scenes/dogs.webp" width="832" height="384"/><g id="trail-walkers" transform="translate('+x*8.32+' '+y*3.84+')"><g id="trail-figures">'+trailPeople(dog)+'</g><foreignObject x="-11" y="-120" width="93" height="65"><span class="pace-cue" id="pace-cue"></span></foreignObject></g></svg></button>';
-  npc("Match "+dogName()+"’s pace","Park trail","Watch the ring. Tap the trail when it turns green to walk together to the water bowl.",board+stationButton("pauseTrail","Pause walk"));
+  npc("Match "+dogName()+"’s pace","Park trail","Tap when the paw ring turns green.",board+stationButton("pauseTrail","Pause walk"));
   animateTrailWalk(dog,from,[x,y]);
   const cue=byId("pace-cue");
   function paint(){
@@ -454,7 +456,7 @@ function dogTrailAction(p,key){
 const dirtTargets=[[28,54],[51,35],[74,57]];
 function washGame(p){
   const left=dirtTargets.map(([x,y],i)=>p.cleanMask&(1<<i)?"":'<button class="mud" style="left:'+x+'%;top:'+y+'%" data-mud="'+i+'" aria-label="Spray mud spot '+(i+1)+'">●</button>').join("");
-  npc("Spray the mud","Wash bay","Sweep your finger across the mud marks, or tap each one.",
+  npc("Spray the mud","Wash bay","Tap or swipe the mud.",
     '<div id="wash-board" class="wash-board"><canvas id="wash-picture" width="340" height="108"></canvas>'+left+'</div>');
   const board=byId("wash-board");if(!board?.isConnected)return;
   const ctx=byId("wash-picture").getContext("2d");ctx.translate(170,101);ctx.scale(2.6,2.6);workItem(ctx,"car",p.till.orders,0,0);
@@ -481,7 +483,7 @@ function lemonSqueezeTarget(p){
 function lemonSqueezeGame(p){
   const target=lemonSqueezeTarget(p),done=p.lemonPresses??0;
   const art='<span class="citrus-tools"><span class="citrus-press"><img src="sprites/counter-juicer-v1.png" alt=""><i class="lemon-half"></i><i class="citrus-drops"></i></span><span class="citrus-jug"><img src="sprites/lemon-pitcher-empty-v1.png" alt=""><img class="citrus-fill" src="sprites/lemon-pitcher-juice-v1.png" alt=""></span></span>';
-  npc("Juice the lemons",employeeSite?jobs.lemonade.boss:homeShift("lemonade")?"Kitchen counter":"Citrus press","Tap the lemon or press Space to squeeze. Each squeeze adds juice to your pitcher.",
+  npc("Juice the lemons",employeeSite?jobs.lemonade.boss:homeShift("lemonade")?"Kitchen counter":"Citrus press","Tap the lemon to fill the pitcher.",
     '<button class="citrus-game" id="lemon-press" data-mini="squeezeLemon" aria-label="Squeeze the lemon" style="--juice:'+done/target*100+'%;--rind:'+(1-(done%4)*.15)+'">'+art+'<span class="citrus-count" id="lemon-count">Lemon half '+(1+Math.floor(done/4))+' of '+target/4+'</span></button>');
   const press=byId("lemon-press");
   press.focus({preventScroll:true});
@@ -525,7 +527,7 @@ function pourGame(p){
     '<path class="lemon-ribbon" d="M126 42 Q123 47 125 93" stroke="#ffe18a" stroke-width="3.5" fill="none"/>'+
     '<image class="lemon-source" href="sprites/lemon-pitcher-full-v1.png" x="130" y="1" width="90" height="92"/>'+
     '<path d="M104 64h39" stroke="#72472b" stroke-width="1.6" stroke-dasharray="3 2"/><path d="m102 64-5-3v6z" fill="#fff2cb" stroke="#72472b"/></svg></button>';
-  npc("Pour the lemonade",who,"Hold the pitcher or glass. Release at the dashed line. Cup "+(filled+1)+" of "+qty+".",
+  npc("Pour the lemonade",who,"Hold to pour. Release at the line. Cup "+(filled+1)+" of "+qty+".",
     '<div class="lemonade-service">'+scene+lemonadeTray(filled)+'</div>');
   const btn=byId("pour-control");if(!btn?.isConnected)return;
   btn.focus({preventScroll:true});
