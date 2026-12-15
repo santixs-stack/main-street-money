@@ -14,7 +14,7 @@ const pixelShapes=[
 ];
 const pixelColors=["#6cdbc6","#ff987a","#ffd074","#ab9be9","#76bafa","#f5a4bc","#add977","#f1af62"];
 function pixelRow(){return Array(pixelWidth).fill(0);}
-function pixelInterval(run){return Math.max(125,1200*Math.pow(.86,run.elapsed/18000));}
+function pixelInterval(run){return Math.max(125,6000*Math.pow(.86,Math.max(0,run.elapsed-6000)/18000));}
 function pixelFits(run,x,y,cells=run.cells){
   return cells.every(([dx,dy])=>run.grid[y+dy]?.[x+dx]===0);
 }
