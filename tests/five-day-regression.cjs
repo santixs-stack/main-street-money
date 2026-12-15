@@ -13,7 +13,7 @@ function playPixelStack(job){
  assert(run);
  clickD({stack:"finish"});clickD({siteSubmit:"1"});
  assert.equal(employeeSite?job.step:state.work.web,1);
- const initial=pixelInterval(run);
+ const initial=pixelInterval(run);assert.equal(initial,1200);
  run.elapsed=60000;assert(pixelInterval(run)<initial);
  for(let i=0;i<6;i++){
    run.grid[11]=[1,1,1,1,1,1,0,0];
