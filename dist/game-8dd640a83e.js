@@ -909,7 +909,7 @@ function announce(message) {
 function showModal(html) {
   const modal=byId("modal"),content=byId("modal-content");
   content.innerHTML=html;
-  const station=content.querySelector("[data-mini], [data-bike], [data-roll-section], .site-puzzle, .station-view, .wash-board, .packing-board, .pour-scene");
+  const station=content.querySelector("[data-mini], [data-bike], [data-roll-section], .station-view, .wash-board, .packing-board, .pour-scene");
   modal.classList.toggle("station-dialog",Boolean(station));
   modal.setAttribute("aria-labelledby","dialog-title");
   if(!modal.open)modal.showModal();

@@ -8,6 +8,23 @@ const env=vm.createContext({fetch:async()=>({ok:false}),setTimeout,clearTimeout,
 for(const [,f] of fs.readFileSync("index.html","utf8").matchAll(/src="([^"]+)" defer/g))vm.runInContext(fs.readFileSync(f,"utf8").replace(/startGame\(\);\s*resumeDay\(\);\s*$/,''),env);
 vm.runInContext(`
 let screen;render=()=>{};openTown=()=>byId("modal").close();showModal=s=>{screen=s;byId("modal").open=true};npc=(a,b,c,d)=>showModal(a+c+d);announce=()=>{};
+function playPixelStack(job){
+ const run=job.stack;
+ assert(run);
+ clickD({stack:"finish"});clickD({siteSubmit:"1"});
+ assert.equal(employeeSite?job.step:state.work.web,1);
+ const initial=pixelInterval(run);
+ run.elapsed=60000;assert(pixelInterval(run)<initial);
+ for(let i=0;i<6;i++){
+   run.grid[11]=[1,1,1,1,1,1,0,0];
+   run.x=6;run.y=0;run.cells=pixelShapes[5];
+   run.y=pixelLanding(run);assert.equal(lockPixels(run),1);
+   if(i===3){clickD({stack:"finish"});assert.equal(employeeSite?job.step:state.work.web,1);}
+ }
+ assert.equal(run.rows,6);assert.equal(run.score,600);
+ save();assert(load().pixelBest>=600);
+ clickD({stack:"finish"});
+}
 function shapeCookies(){
  for(const [sweep,pos] of [[0,0],[.25,.25],[1,1],[1.25,.75],[2,0],[2.25,.25]])assert(Math.abs(rollingMarkerPosition(sweep*rollingBeatMs)-pos)<1e-8);
  assert.deepEqual([0,1,3,4,5].map(nextDoughMound),[0,1,2,0,1]);
@@ -48,22 +65,25 @@ function playShift(id,client=false){
  for(let guard=0;state.work[id]!==3 && guard<160;guard++){
   stepTime();const step=state.work[id]??0;if(pendingPickup(id)){visit({id:"phone"});clickD({takeOrder:id});}if(doorPickup(id)){visit({id:"exit"});stepTime();}stationAction({id:"station"+step});
   if(id==="dogs" && step===1 && !p.parkStop){
-    clickD({mini:"matchPace"});assert.equal(p.dogWalk.point,0);
+    const walk=p.dogWalk;
+    assert(walk.course.length>=12);
     clickD({mini:"pauseTrail"});stationAction({id:"station1"});
-    for(let n=0;n<4;n++){
-      if(n===1 || n===3){
-        assert(screen.includes(n===1?"A new scent":"Squirrel!"));
-        clickD({mini:"recallDog"});advanceMs(1200);assert.equal(recallLevel(Date.now()),0);
-        clickD({mini:"matchPace"});assert.equal(p.dogWalk.point,n);
-        for(let k=0;k<9;k++){advanceMs(110);clickD({mini:"recallDog"});}
-        assert.equal(p.dogWalk.recalled,n);
+    assert.equal(p.dogWalk,walk);
+    for(const gate of walk.course){
+      assert(!gate.hazards.includes(gate.bone));
+      if(walk.point===walk.breakAt){
         assert(screen.includes("recall-track"));
-        advanceMs(1100);
-        // The headless game has no animation frames. Resume after the victory cue.
+        clickD({mini:"recallDog"});advanceMs(1200);assert.equal(recallLevel(Date.now()),0);
+        for(let k=0;k<9;k++){advanceMs(110);clickD({mini:"recallDog"});}
+        assert.equal(walk.recalled,walk.point);
         leashGame(p);
       }
-      advanceMs(dogPaceMs[p.till.orders%4]*.65);clickD({mini:"matchPace"});
+      walk.lane=walk.point===0?gate.hazards[0]:gate.bone;
+      tickPark(p,gate.at-walk.distance);
+      if(walk.point===1)assert(walk.slow>0);
     }
+    assert.equal(walk.bones,walk.course.length-1);
+    tickPark(p,walk.end-walk.distance);
     assert.equal(load().plans.dogs.parkStop,1);assert.equal(state.work.dogs,1);
     assert(screen.includes("Water break"));clickD({mini:"waterDog"});advanceMs(1650);clickD({mini:"waterDog"});
     assert.equal(state.work.dogs,2);
@@ -90,12 +110,7 @@ function playShift(id,client=false){
     if(step===0)clickD({siteBrief:"1"});
     if(step===1){
       const job=client?state.siteJob:p;
-      assert.equal(new Set(job.tiles).size,6);assert(!puzzleComplete(job.tiles));
-      clickD({siteSubmit:"1"});assert.equal(state.work.web,1);
-      for(let slot=0;slot<6;slot++){
-        const other=job.tiles.indexOf(slot);
-        if(other!==slot){clickD({tile:String(slot)});clickD({tile:String(other)});}
-      }
+      playPixelStack(job);
       assert.equal(state.work.web,2);
     }
     if(step===2)clickD({siteSubmit:"1"});
@@ -631,10 +646,7 @@ for(const id of ["web","design"]){
    stationAction({id:"station0"});clickD(id==="web"?{siteBrief:"1"}:{review:"yes"});
    stationAction({id:"station1"});state=load();const shift=state.jobsToday[id];
    if(id==="web"){
-     for(let slot=0;slot<6;slot++){
-       if(shift.tiles[slot]===slot)continue;
-       const other=shift.tiles.indexOf(slot);clickD({tile:String(slot)});clickD({tile:String(other)});
-     }
+     playPixelStack(shift);
    }else clickD({edit:projectCard(id,shift)[2]});
    assert.equal(shift.step,2);stationAction({id:"station2"});clickD(id==="web"?{siteSubmit:"1"}:{review:"yes"});
    assert.equal(shift.done,true);assert.equal(state.cash,before+agreed*2);

@@ -101,7 +101,7 @@ function advanceTask(id,step){
   if(step===2){finishOrder(id);return;}
   if(step===0 && businesses[id].model==="service")buySupplies(id,p);
   state.work[id]=step+1;
-  if(step===0 && p.siteStage!=null && puzzleComplete(state.siteJob.tiles))state.work[id]=2;
+  if(step===0 && p.siteStage!=null && (state.siteJob.stack?.rows>=pixelGoal || legacyBannerComplete(state.siteJob.tiles)))state.work[id]=2;
   if(step===0 && p.helper && id!=="web")p.helperReady=Date.now()+3500;
   if(step===1)p.till.arrival=Date.now()-850;
   save();openTown();
@@ -358,21 +358,14 @@ document.addEventListener("click",event=>{
   if(id==="web"){
     const job=p.siteStage!=null?state.siteJob:p;
     if(btn.dataset.siteBrief && step===0){if(paidWork)advancePaidStation(id,p);else advanceTask(id,step);return;}
-    if(step===1 && btn.dataset.tile!==undefined){
-      const slot=Number(btn.dataset.tile);
-      if(!Number.isInteger(slot) || slot<0 || slot>5 || !job.tiles)return;
-      if(job.selectedTile==null){job.selectedTile=slot;}
-      else{
-        const first=job.selectedTile;
-        [job.tiles[first],job.tiles[slot]]=[job.tiles[slot],job.tiles[first]];
-        delete job.selectedTile;
-        if(puzzleComplete(job.tiles)){musicAccent("puzzle");if(paidWork)advancePaidStation(id,p);else advanceTask(id,step);return;}
-      }
-      save();siteWorkshop(p,step);return;
+    if(step===1 && btn.dataset.stack==="finish" && job.stack?.rows>=pixelGoal){
+      if(paidWork)advancePaidStation(id,p);
+      else advanceTask(id,step);
+      return;
     }
     if(step===2 && btn.dataset.siteSubmit && (p.siteStage!==2 || p.phonePassed)){
       // Older saves already at review earned access under the old station rules.
-      if(job.tiles && !puzzleComplete(job.tiles))return;
+      delete job.stack;
       if(paidWork){advancePaidStation(id,p);return;}
       if(p.siteStage==null){
         if(Date.now()<p.till.arrival+850)return;
@@ -485,7 +478,7 @@ function drawShiftScene(ctx,id,step){
 }
 
 const siteStages=["Plan the page","Connect the buttons","Test and launch"];
-function puzzleComplete(tiles){
+function legacyBannerComplete(tiles){
   return tiles?.length===6 && tiles.every((piece,slot)=>piece===slot);
 }
 function siteWorkshop(p,step){
@@ -502,17 +495,5 @@ function siteWorkshop(p,step){
     const action=contract?["Show the plan","Demo the links","Launch and collect "+money(clientFor("web").budget)][p.siteStage]:"Approve and deliver";
     npc(title,client.name,"The page is assembled and ready for review.",stationView("web","code")+'<button class="primary" data-site-submit="1">'+action+'</button>');return;
   }
-  if(!job.tiles){
-    job.tiles=[0,1,2,3,4,5];
-    // A six-piece cycle starts every piece out of position.
-    for(let i=5;i>0;i--){
-      const j=Math.floor(Math.random()*i);
-      [job.tiles[i],job.tiles[j]]=[job.tiles[j],job.tiles[i]];
-    }
-    save();
-  }
-  const art=client.scene==="apartment"?"sprites/apartment-v1.webp":venueScene(client.scene);
-  const tiles=job.tiles.map((piece,slot)=>`<button type="button" data-tile="${slot}" aria-label="Slot ${slot+1}, picture piece ${piece+1}" aria-pressed="${job.selectedTile===slot}" style="background-position:${(piece%3)*50}% ${Math.floor(piece/3)*100}%"></button>`).join("");
-  npc("Build the website banner",client.name,"Match the sample. Tap two pieces to swap them.",
-    `<div class="site-puzzle" style="--puzzle-art:url(${art})"><figure><img src="${art}" alt="Completed banner for ${client.name}"><figcaption>Sample</figcaption></figure><div class="site-tiles">${tiles}</div></div>`);
+  pixelStudio(job,client);
 }

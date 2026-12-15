@@ -242,14 +242,7 @@ function craftGame(p){
   npc("String a sample bracelet","Craft table","Follow this sketch for today’s batch.",
     stationView('crafts','beads')+'<div class="work-sample"><b>Sketch</b> '+pattern.map(i=>beads[i]).join(" · ")+beadCord(pattern)+'<b>Your cord</b> '+((p.beads??[]).map(i=>beads[i]).join(" · ")||"Empty")+beadCord(p.beads??[])+'</div>'+beads.map((b,i)=>stationButton("bead"+i,b)).join("")+stationButton("undo","Slide last bead off")+stationButton("tie","Tie bracelet"));
 }
-const dogTrails=[
-  [[17,83],[32,78],[46,72],[59,81],[64,70]],
-  [[18,78],[31,84],[46,72],[61,83],[64,70]],
-  [[17,86],[34,81],[46,72],[60,77],[64,70]],
-  [[19,81],[33,85],[46,72],[62,80],[64,70]]
-];
-const dogPaceMs=[1800,1600,2000,1700];
-let trailBeatAt=0,bowlPourAt=null;
+let bowlPourAt=null;
 // Sprite-space collar anchors keep the lead attached through each walking pose.
 const dogSpriteSizes=[[44,41],[44,33],[44,39],[44,34],[44,40],[44,35],[33,44],[42,44]];
 const dogCollars=[[31,23],[31,15],[31,22],[31,17],[31,22],[31,17],[23,25],[30,26]];
@@ -268,6 +261,7 @@ function trailPeople(dog,frame=0,pull=0){
 }
 function finishDogTrail(p){
   delete p.leashReady;
+  p.parkResult=p.dogWalk.bones+" / "+p.dogWalk.course.length+" bones";
   delete p.dogWalk;
   p.parkStop=1;
   const bowl=sceneFixtures.dogs.bowl;
@@ -279,7 +273,7 @@ function recallLevel(now){
   return Math.max(0,recallMeter.level-(now-recallMeter.at)*.022);
 }
 function distractionGame(p,dog,x,y){
-  const squirrel=p.dogWalk.point===3,name=dogName();
+  const squirrel=p.dogWalk.squirrel,name=dogName();
   recallMeter={level:0,at:Date.now()};
   const arrivedAt=Date.now();
   const entryDistance=668+30-(x*8.32+102);
@@ -313,32 +307,10 @@ function distractionGame(p,dog,x,y){
   }
   paint();
 }
-function leashGame(p,from){
-  const dog=p.till.orders%4,route=dogTrails[dog];
-  const walk=p.dogWalk??={point:0};
-  if(walk.point>=route.length-1){finishDogTrail(p);return;}
-  const [x,y]=route[walk.point];
-  if((walk.point===1 || walk.point===3) && walk.recalled!==walk.point){distractionGame(p,dog,x,y);return;}
-  recallMeter=null;
-  const period=dogPaceMs[dog];
-  trailBeatAt=Date.now();
-  const board='<button class="dog-trail pace-trail" data-screen-tap data-mini="matchPace" aria-label="Match '+dogName()+'’s pace"><svg class="trail-scene" viewBox="60 104 608 281" aria-hidden="true"><image href="scenes/dogs.webp" width="832" height="384"/><g id="trail-walkers" transform="translate('+x*8.32+' '+y*3.84+')"><g id="trail-figures">'+trailPeople(dog)+'</g><foreignObject x="-11" y="-120" width="93" height="65"><span class="pace-cue" id="pace-cue"></span></foreignObject></g></svg></button>';
-  npc("Match "+dogName()+"’s pace","Park trail","Tap anywhere when the ring turns green.",board+stationButton("pauseTrail","Pause walk"));
-  animateTrailWalk(dog,from,[x,y]);
-  const cue=byId("pace-cue");
-  function paint(){
-    if(!cue?.isConnected || !byId("modal").open)return;
-    const phase=((Date.now()-trailBeatAt)%period)/period;
-    cue.style.setProperty("--pace",Math.round(phase*100)+"%");
-    cue.dataset.ready=phase>=.5 && phase<=.83;
-    cue.textContent=cue.dataset.ready==="true"?"Step!":"Wait";
-    requestAnimationFrame(paint);
-  }
-  paint();
-}
 function dogBowlGame(){
   bowlPourAt=null;
-  const dog=(employeeSite?state.jobsToday.dogs:state.plans.dogs).till.orders%4,index=dog*2;
+  const job=employeeSite?state.jobsToday.dogs:state.plans.dogs;
+  const dog=job.till.orders%4,index=dog*2;
   const [w,h]=dogSpriteSizes[index],scale=54/h;
   const [mx,my]=[[40,15],[41,13],[40,18],[30,23]][dog];
   const pivotX=w*.58,pivotY=h*.94,lean=18*Math.PI/180;
@@ -346,7 +318,7 @@ function dogBowlGame(){
   const muzzleY=pivotY+(mx-pivotX)*Math.sin(lean)+(my-pivotY)*Math.cos(lean);
   const footY=231+(h-muzzleY)*scale;
   const puppy='<g id="drinking-dog" data-travel="'+(515-(456-w*scale/2+muzzleX*scale))+'" data-foot="'+footY+'"><g transform="translate('+(456-w*scale/2)+' '+(footY-54)+') scale('+scale+')"><g id="lap-lean" data-pivot="'+pivotX+' '+pivotY+'"><image class="thirsty-dog" href="'+dogSpriteUrl("dog"+index)+'" width="'+w+'" height="'+h+'"/><path class="lapping-tongue" d="M'+mx+' '+my+' q2 1 1 3" fill="none" stroke="#e58b89" stroke-width="2" stroke-linecap="round"/></g></g></g>';
-  npc("Water break","Water bowl",dogName()+" is thirsty. Tap anywhere to pour. Tap again on green.",
+  npc("Water break",job.parkResult||"Water bowl",dogName()+" is thirsty. Tap anywhere to pour. Tap again on green.",
     '<button class="water-game" data-screen-tap data-mini="waterDog" aria-label="Pour water for '+dogName()+'"><svg viewBox="402 146 270 125" aria-hidden="true"><image href="scenes/dogs.webp" width="832" height="384"/>'+
     '<ellipse cx="458" cy="256" rx="22" ry="4" fill="#473e3d" opacity=".26"/>' +puppy+ ''+
     '<defs><radialGradient id="bowl-inside"><stop stop-color="#334653"/><stop offset=".8" stop-color="#637783"/><stop offset="1" stop-color="#a5afb0"/></radialGradient><linearGradient id="fresh-water" x2="0" y2="1"><stop stop-color="#548292"/><stop offset=".55" stop-color="#86bdc6"/><stop offset="1" stop-color="#b7d9d3"/></linearGradient></defs><ellipse cx="529" cy="233" rx="25" ry="5" fill="url(#bowl-inside)"/><ellipse class="bowl-surface" cx="529" cy="234" rx="24" ry="4" fill="url(#fresh-water)"/><g class="impact-rings" fill="none" stroke="#dcf5f2" stroke-width=".65"><ellipse cx="521" cy="233" rx="9" ry="1.9"/><ellipse cx="523" cy="233" rx="14" ry="2.6"/></g>'+
@@ -422,36 +394,17 @@ function waterDog(){
   }
   requestAnimationFrame(drink);
 }
-function animateTrailWalk(dog,from,to){
-  const walkers=byId("trail-walkers");
-  if(!from || !walkers?.isConnected || window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;
-  const started=Date.now(),duration=700;
-  function frame(){
-    if(!walkers.isConnected || !byId("modal").open)return;
-    const t=Math.min(1,(Date.now()-started)/duration),ease=t*t*(3-2*t);
-    walkers.setAttribute("transform","translate("+((from[0]+(to[0]-from[0])*ease)*8.32)+" "+((from[1]+(to[1]-from[1])*ease)*3.84)+")");
-    byId("trail-figures").innerHTML=trailPeople(dog,t===1?0:Math.floor(t*8)%2);
-    if(t<1)requestAnimationFrame(frame);
-  }
-  frame();
-}
 function dogTrailAction(p,key){
-  const walk=p.dogWalk??={point:0},route=dogTrails[p.till.orders%4];
+  const walk=p.dogWalk;
+  if(!walk)return;
   if(key==="pauseTrail"){save();openTown();return;}
-  if((walk.point===1 || walk.point===3) && walk.recalled!==walk.point){
+  if(walk.point===walk.breakAt && walk.recalled!==walk.point){
     if(key!=="recallDog" || !recallMeter)return;
     const now=Date.now(),level=Math.min(100,recallLevel(now)+15);
     recallMeter={level,at:now};
     if(level===100){walk.recalled=walk.point;save();}
     return;
   }
-  if(key!=="matchPace")return;
-  const period=dogPaceMs[p.till.orders%4];
-  const phase=((Date.now()-trailBeatAt)%period)/period;
-  if(phase<.5 || phase>.83){announce("Watch for green, then tap.");return;}
-  const from=route[walk.point++];
-  if(walk.point===route.length-1){finishDogTrail(p);return;}
-  save();leashGame(p,from);
 }
 const dirtTargets=[[28,54],[51,35],[74,57]];
 function washGame(p){
