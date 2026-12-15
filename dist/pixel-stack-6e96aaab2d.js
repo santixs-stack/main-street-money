@@ -113,7 +113,7 @@ function pixelStudio(job,client){
       <button data-stack="right" aria-label="Move right">→</button>
     </section>
     <div class="pixel-field">
-      <canvas width="384" height="576" aria-label="Fill five horizontal rows. Arrow keys move, up turns, space drops."></canvas>
+      <canvas width="384" height="576" aria-label="Fill five horizontal rows. Left and Right move. Up or Space rotates. Down drops."></canvas>
       <div class="pixel-message" hidden role="status"></div>
     </div>
     <section class="pixel-tools">
@@ -121,8 +121,8 @@ function pixelStudio(job,client){
       <div>Next</div><div id="pixel-next"></div>
       <button data-stack="pause">Pause</button>
       <button data-stack="finish" hidden>Finish</button>
-      <button data-stack="turn">↻ Turn</button>
-      <button data-stack="drop">↓ Drop</button>
+      <button data-stack="turn" aria-keyshortcuts="ArrowUp Space" title="Rotate (Up or Space)">↻ Turn</button>
+      <button data-stack="drop" aria-keyshortcuts="ArrowDown" title="Drop (Down)">↓ Drop</button>
     </section></div>`);
   if(!document.createElement)return;
   const root=byId("modal").querySelector(".pixel-studio");
@@ -192,11 +192,11 @@ function pixelStudio(job,client){
     if(key && key!=="finish")act(key);
   };
   root.onkeydown=event=>{
-    const key={ArrowLeft:"left",ArrowRight:"right",ArrowDown:"down",ArrowUp:"turn"," ":"drop",p:"pause"}[event.key];
+    const key={ArrowLeft:"left",ArrowRight:"right",ArrowDown:"drop",ArrowUp:"turn"," ":"turn",p:"pause"}[event.key];
     if(!key || event.altKey || event.metaKey || event.ctrlKey)return;
     if(event.key===" " && !["turn","left","right","drop"].includes(event.target.dataset.stack) && event.target.tagName==="BUTTON")return;
     event.preventDefault();
-    if(!event.repeat || ["left","right","down"].includes(key))act(key);
+    if(!event.repeat || ["left","right"].includes(key))act(key);
   };
   canvas.onclick=()=>act("turn");
   canvas.tabIndex=0;
